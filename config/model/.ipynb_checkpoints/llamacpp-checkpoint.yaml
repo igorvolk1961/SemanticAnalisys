@@ -1,0 +1,10 @@
+backend:
+  type: llamacpp
+  llamacpp:
+    model_name: "gigachat-20b-a3b-instruct-q4_0.gguf"  # <-- Добавьте это
+    base_url: "http://localhost:8080"
+    temperature: 0.3
+    top_p: 0.9
+    max_tokens: 1024
+    n_ctx: 4096
+    timeout: 600

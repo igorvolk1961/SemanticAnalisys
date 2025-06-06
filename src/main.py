@@ -1,0 +1,49 @@
+# main.py
+import asyncio
+from core.config.app_config import AppConfig
+from core.config.model_config import ModelConfig
+from core.processing.batch_processor import BatchProcessor
+from core.processing.preprocessing import load_and_preprocess_document
+from core.processing.postprocessing import save_processed_document
+from core.processing.fragment_extractor import extract_fragments
+import os
+
+async def process_document():
+    os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
+
+    # Загрузка конфигурации
+    app_config = AppConfig.from_yaml("config/app/default.yaml")
+    backend_config_path = app_config.processing.backend_config
+    model_config = ModelConfig.from_yaml(backend_config_path)
+
+    # Настройка логирования
+    from utils.logger import setup_logging
+    setup_logging(app_config.logging)
+    
+    processor = BatchProcessor(model_config, app_config)
+
+    try:
+        # Предобработка документа
+        document = load_and_preprocess_document(app_config)
+
+        # Извлечение фрагментов
+        fragments = extract_fragments(document, app_config)
+        texts = [frag["content"] if frag["content"] else frag["text"]
+                for frag in fragments]
+
+        # Обработка фрагментов
+        results = await processor.process_batch(texts)
+
+        # Постобработка и сохранение
+        await save_processed_document(document, fragments, results, app_config)
+    finally:
+        # Закрываем ресурсы
+        if processor.backend:
+            await processor.backend.close()
+
+def main():
+    asyncio.run(process_document())
+
+
+if __name__ == "__main__":
+    main()

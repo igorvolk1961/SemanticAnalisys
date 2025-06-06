@@ -1,0 +1,27 @@
+name: "OpenAI vLLM Remote"
+backend:
+  type: "openai_vllm"
+  params:
+    model_name: "/home/user/.cache/huggingface/hub/models--Qwen--Qwen3-14B-AWQ/snapshots/31c69efc29464b6bb0aee1398b5a7b50a99340c3"
+    base_url: "http://localhost:8000/v1"  # Will be updated when using SSH tunnel
+    api_key: "EMPTY"  # vLLM doesn't require API key
+    temperature: 0.1
+    top_p: 0.9
+    max_tokens: 2500
+    timeout: 600
+    
+    # SSH tunnel configuration
+    remote_host: "85.143.167.10"  # Remote server address
+    remote_port: 48314  # SSH port
+    ssh_user: "user"
+    ssh_password: "wbRQ58ZB" 
+    vllm_port: 8000  # vLLM server port to forward
+    
+    # Tunnel timeouts
+    pre_password_delay: 4
+    post_password_delay: 10
+    connection_timeout: 5
+    retry_delay: 3
+    max_attempts: 5
+
+prompt_template: "..." 

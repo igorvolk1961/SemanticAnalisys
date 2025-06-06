@@ -1,0 +1,131 @@
+{
+  "reasoning": {
+    "steps": ["1.1 Выделены параметры: оборудование, количество", "1.2 Выделены родительские и дочерние объекты", "1.3 Выделены дочерние объекты у дочерних объектов", "1.4 Выделены действия: действовать"],
+    "checks": ["Проверено, что все существенные слова учтены"]
+  },
+  "entities": [
+    {
+      "id": "e_1",
+      "text": "для выполнения задач по строительству дорог в интересах бригады",
+      "category": "other"
+    },
+    {
+      "id": "e_2",
+      "text": "отдельный отдел строительства",
+      "category": "organization"
+    },
+    {
+      "id": "e_3",
+      "text": "I отделение (строительство мостов)",
+      "category": "organization"
+    },
+    {
+      "id": "e_4",
+      "text": "II отделение (устройство асфальтового покрытия)",
+      "category": "organization"
+    },
+    {
+      "id": "e_5",
+      "text": "III отделение (устройство тротуаров)",
+      "category": "organization"
+    },
+    {
+      "id": "e_6",
+      "text": "бетономешалка",
+      "category": "equipment"
+    },
+    {
+      "id": "e_7",
+      "text": "6 ед",
+      "category": "other"
+    },
+    {
+      "id": "e_8",
+      "text": "экскаватор",
+      "category": "equipment"
+    },
+    {
+      "id": "e_9",
+      "text": "1 ед.",
+      "category": "other"
+    },
+    {
+      "id": "e_10",
+      "text": "каток",
+      "category": "equipment"
+    },
+    {
+      "id": "e_11",
+      "text": "2 ед.",
+      "category": "other"
+    },
+    {
+      "id": "e_12",
+      "text": "каток-планировщик",
+      "category": "equipment"
+    },
+    {
+      "id": "e_13",
+      "text": "2 ед.",
+      "category": "other"
+    },
+    {
+      "id": "e_14",
+      "text": "каток-протектор",
+      "category": "equipment"
+    },
+    {
+      "id": "e_15",
+      "text": "2 ед.",
+      "category": "other"
+    },
+    {
+      "id": "e_16",
+      "text": "каток-протектор RF 360",
+      "category": "equipment"
+    },
+    {
+      "id": "e_17",
+      "text": "1 ед.",
+      "category": "other"
+    },
+    {
+      "id": "e_18",
+      "text": "каток-планировщик",
+      "category": "equipment"
+    },
+    {
+      "id": "e_19",
+      "text": "1 ед.",
+      "category": "other"
+    },
+    {
+      "id": "e_20",
+      "text": "каток-протектор",
+      "category": "equipment"
+    },
+    {
+      "id": "e_21",
+      "text": "1 ед.",
+      "category": "other"
+    }
+  ],
+  "parameters":[
+    {"parameter":"e_6", "values":["e_7"], "tense":"future", "modality":"none"},
+    {"parameter":"e_8", "values":["e_9"], "tense":"future", "modality":"none"},
+    {"parameter":"e_10", "values":["e_11"], "tense":"future", "modality":"none", "note": "техника не получена"},
+    {"parameter":"e_12", "values":["e_13"], "tense":"future", "modality":"none"},
+    {"parameter":"e_14", "values":["e_15"], "tense":"future", "modality":"none"},
+    {"parameter":"e_16", "values":["e_17"], "tense":"future", "modality":"none"},
+    {"parameter":"e_18", "values":["e_19"], "tense":"future", "modality":"none", "note": "техника не получена"},
+    {"parameter":"e_20", "values":["e_21"], "tense":"future", "modality":"none"}
+  ],
+  "parents":[
+    {"parent":"e_2", "childs":["e_3", "e_4", "e_5"], "tense":"future", "modality":"none"},
+    {"parent":"e_3", "childs":["e_6", "e_8"], "tense":"future", "modality":"none"},
+    {"parent":"e_4", "childs":["e_10", "e_12", "e_14", "e_16"], "tense":"future", "modality":"none"},
+    {"parent":"e_5", "childs":["e_18", "e_20"], "tense":"future", "modality":"none"}
+  ],
+  "actions":[{"id":"action1", "text":"действовать", "tense":"future", "voice":"active", "modality":"obligation", "negation_scope": "none", "aspect": "ongoing",
+              "participants":[{"id":"e_1", "role":"purpose"}, {"id":"e_2", "role":"subject"}]  }]
+}

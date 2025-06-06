@@ -1,0 +1,61 @@
+{
+  "reasoning": {
+    "steps": [
+      "Выявлен параметр: температура (e_1) со значением -5°C (e_2)",
+      "Обнаружено основное действие: остановка работ (e_3)",
+      "Определена модальность obligation (маркер 'должны')",
+      "Назначены роли: работы (patient), температурное условие завершения работ (stop_condition)"
+    ],
+    "checks": [
+      "Проверка числительных: -5°C сохранён",
+      "Подтверждено соответствие структуры JSON",
+      "Валидация категорий сущностей"
+    ]
+  },
+  "entities": [
+    {
+      "id": "e_1",
+      "text": "температура",
+      "category": "other"
+    },
+    {
+      "id": "e_2",
+      "text": "ниже -5°C",
+      "category": "other"
+    },
+    {
+      "id": "e_3",
+      "text": "работы",
+      "category": "other"
+    }
+  ],
+  "parameters": [
+    {
+      "parameter": "e_1",
+      "value": "e_2",
+      "tense": "present",
+      "modality": "none"
+    }
+  ],
+  "actions": [
+    {
+      "id": "e_3",
+      "text": "остановить",
+      "tense": "future",
+      "voice": "passive",
+      "modality": "obligation",
+      "negation_scope": "none",
+      "aspect": "completed",
+      "participants": [
+        {
+          "id": "e_3",
+          "role": "patient"
+        },
+        {
+          "id": "e_1",
+          "role": "stop_condition"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+from pydantic import BaseModel, Field, field_validator
+from typing import Literal, Dict, Any, Optional
+from enum import Enum
+from pathlib import Path
+import yaml
+
+
+class BackendType(str, Enum):
+    VLLM = "vllm"
+    LLAMACPP = "llamacpp"
+    OPENAI_VLLM = "openai_vllm"
+
+
+class VLLMConfig(BaseModel):
+    model_name: str
+    dtype: str = Field("bfloat16")
+    tensor_parallel_size: int = Field(1, ge=1)
+    max_model_len: int = Field(4096, ge=512)
+    max_num_seqs: int = Field(4, ge=1)
+    temperature: float = Field(0.1, ge=0, le=1)
+    top_p: float = Field(0.9, ge=0.8, le=1)
+    max_tokens: int = Field(2000, ge=256)
+
+class LlamaCppConfig(BaseModel):
+    model_name: str
+    base_url: str = Field("http://localhost:8080")
+    temperature: float = Field(0.7, ge=0, le=1)
+    top_p: float = Field(0.9, ge=0.8, le=1)
+    max_tokens: int = Field(2000, ge=256)
+    n_ctx: int = Field(2048, ge=512)
+    timeout: int = Field(300, ge=60)
+
+class OpenAIvLLMConfig(BaseModel):
+    model_name: str
+    base_url: str = Field("http://localhost:8000/v1")
+    api_key: str = Field("EMPTY")
+    temperature: float = Field(0.7, ge=0, le=1)
+    top_p: float = Field(0.9, ge=0.8, le=1)
+    max_tokens: int = Field(2000, ge=256)
+    timeout: int = Field(300, ge=60)
+    # SSH tunnel configuration
+    remote_host: Optional[str] = None
+    remote_port: Optional[int] = Field(None, ge=1, le=65535)
+    ssh_user: Optional[str] = None
+    ssh_password: Optional[str] = None
+    vllm_port: Optional[int] = Field(None, ge=1, le=65535)
+    # Tunnel timeouts
+    pre_password_delay: int = Field(4, ge=1)
+    post_password_delay: int = Field(10, ge=1)
+    connection_timeout: int = Field(5, ge=1)
+    retry_delay: int = Field(3, ge=1)
+    max_attempts: int = Field(5, ge=1)
+
+class ModelBackendConfig(BaseModel):
+    type: BackendType
+    vllm: Optional[VLLMConfig] = None
+    llamacpp: Optional[LlamaCppConfig] = None
+    openai_vllm: Optional[OpenAIvLLMConfig] = None
+
+    @classmethod
+    def create(cls, backend_type: str, params: Dict[str, Any]):
+        """Фабричный метод для создания конфига"""
+        config = {
+            "type": BackendType(backend_type.lower())
+        }
+        backend_type = config["type"]
+
+        if backend_type == BackendType.VLLM:
+            config["vllm"] = VLLMConfig(**params)
+        elif backend_type == BackendType.LLAMACPP:
+            config["llamacpp"] = LlamaCppConfig(**params)
+        elif backend_type == BackendType.OPENAI_VLLM:
+            config["openai_vllm"] = OpenAIvLLMConfig(**params)
+
+        return cls(**config)
+
+
+class ModelConfig(BaseModel):
+    name: str
+    backend: ModelBackendConfig
+    prompt_template: str
+    validation_strict: bool = False
+
+    @classmethod
+    def from_yaml(cls, config_path: str) -> 'ModelConfig':
+        """Load model config from YAML file"""
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config_data = yaml.safe_load(f)
+
+        # Создаем конфиг бэкенда
+        backend_data = config_data['backend']
+        backend_config = ModelBackendConfig.create(
+            backend_type=backend_data['type'],
+            params=backend_data.get('params', {})
+        )
+
+        return cls(
+            name=config_data['name'],
+            backend=backend_config,
+            prompt_template=config_data['prompt_template'],
+            validation_strict=config_data.get('validation', {}).get('strict', False)
+        )

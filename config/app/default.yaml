@@ -1,0 +1,38 @@
+paths:
+  input: data/input/plan_analog.json5
+  output: data/output/plan_openai.json5
+#  output: data/output/plan_llamacpp.json5
+  prompt: prompts/prompt_sa_2.txt
+  examples: config/app/examples.yaml
+
+processing:
+#  backend_config: config/model/vllm_YandexGPT-5-Lite-8B-instruct-Copy1.yaml
+  backend_config: config/model/openai_vllm_remote.yaml
+
+logging:
+  level: INFO
+  file: logs/app.log
+
+extraction:
+  content_path:
+    - "sections[].data.topics[].content"
+    - "sections[].subsections[].data.topics[].content"
+# #    content_path: "sections[].data.topics[].info.generated_texts[0].text"
+  remove_paths:
+    - "sections[].data.topics[].info"
+    - "sections[].data.topics[].average_token_len"
+    - "sections[].data.topics[].input_len"
+    - "sections[].data.topics[].input_token_len"
+    - "sections[].data.topics[].output_input_factor"
+    - "sections[].data.topics[].output_token_len"
+    - "sections[].data.topics[].processing_success"
+    - "sections[].data.topics[].raw_response"
+    - "sections[].subsections[].data.topics[].info"
+    - "sections[].subsections[].data.topics[].average_token_len"
+    - "sections[].subsections[].data.topics[].input_len"
+    - "sections[].subsections[].data.topics[].input_token_len"
+    - "sections[].subsections[].data.topics[].output_input_factor"
+    - "sections[].subsections[].data.topics[].output_token_len"
+    - "sections[].subsections[].data.topics[].processing_success"
+    - "sections[].subsections[].data.topics[].raw_response"
+    - "metadata"

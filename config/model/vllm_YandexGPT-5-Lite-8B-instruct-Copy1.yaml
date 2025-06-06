@@ -1,0 +1,14 @@
+name: "YandexGPT-5-Lite-8B-instruct"
+backend:
+  type: "vllm"
+  params:
+    model_name: "yandex/YandexGPT-5-Lite-8B-instruct"
+    dtype: "float16"
+    tensor_parallel_size: 1
+    max_model_len: 18000
+    max_num_seqs: 1
+    temperature: 0.1
+    top_p: 0.9
+    max_tokens: 5000
+    gpu_memory_utilization: 0.98
+prompt_template: "..."

@@ -1,0 +1,15 @@
+name: "Qwen3-32B-AWQ"
+backend:
+  type: "vllm"
+  params:
+    model_name: "Qwen/Qwen3-32B-AWQ"
+    dtype: "float16"
+    tensor_parallel_size: 1
+    max_model_len: 12000
+    max_num_seqs: 1
+    temperature: 0.1
+    top_p: 0.9
+    max_tokens: 2000
+    enable_thinking: False
+    gpu_memory_utilization: 0.9
+prompt_template: "..."
