@@ -270,6 +270,9 @@ class BaseOpenAIvLLMBackend:
         chat_template_kwargs = self.model_config.get("chat_template_kwargs")
         if chat_template_kwargs:
             params["chat_template_kwargs"] = chat_template_kwargs
+        
+        # Log generation parameters
+        logger.debug(f"Generation parameters: {json.dumps(params, indent=2, ensure_ascii=False)}")
             
         return params
 

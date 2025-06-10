@@ -27,8 +27,6 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
                  model_config: Dict[str, Any]):
         
         super().__init__(
-            logging_config=logging_config,
-            model_config=model_config,
             base_url=model_config.get('base_url'),
             api_key=model_config.get('api_key', "EMPTY"),
             model_name=model_config.get('model_name'),
@@ -42,7 +40,17 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
             post_password_delay=model_config.get('post_password_delay', 10),
             connection_timeout=model_config.get('connection_timeout', 5),
             retry_delay=model_config.get('retry_delay', 3),
-            max_attempts=model_config.get('max_attempts', 5)
+            max_attempts=model_config.get('max_attempts', 5),
+            # Generation parameters
+            temperature=model_config.get('temperature', 1.0),
+            top_p=model_config.get('top_p', 0.9),
+            top_k=model_config.get('top_k', 50),
+            max_tokens=model_config.get('max_tokens', 3000),
+            frequency_penalty=model_config.get('frequency_penalty', 0),
+            presence_penalty=model_config.get('presence_penalty', 0),
+            n=model_config.get('n', 1),
+            max_num_seqs=model_config.get('max_num_seqs', 10),
+            **model_config.get('chat_template_kwargs', {})
         )
 
         # Инициализация метрик
@@ -140,7 +148,7 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
                 # Парсинг JSON ответа
                 try:
                     content = result["choices"][0]["message"]["content"]
-                    json_str = content[content.find('{'):]
+                    json_str = content[content.find('{'):content.rfind('}')+1]
                     parsed = json.loads(json_str.strip())
                     parsed["success"] = True
                     return parsed, metrics

@@ -10,7 +10,7 @@ backend:
     temperature: 1
     top_p: 0.9
     top_k: 20
-    max_tokens: 400
+    max_tokens: 4000
     timeout: 1200
     
     # Chat template parameters
