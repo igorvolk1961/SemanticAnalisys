@@ -1,0 +1,15 @@
+name: "DeepSeek Chat"
+backend:
+  type: "deepseek"
+  params:
+    model_name: "deepseek-chat"
+    base_url: "https://api.deepseek.com/v1"
+    api_key: ""  # Will be filled from environment variable or config
+    temperature: 1
+    top_p: 0.9
+    max_tokens: 2000
+    frequency_penalty: 0
+    presence_penalty: 0
+    n: 1
+    timeout: 300
+prompt_template: "..." 

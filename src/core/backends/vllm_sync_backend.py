@@ -148,7 +148,6 @@ class VLLMBackendSync:
             prompt_tokens = len(input_ids)
             
             self.request_metrics[request_id] = {
-                'request_id': request_id,
                 'start_time': perf_counter(),
                 'prompt_tokens': prompt_tokens,
                 'prompt_chars': len(prompt),
@@ -279,7 +278,6 @@ class VLLMBackendSync:
         
         report = {
             "batch_id": batch_id,
-            "timestamp": datetime.now().isoformat(),
             "total_requests": len(batch_metrics),
             "success_rate": success_rate,
             "prompt_stats": {
@@ -305,7 +303,7 @@ class VLLMBackendSync:
                 "p95": np.percentile(latencies, 95)
             }
         
-        logger.info(f"Batch metrics:\n{json.dumps(report, indent=2)}")
+        logger.info(f"Batch metrics:\n{json.dumps(report, indent=2, ensure_ascii=False)}")
         
         # Логирование статистики движка
         engine_stats = batch_metrics[-1]['engine_stats']  # Последнее состояние

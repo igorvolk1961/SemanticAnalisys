@@ -305,7 +305,7 @@ class VLLMBackendSync:
                 "p95": np.percentile(latencies, 95)
             }
         
-        logger.info(f"Batch metrics:\n{json.dumps(report, indent=2)}")
+        logger.info(f"Batch metrics:\n{json.dumps(report, indent=2, ensure_ascii=False)}")
         
         # Логирование статистики движка
         engine_stats = batch_metrics[-1]['engine_stats']  # Последнее состояние

@@ -95,7 +95,6 @@ class LlamaCppBackend:
         }
 
         metrics = {
-            'request_id': request_id,
             'start_time': perf_counter(),
             'success': False,
             'error': None,
@@ -189,7 +188,7 @@ class LlamaCppBackend:
             }
         }
         
-        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2)}")
+        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2, ensure_ascii=False)}")
 
     async def close(self):
         """Закрытие соединений"""

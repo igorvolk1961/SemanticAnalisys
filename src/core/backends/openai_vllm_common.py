@@ -11,6 +11,8 @@ import numpy as np
 import psutil
 from loguru import logger
 from winpty import PtyProcess
+import yaml
+import sys
 
 @dataclass
 class SystemMetrics:
@@ -157,13 +159,9 @@ class SSHTunnel:
 
 class BaseOpenAIvLLMBackend:
     def __init__(self,
-                 logging_config: Dict[str, Any],
                  base_url: str = None,  # Will be constructed from host and port
                  api_key: str = "EMPTY",
                  model_name: str = "gpt-3.5-turbo",
-                 temperature: float = 0.7,
-                 top_p: float = 0.9,
-                 max_tokens: int = 1024,
                  timeout: int = 300,
                  remote_host: str = None,
                  remote_port: int = None,
@@ -174,7 +172,17 @@ class BaseOpenAIvLLMBackend:
                  post_password_delay: int = 10,
                  connection_timeout: int = 5,
                  retry_delay: int = 3,
-                 max_attempts: int = 5):
+                 max_attempts: int = 5,
+                 # Generation parameters
+                 temperature: float = 1.0,
+                 top_p: float = 0.9,
+                 top_k: int = 50,
+                 max_tokens: int = 2000,
+                 frequency_penalty: float = 0,
+                 presence_penalty: float = 0,
+                 n: int = 1,
+                 max_num_seqs: int = 10,
+                 **kwargs):  # For any additional parameters
         
         self.vllm_port = vllm_port
         # Construct base URL using the port from config
@@ -198,17 +206,26 @@ class BaseOpenAIvLLMBackend:
             "max_attempts": max_attempts
         }
         
-        # Настройка логирования
-        self._setup_openai_logging(logging_config)
-        
-        self.generation_params = {
-            "temperature": temperature,
-            "top_p": top_p,
-            "max_tokens": max_tokens,
-            "frequency_penalty": 0,
-            "presence_penalty": 0,
-            "n": 1
+        # Store all generation parameters
+        self.model_config = {
+            'model_name': model_name,
+            'timeout': timeout,
+            'api_key': api_key,
+            'base_url': self.base_url,
+            'temperature': temperature,
+            'top_p': top_p,
+            'top_k': top_k,
+            'max_tokens': max_tokens,
+            'frequency_penalty': frequency_penalty,
+            'presence_penalty': presence_penalty,
+            'n': n,
+            'max_num_seqs': max_num_seqs,
+            **kwargs  # Include any additional parameters
         }
+        
+        # Настройка логирования
+        logger.remove()  # Удаляем все предыдущие обработчики
+        logger.add(sys.stderr, level="INFO")  # Добавляем обработчик с уровнем по умолчанию
 
         # Инициализация метрик
         self.request_metrics = {}
@@ -237,16 +254,32 @@ class BaseOpenAIvLLMBackend:
                     self.tunnel.stop()
                 raise
 
+    def _get_generation_params(self) -> Dict[str, Any]:
+        """Get generation parameters from model config"""
+        params = {
+            "temperature": self.model_config.get("temperature", 1.0),
+            "top_p": self.model_config.get("top_p", 0.9),
+            "top_k": self.model_config.get("top_k", 50),
+            "max_tokens": self.model_config.get("max_tokens", 2000),
+            "frequency_penalty": self.model_config.get("frequency_penalty", 0),
+            "presence_penalty": self.model_config.get("presence_penalty", 0),
+            "n": self.model_config.get("n", 1)
+        }
+        
+        # Add chat template parameters if they exist
+        chat_template_kwargs = self.model_config.get("chat_template_kwargs")
+        if chat_template_kwargs:
+            params["chat_template_kwargs"] = chat_template_kwargs
+            
+        return params
+
     def _log_batch_metrics(self, batch_id: str, metrics: List[dict]):
         """Логирование метрик батча"""
-        # Фильтруем метрики, где есть latency
         valid_metrics = [m for m in metrics if 'latency' in m]
         
         if not valid_metrics:
             logger.warning(f"No valid latency metrics found for batch {batch_id}")
             report = {
-                "batch_id": batch_id,
-                "timestamp": datetime.now().isoformat(),
                 "total_requests": len(metrics),
                 "success_rate": sum(m.get('success', False) for m in metrics) / len(metrics),
                 "latency_stats": {
@@ -261,8 +294,6 @@ class BaseOpenAIvLLMBackend:
             }
         else:
             report = {
-                "batch_id": batch_id,
-                "timestamp": datetime.now().isoformat(),
                 "total_requests": len(metrics),
                 "success_rate": sum(m.get('success', False) for m in metrics) / len(metrics),
                 "latency_stats": {
@@ -276,7 +307,7 @@ class BaseOpenAIvLLMBackend:
                 }
             }
         
-        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2)}")
+        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2, ensure_ascii=False)}")
 
     def save_metrics(self, output_dir: str):
         """Сохранение всех метрик"""

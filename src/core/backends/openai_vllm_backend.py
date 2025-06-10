@@ -24,43 +24,25 @@ from .openai_vllm_common import BaseOpenAIvLLMBackend, SystemMetrics, SSHTunnel
 class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
     def __init__(self,
                  logging_config: Dict[str, Any],
-                 base_url: str = None,  # Will be constructed from host and port
-                 api_key: str = "EMPTY",
-                 model_name: str = "gpt-3.5-turbo",
-                 temperature: float = 0.7,
-                 top_p: float = 0.9,
-                 max_tokens: int = 1024,
-                 timeout: int = 300,
-                 remote_host: Optional[str] = None,
-                 remote_port: Optional[int] = None,
-                 ssh_user: Optional[str] = None,
-                 ssh_password: Optional[str] = None,
-                 vllm_port: Optional[int] = 8000,
-                 pre_password_delay: int = 4,
-                 post_password_delay: int = 10,
-                 connection_timeout: int = 5,
-                 retry_delay: int = 3,
-                 max_attempts: int = 5):
+                 model_config: Dict[str, Any]):
         
         super().__init__(
             logging_config=logging_config,
-            base_url=base_url,
-            api_key=api_key,
-            model_name=model_name,
-            temperature=temperature,
-            top_p=top_p,
-            max_tokens=max_tokens,
-            timeout=timeout,
-            remote_host=remote_host,
-            remote_port=remote_port,
-            ssh_user=ssh_user,
-            ssh_password=ssh_password,
-            vllm_port=vllm_port,
-            pre_password_delay=pre_password_delay,
-            post_password_delay=post_password_delay,
-            connection_timeout=connection_timeout,
-            retry_delay=retry_delay,
-            max_attempts=max_attempts
+            model_config=model_config,
+            base_url=model_config.get('base_url'),
+            api_key=model_config.get('api_key', "EMPTY"),
+            model_name=model_config.get('model_name'),
+            timeout=model_config.get('timeout', 300),
+            remote_host=model_config.get('remote_host'),
+            remote_port=model_config.get('remote_port'),
+            ssh_user=model_config.get('ssh_user'),
+            ssh_password=model_config.get('ssh_password'),
+            vllm_port=model_config.get('vllm_port', 8000),
+            pre_password_delay=model_config.get('pre_password_delay', 4),
+            post_password_delay=model_config.get('post_password_delay', 10),
+            connection_timeout=model_config.get('connection_timeout', 5),
+            retry_delay=model_config.get('retry_delay', 3),
+            max_attempts=model_config.get('max_attempts', 5)
         )
 
         # Инициализация метрик
@@ -92,21 +74,25 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
             "Authorization": f"Bearer {self.api_key}"
         }
         
+        # Count input tokens
+        input_text = f"You are a helpful assistant.\n\n{message}"
+        input_tokens = len(self.tokenizer.encode(input_text) if hasattr(self, 'tokenizer') else input_text.split())
+        
         payload = {
             "model": self.model_name,
             "messages": [
                 {"role": "system", "content": "You are a helpful assistant."},
                 {"role": "user", "content": message}
             ],
-            **self.generation_params
+            **self._get_generation_params()
         }
 
         metrics = {
-            'request_id': request_id,
             'start_time': perf_counter(),
             'success': False,
             'error': None,
-            'prompt': message[:200] + "..." if len(message) > 200 else message
+            'prompt': message[:200] + "..." if len(message) > 200 else message,
+            'input_tokens': input_tokens
         }
 
         try:
@@ -127,18 +113,28 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
                     error_body = await response.text()
                     error = f"HTTP error {response.status}: {error_body}"
                     logger.error(f"Request failed: {error}")
-                    logger.error(f"Request payload: {json.dumps(payload, indent=2)}")
+                    logger.error(f"Request payload: {json.dumps(payload, indent=2, ensure_ascii=False)}")
                     metrics.update({
                         'error': error,
                         'latency': perf_counter() - metrics['start_time']
                     })
-                    return {"error": error}, metrics
+                    return {
+                        "error": error,
+                        "success": False
+                    }, metrics
 
                 result = await response.json()
+                
+                # Get output tokens count
+                output_tokens = result.get("usage", {}).get("completion_tokens", 0)
+                if output_tokens == 0 and hasattr(self, 'tokenizer'):
+                    output_text = result["choices"][0]["message"]["content"]
+                    output_tokens = len(self.tokenizer.encode(output_text))
+                
                 metrics.update({
                     'latency': perf_counter() - metrics['start_time'],
                     'success': True,
-                    'output_tokens': result.get("usage", {}).get("completion_tokens", 0)
+                    'output_tokens': output_tokens
                 })
                 
                 # Парсинг JSON ответа
@@ -146,6 +142,7 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
                     content = result["choices"][0]["message"]["content"]
                     json_str = content[content.find('{'):]
                     parsed = json.loads(json_str.strip())
+                    parsed["success"] = True
                     return parsed, metrics
                 except (json.JSONDecodeError, KeyError, IndexError) as e:
                     error = f"JSON parse error: {str(e)}"
@@ -153,15 +150,23 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
                         'error': error,
                         'latency': perf_counter() - metrics['start_time']
                     })
-                    return {"error": error, "raw": content}, metrics
+                    return {
+                        "error": error,
+                        "raw_response": content if 'content' in locals() else None,
+                        "success": False
+                    }, metrics
 
         except Exception as e:
+            error = str(e)
             metrics.update({
-                'error': str(e),
+                'error': error,
                 'latency': perf_counter() - metrics['start_time']
             })
-            logger.error(f"Request {request_id} failed: {str(e)}")
-            return {"error": str(e)}, metrics
+            logger.error(f"Request {request_id} failed: {error}")
+            return {
+                "error": error,
+                "success": False
+            }, metrics
         finally:
             self.request_metrics[request_id] = metrics
 
@@ -231,7 +236,7 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
                 }
             }
         
-        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2)}")
+        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2, ensure_ascii=False)}")
 
     def _setup_openai_logging(self, config: Dict[str, Any]):
         """Настройка логирования для OpenAI API"""

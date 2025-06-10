@@ -16,39 +16,41 @@ from winpty import PtyProcess
 import subprocess
 import time
 
-from .openai_vllm_common import BaseOpenAIvLLMBackend, SystemMetrics, SSHTunnel
+from core.backends.openai_vllm_common import BaseOpenAIvLLMBackend, SystemMetrics, SSHTunnel
 
 
 
 class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
     def __init__(self,
-                 logging_config: Dict[str, Any],
-                 base_url: str = None,  # Will be constructed from host and port
+                 base_url: str = None,
                  api_key: str = "EMPTY",
                  model_name: str = "gpt-3.5-turbo",
-                 temperature: float = 0.7,
-                 top_p: float = 0.9,
-                 max_tokens: int = 1024,
                  timeout: int = 300,
-                 remote_host: Optional[str] = None,
-                 remote_port: Optional[int] = None,
-                 ssh_user: Optional[str] = None,
-                 ssh_password: Optional[str] = None,
-                 vllm_port: Optional[int] = 8000,
+                 remote_host: str = None,
+                 remote_port: int = None,
+                 ssh_user: str = None,
+                 ssh_password: str = None,
+                 vllm_port: int = 8000,
                  pre_password_delay: int = 4,
                  post_password_delay: int = 10,
                  connection_timeout: int = 5,
                  retry_delay: int = 3,
-                 max_attempts: int = 5):
+                 max_attempts: int = 5,
+                 # Generation parameters
+                 temperature: float = 1.0,
+                 top_p: float = 0.9,
+                 top_k: int = 50,
+                 max_tokens: int = 2000,
+                 frequency_penalty: float = 0,
+                 presence_penalty: float = 0,
+                 n: int = 1,
+                 max_num_seqs: int = 10,
+                 **kwargs):
         
         super().__init__(
-            logging_config=logging_config,
             base_url=base_url,
             api_key=api_key,
             model_name=model_name,
-            temperature=temperature,
-            top_p=top_p,
-            max_tokens=max_tokens,
             timeout=timeout,
             remote_host=remote_host,
             remote_port=remote_port,
@@ -59,17 +61,17 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
             post_password_delay=post_password_delay,
             connection_timeout=connection_timeout,
             retry_delay=retry_delay,
-            max_attempts=max_attempts
+            max_attempts=max_attempts,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            max_tokens=max_tokens,
+            frequency_penalty=frequency_penalty,
+            presence_penalty=presence_penalty,
+            n=n,
+            max_num_seqs=max_num_seqs,
+            **kwargs
         )
-        
-        self.generation_params = {
-            "temperature": temperature,
-            "top_p": top_p,
-            "max_tokens": max_tokens,
-            "frequency_penalty": 0,
-            "presence_penalty": 0,
-            "n": 1
-        }
 
         # Инициализация метрик
         self.request_metrics = defaultdict(dict)
@@ -106,11 +108,10 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
                 {"role": "system", "content": "You are a helpful assistant."},
                 {"role": "user", "content": message}
             ],
-            **self.generation_params
+            **self._get_generation_params()
         }
 
         metrics = {
-            'request_id': request_id,
             'start_time': perf_counter(),
             'success': False,
             'error': None,
@@ -136,12 +137,15 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
             if response.status_code != 200:
                 error = f"HTTP error {response.status_code}: {response.text}"
                 logger.error(f"Request failed: {error}")
-                logger.error(f"Request payload: {json.dumps(payload, indent=2)}")
+                logger.error(f"Request payload: {json.dumps(payload, indent=2, ensure_ascii=False)}")
                 metrics.update({
                     'error': error,
                     'latency': perf_counter() - metrics['start_time']
                 })
-                return {"error": error}, metrics
+                return {
+                    "error": error,
+                    "success": False
+                }, metrics
 
             result = response.json()
             metrics.update({
@@ -155,6 +159,7 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
                 content = result["choices"][0]["message"]["content"]
                 json_str = content[content.find('{'):]
                 parsed = json.loads(json_str.strip())
+                parsed["success"] = True
                 return parsed, metrics
             except (json.JSONDecodeError, KeyError, IndexError) as e:
                 error = f"JSON parse error: {str(e)}"
@@ -162,15 +167,23 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
                     'error': error,
                     'latency': perf_counter() - metrics['start_time']
                 })
-                return {"error": error, "raw": content}, metrics
+                return {
+                    "error": error,
+                    "raw_response": content if 'content' in locals() else None,
+                    "success": False
+                }, metrics
 
         except Exception as e:
+            error = str(e)
             metrics.update({
-                'error': str(e),
+                'error': error,
                 'latency': perf_counter() - metrics['start_time']
             })
-            logger.error(f"Request {request_id} failed: {str(e)}")
-            return {"error": str(e)}, metrics
+            logger.error(f"Request {request_id} failed: {error}")
+            return {
+                "error": error,
+                "success": False
+            }, metrics
         finally:
             self.request_metrics[request_id] = metrics
 
@@ -186,15 +199,124 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
         start_metrics = self._get_system_metrics()
         self.system_metrics.append(start_metrics)
         
-        # Выполнение запросов
+        # Ensure session is initialized
+        self._ensure_session()
+        
+        max_num_seqs = self.model_config.get('max_num_seqs', 10)
         results = []
         metrics = []
-        for i, prompt in enumerate(prompts):
-            response, request_metrics = self._send_request(prompt, f"{batch_id}_{i:04d}")
-            results.append(response)
-            metrics.append(request_metrics)
         
-        # Логирование результатов
+        # Разбиваем запросы на пачки по max_num_seqs
+        for i in range(0, len(prompts), max_num_seqs):
+            batch_prompts = prompts[i:i + max_num_seqs]
+            batch_metrics = []
+            
+            # Инициализация метрик для каждого запроса в пачке
+            batch_request_metrics = []
+            for j, prompt in enumerate(batch_prompts):
+                request_id = f"{batch_id}_{i+j:04d}"
+                metric = {
+                    'start_time': perf_counter(),
+                    'success': False,
+                    'error': None,
+                    'prompt': prompt[:200] + "..." if len(prompt) > 200 else prompt,
+                    'system_metrics': self._get_system_metrics()
+                }
+                batch_request_metrics.append((request_id, metric))
+            
+            # Отправляем запросы по одному в рамках батча
+            for j, (request_id, metric) in enumerate(batch_request_metrics):
+                prompt = batch_prompts[j]
+                url = f"{self.base_url}/chat/completions"
+                headers = {
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {self.api_key}"
+                }
+                
+                payload = {
+                    "model": self.model_name,
+                    "messages": [
+                        {"role": "system", "content": "You are a helpful assistant."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    **self._get_generation_params()
+                }
+                
+                try:
+                    response = self.session.post(
+                        url,
+                        json=payload,
+                        headers=headers,
+                        timeout=self.timeout
+                    )
+                    
+                    logger.info(f"Response number: {self.num_request}")
+                    self.num_request += 1
+                    if self.num_request % 100 == 0:
+                        logger.info(f"Number of requests: {self.num_request}")
+                    
+                    if response.status_code != 200:
+                        error = f"HTTP error {response.status_code}: {response.text}"
+                        logger.error(f"Request failed: {error}")
+                        logger.error(f"Request payload: {json.dumps(payload, indent=2, ensure_ascii=False)}")
+                        
+                        metric.update({
+                            'error': error,
+                            'latency': perf_counter() - metric['start_time']
+                        })
+                        self.request_metrics[request_id] = metric
+                        metrics.append(metric)
+                        results.append({
+                            "error": error,
+                            "success": False
+                        })
+                        continue
+                    
+                    result = response.json()
+                    
+                    try:
+                        content = result["choices"][0]["message"]["content"]
+                        json_str = content[content.find('{'):]
+                        parsed = json.loads(json_str.strip())
+                        parsed["success"] = True
+                        
+                        metric.update({
+                            'latency': perf_counter() - metric['start_time'],
+                            'success': True,
+                            'output_tokens': result.get("usage", {}).get("completion_tokens", 0)
+                        })
+                        
+                        results.append(parsed)
+                    except (json.JSONDecodeError, KeyError, IndexError) as e:
+                        error = f"JSON parse error: {str(e)}"
+                        metric.update({
+                            'error': error,
+                            'latency': perf_counter() - metric['start_time']
+                        })
+                        results.append({
+                            "error": error,
+                            "raw_response": content if 'content' in locals() else None,
+                            "success": False
+                        })
+                    
+                    self.request_metrics[request_id] = metric
+                    metrics.append(metric)
+                    
+                except Exception as e:
+                    error = str(e)
+                    metric.update({
+                        'error': error,
+                        'latency': perf_counter() - metric['start_time']
+                    })
+                    logger.error(f"Request {request_id} failed: {error}")
+                    self.request_metrics[request_id] = metric
+                    metrics.append(metric)
+                    results.append({
+                        "error": error,
+                        "success": False
+                    })
+            
+        # Логирование результатов всего батча
         self._log_batch_metrics(batch_id, metrics)
         
         return results
@@ -208,7 +330,6 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
             logger.warning(f"No valid latency metrics found for batch {batch_id}")
             report = {
                 "batch_id": batch_id,
-                "timestamp": datetime.now().isoformat(),
                 "total_requests": len(metrics),
                 "success_rate": sum(m.get('success', False) for m in metrics) / len(metrics),
                 "latency_stats": {
@@ -224,7 +345,6 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
         else:
             report = {
                 "batch_id": batch_id,
-                "timestamp": datetime.now().isoformat(),
                 "total_requests": len(metrics),
                 "success_rate": sum(m.get('success', False) for m in metrics) / len(metrics),
                 "latency_stats": {
@@ -238,7 +358,7 @@ class OpenAIvLLMSyncBackend(BaseOpenAIvLLMBackend):
                 }
             }
         
-        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2)}")
+        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2, ensure_ascii=False)}")
 
     def _setup_openai_logging(self, config: Dict[str, Any]):
         """Настройка логирования для OpenAI API"""

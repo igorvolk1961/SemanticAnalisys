@@ -9,6 +9,7 @@ class BackendType(str, Enum):
     VLLM = "vllm"
     LLAMACPP = "llamacpp"
     OPENAI_VLLM = "openai_vllm"
+    DEEPSEEK = "deepseek"
 
 
 class VLLMConfig(BaseModel):
@@ -34,10 +35,21 @@ class OpenAIvLLMConfig(BaseModel):
     model_name: str
     base_url: str = Field("http://localhost:8000/v1")
     api_key: str = Field("EMPTY")
-    temperature: float = Field(0.7, ge=0, le=1)
-    top_p: float = Field(0.9, ge=0.8, le=1)
-    max_tokens: int = Field(2000, ge=256)
     timeout: int = Field(300, ge=60)
+    # Generation parameters
+    temperature: float = Field(1.0, ge=0, le=1)
+    top_p: float = Field(0.9, ge=0.8, le=1)
+    top_k: int = Field(50, ge=1, description="Top K tokens to consider for sampling")
+    max_tokens: int = Field(2000, ge=256)
+    frequency_penalty: float = Field(0, ge=-2.0, le=2.0)
+    presence_penalty: float = Field(0, ge=-2.0, le=2.0)
+    n: int = Field(1, ge=1)
+    max_num_seqs: int = Field(10, ge=1, description="Maximum number of sequences to process in one batch")
+    # Chat template parameters
+    chat_template_kwargs: Dict[str, Any] = Field(default_factory=lambda: {
+        "enable_thinking": False,
+        "system_template": "You are a helpful assistant."
+    })
     # SSH tunnel configuration
     remote_host: Optional[str] = None
     remote_port: Optional[int] = Field(None, ge=1, le=65535)
@@ -51,11 +63,24 @@ class OpenAIvLLMConfig(BaseModel):
     retry_delay: int = Field(3, ge=1)
     max_attempts: int = Field(5, ge=1)
 
+class DeepSeekConfig(BaseModel):
+    model_name: str
+    base_url: str = Field("https://api.deepseek.com/v1")
+    api_key: str = Field("")
+    temperature: float = Field(1.0, ge=0, le=1)
+    top_p: float = Field(0.9, ge=0.8, le=1)
+    max_tokens: int = Field(2000, ge=256)
+    frequency_penalty: float = Field(0, ge=-2.0, le=2.0)
+    presence_penalty: float = Field(0, ge=-2.0, le=2.0)
+    n: int = Field(1, ge=1)
+    timeout: int = Field(300, ge=60)
+
 class ModelBackendConfig(BaseModel):
     type: BackendType
     vllm: Optional[VLLMConfig] = None
     llamacpp: Optional[LlamaCppConfig] = None
     openai_vllm: Optional[OpenAIvLLMConfig] = None
+    deepseek: Optional[DeepSeekConfig] = None
 
     @classmethod
     def create(cls, backend_type: str, params: Dict[str, Any]):
@@ -71,6 +96,8 @@ class ModelBackendConfig(BaseModel):
             config["llamacpp"] = LlamaCppConfig(**params)
         elif backend_type == BackendType.OPENAI_VLLM:
             config["openai_vllm"] = OpenAIvLLMConfig(**params)
+        elif backend_type == BackendType.DEEPSEEK:
+            config["deepseek"] = DeepSeekConfig(**params)
 
         return cls(**config)
 

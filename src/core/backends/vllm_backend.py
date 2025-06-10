@@ -129,7 +129,6 @@ class VLLMBackend:
                                     request_id: str) -> (Dict, dict):
         """Обработка одного запроса"""
         metrics = {
-            'request_id': request_id,
             'start_time': perf_counter(),
             'success': False,
             'error': None,
@@ -233,7 +232,7 @@ class VLLMBackend:
             }
         }
         
-        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2)}")
+        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2, ensure_ascii=False)}")
 
     def save_metrics(self, output_dir: str):
         """Сохранение всех метрик"""

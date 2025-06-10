@@ -5,11 +5,19 @@ backend:
     model_name: "Qwen/Qwen3-32B-AWQ"
     dtype: "float16"
     tensor_parallel_size: 1
-    max_model_len: 12000
-    max_num_seqs: 1
-    temperature: 0.1
+    max_model_len: 4000
+    max_num_seqs: 10
+    # Generation parameters
+    temperature: 1
     top_p: 0.9
+    top_k: 50
     max_tokens: 2000
-    enable_thinking: False
+    frequency_penalty: 0
+    presence_penalty: 0
+    n: 1
+    # System parameters
     gpu_memory_utilization: 0.9
+    chat_template_kwargs:
+      enable_thinking: false
+      system_template: "You are a helpful assistant."
 prompt_template: "..."

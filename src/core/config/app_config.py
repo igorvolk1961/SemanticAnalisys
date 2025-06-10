@@ -3,6 +3,7 @@ from typing import Optional, List
 import yaml
 from pathlib import Path
 import os
+import json5
 
 
 def find_project_root(marker: str = 'pyproject.toml') -> Path:

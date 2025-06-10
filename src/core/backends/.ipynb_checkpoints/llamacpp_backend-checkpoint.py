@@ -189,7 +189,7 @@ class LlamaCppBackend:
             }
         }
         
-        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2)}")
+        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2, ensure_ascii=False)}")
 
     async def close(self):
         """Закрытие соединений"""

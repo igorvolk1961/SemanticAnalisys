@@ -35,7 +35,7 @@ def _get_nested_containers(obj: Any, parts: List[str]) -> Generator[Any, None, N
             if key in obj and isinstance(obj[key], list):
                 yield obj
         else:
-            if current_part in obj:
+            if current_part in obj and len(obj[current_part]) > 0:
                 yield obj
         return
     
