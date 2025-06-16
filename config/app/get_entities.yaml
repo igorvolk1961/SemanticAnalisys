@@ -1,0 +1,29 @@
+paths:
+  input: data/input/plan_analogs.json5
+  output: data/output/plan_entities.json5
+  prompt: prompts/prompt_get_entities.json5
+  examples: config/app/examples_empty.yaml
+  validation_prompt: prompts/validation_prompt.txt
+
+processing:
+  backend_config: config/model/deepseek_chat.yaml
+  validation:
+    max_retries: 3
+    error_weights:
+      schema: 3
+      required_fields: 2
+      semantic: 1
+      format: 1
+
+logging:
+  level: INFO
+  file: logs/app.log
+
+extraction:
+  content_path:
+    - "sections[].data.fragments[].data.text"
+    - "sections[].subsections[].data.fragments[].data.text"
+  remove_paths:
+    - "sections[].data.fragments[].data.success"
+    - "sections[].subsections[].data.fragments[].data.success"
+    - "statistics"

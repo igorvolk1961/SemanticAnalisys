@@ -37,8 +37,8 @@ try:
 except ValueError:
     index = 0
 
-thinking_content = tokenizer.decode(output_ids[:index], skip_special_tokens=True).strip("\n")
-content = tokenizer.decode(output_ids[index:], skip_special_tokens=True).strip("\n")
+thinking_content = tokenizer.decode(output_ids[:index], skip_special_tokens=True).strip("")
+content = tokenizer.decode(output_ids[index:], skip_special_tokens=True).strip("")
 
 print("thinking content:", thinking_content)
 print("content:", content)

@@ -1,22 +1,15 @@
 {
   "context": "Ты - специалист по NLP. Принимаешь участие в оценке ответов LLM",
-  "task": "Оцени в баллах степень соответствия ответа LLM [llm_response] промпту [llm_prompt]. \
+  "task": "Оцени степень соответствия ответа модели исходному заданию по числу сделанных ошибок. \
    Оценку выполняй в соответствии с инструкциями [instructions]. \
    Оценку представь в форме JSON",
   "instructions": [
-    "Внимательно прочитай исходный промпт [llm_prompt] и ответ модели [llm_response]",
-    "Сравни структуру ответа с требуемым шаблоном [llm_json_template]",
-    "Проверь ответ на наличие следующих ошибок:",
-    "1. Синтаксические ошибки JSON",
-    "2. Языковые ошибки (несоответствие языку промпта)",
-    "3. Пропущенные элементы (по списку error_types)",
-    "4. Ошибочные назначения ролей/категорий",
-    "5. Ошибки нормализации текста",
+    "Внимательно прочитай исходное задание и ответ модели",
+    "Проверь ответ на каждый тип ошибок из списка [error_types]:,
     "Для каждой найденной ошибки:",
-    "- Определи её тип по списку error_types",
+    "- Определи её тип и уровень критичности по списку [error_types]",
     "- Убедись, что ошибка не попадает под исключения (exception)",
-    "- Запиши ошибку в выходной JSON с соответствующим штрафом",
-    "Подсчитай суммарный штраф за все ошибки",
+    "Подсчитай число ошибок для каждого уровня критичности",
     "Верни результат в формате [assess_json_template], в соответствии с примерами [examples]"
   ],
   "assess_json_template": {
@@ -26,14 +19,17 @@
         "errors": [
           {
             "error": "описание ошибки",
-            "penalty": 0
-            // штраф за ошибку
+            "severity": "critical/high/medium/low" // критичность ошибки
           }
         ]
       }
     ],
-    "penalty_sum": 0
-    // суммарный штраф
+    "severity_summary": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    }
   },
   "examples": [
     {
@@ -83,11 +79,11 @@
             "errors": [
               {
                 "error": "Не раскрыт эллипсисис 'Катей - кукла",
-                "penalty": 5
+                "severity": "medium"
               },
               {
                 "error": "Не раскрыт эллипсисис 'Мишей - машинка",
-                "penalty": 5
+                "severity": "medium"
               }
             ]
           },
@@ -96,7 +92,7 @@
             "errors": [
               {
                 "error": "Фрагмент 'разные' исходного текста не включен ни в один атрибут 'text' действия или сущности",
-                "penalty": 2
+                "severity": "low"
               },
             ]
           },
@@ -105,7 +101,7 @@
             "errors": [
               {
                 "error": "Зависимое действие 'участие в спектакле' не включено в список 'participants' ни одного действия",
-                "penalty": 2
+                "severity": "low"
               },
             ]
           },
@@ -114,7 +110,7 @@
             "errors": [
               {
                 "error": "Пропущено слово 'разные' в описании сущности 'игрушки'",
-                "penalty": 8
+                "severity": "critical"
               },
             ]
           },
@@ -123,7 +119,7 @@
             "errors": [
               {
                 "error": "Роль 'subject' ошибочно назначена сущности 'игрушки'",
-                "penalty": 8
+                "severity": "critical"
               },
             ]
           },
@@ -132,7 +128,7 @@
             "errors": [
               {
                 "error": "Сущности 'дети' ошибочно назначена роль 'patient'",
-                "penalty": 8
+                "severity": "critical"
               },
             ]
           },
@@ -141,7 +137,7 @@
             "errors": [
               {
                 "error": "Сущности 'игрушки' ошибочно назначена категория 'toy'",
-                "penalty": 9
+                "severity": "critical"
               },
             ]
           },
@@ -150,7 +146,7 @@
             "errors": [
               {
                 "error": "Категория '{category}' не предусмотрена в списке допустимых категорий",
-                "penalty": 5
+                "severity": "medium"
               },
             ]
           },
@@ -159,17 +155,21 @@
             "errors": [
               {
                 "error": "Пропущено отношение class/instances для сущности - класса '{дети}'",
-                "penalty": 9
+                "severity": "critical"
               },
               {
                 "error": "Пропущено отношение class/instances для сущности - класса '{игрушки}'",
-                "penalty": 9
+                "severity": "critical"
               }
             ]
           }
         ],
-        "penalty_sum": 70
-        // суммарный штраф
+        "severity_summary": {
+            "critical": 6,
+            "high": 0,
+            "medium": 3,
+            "low": 2
+        }
       }
     }
   ],
@@ -177,12 +177,12 @@
     {
       "code": "1.1",
       "error_type": "Нарушен синтаксис JSON",
-      "penalty": 10
+      "severity": "critical"
     },
     {
       "code": "1.2",
       "error_type": "Использован нерусский язык в недопустимом месте'",
-      "penalty": 10,
+      "severity": "critical"
       "exception": "НЕ считается ошибкой нерусский язык в названии: \
         - марок техники \
         - населенных пунктов"
@@ -190,12 +190,12 @@
     {
       "code": "1.3",
       "error_type": "Не раскрыт эллипсисис '{fragment}'",
-      "penalty": 5
+      "severity": "medium"
     },
     {
       "code": "1.4",
       "error_type": "фрагмент '{fragment}' исходного текста не включен ни в один атрибут 'text' действия или сущности",
-      "penalty": 2,
+      "severity": "low"
       "exception": "НЕ считается ошибкой пропуск: \
         - союза \
         - предлога, КРОМЕ сущностей с ролями: \
@@ -208,49 +208,49 @@
     {
       "code": "2.1",
       "error_type": "Пропущено основное действие '{action}'",
-      "penalty": 10
+      "severity": "critical"
     },
     {
       "code": "2.2",
       "error_type": "Пропущено зависимое действие '{action}' - участник основного действия '{action}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "2.3",
       "error_type": "Пропущено зависимое действие '{action}' - участник зависимого действия '{action}'",
-      "penalty": 8
+      "severity": "critical"
     },
     {
       "code": "2.4",
       "error_type": "Пропущена сущность '{entity}' - участник основного действия '{action}'",
-      "penalty": 10
+      "severity": "critical"
     },
     {
       "code": "2.5",
       "error_type": "Пропущена сущность '{entity}' - участник зависимого действия '{action}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "2.6",
       "error_type": "Пропущено наречие '{word}', отвечающее на вопрос 'как', в качестве участника действия '{action}' с ролью 'manner'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "2.7",
       "error_type": "Сущность '{entity}' не включена в список 'participants' ни одного действия",
-      "penalty": 9,
+      "severity": "critical"
       "exception": "НЕ является ошибкой в случае отсутствия в тексте действий (назывное предложение)"
     },
     {
       "code": "2.8",
       "error_type": "Зависимое действие '{action}' не включено в список 'participants' ни одного действия",
-      "penalty": 9,
+      "severity": "critical"
       "exception": "НЕ является ошибкой в случае отсутствия в тексте действий (назывное предложение)"
     },
     {
       "code": "3.1",
       "error_type": "Пропущено слово '{word}' в описании действия '{action}' - часть устойчивого выражения ",
-      "penalty": 8,
+      "severity": "critical"
       "exception": "НЕ считается ошибкой пропуск: \
         - союза \
         - предлога"
@@ -258,7 +258,7 @@
     {
       "code": "3.2",
       "error_type": "Пропущено слово '{word}' в описании сущности '{entity}'",
-      "penalty": 8,
+      "severity": "critical"
       "exception": "НЕ считается ошибкой пропуск: \
         - союза \
         - предлога, КРОМЕ сущностей с ролями: \
@@ -268,67 +268,67 @@
     {
       "code": "4.1",
       "error_type": "Роль 'subject' ошибочно назначена сущности '{entity}'",
-      "penalty": 10
+      "severity": "critical"
     },
     {
       "code": "4.2",
       "error_type": "Сущности '{entity}' ошибочно назначена роль '{role}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "5.3",
       "error_type": "Зависимому действию '{action}' ошибочно назначена роль '{role}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "5.4",
       "error_type": "Роль '{role}' не предусмотрена в списке допустимых ролей",
-      "penalty": 8
+      "severity": "critical"
     },
     {
       "code": "5.5",
       "error_type": "Ошибочно нормализована сущность '{entity}' с ролью 'location'",
-      "penalty": 8
+      "severity": "critical"
     },
     {
       "code": "5.6",
       "error_type": "Ошибочно нормализована сущность '{entity}' с ролью 'time'",
-      "penalty": 8
+      "severity": "critical"
     },
     {
       "code": "6.1",
       "error_type": "Сущности '{entity}' ошибочно назначена категория '{category}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "6.2",
       "error_type": "Категория '{category}' не предусмотрена в списке допустимых категорий",
-      "penalty": 5
+      "severity": "medium"
     },
     {
       "code": "7.1",
       "error_type": "Пропущено отношение parameter/values для сущности - параметра '{entity}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "7.2",
       "error_type": "В списке значений параметра '{entity}' пропущено значение '{entity}'",
-      "penalty": 8
+      "severity": "critical"
     },
     {
       "code": "7.3",
       "error_type": "В текст параметра '{entity}' включено числительное - значение '{number}'",
-      "penalty": 4
+      "severity": "low"
     },
     {
       "code": "7.4",
       "error_type": "В тексте значения '{entity}' пропущен оператор '{word}'",
-      "penalty": 8
+      "severity": "critical"
     },
     {
       "code": "7.5",
       "error_type": "В тексте значения '{entity}' пропущена размерность '{word}'",
-      "penalty": 8
+      "severity": "critical"
     },
     {
       "code": "7.6",
@@ -336,42 +336,42 @@
            - оператором \
            - числительным \
            - единицей ",
-      "penalty": 8
+      "severity": "critical"
     },
     {
       "code": "7.7",
       "error_type": "В параметре '{parameter}' пропущено примечание '{word}'",
-      "penalty": 7
+      "severity": "high"
     },
     {
       "code": "8.1",
       "error_type": "Пропущено отношение parent/children для родительской сущности '{entity}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "8.2",
       "error_type": "В списке chldren родительской сущности '{entity}' пропущена дочерняя сущность '{entity}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "9.1",
       "error_type": "Пропущено отношение class/instances для сущности - класса '{entity}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "9.2",
       "error_type": "В списке instances родительской сущности '{entity}' пропущен экземпляр/подкласс '{entity}'",
-      "penalty": 9
+      "severity": "critical"
     },
     {
       "code": "10.1",
       "error_type": "Текст описания действия не нормирован",
-      "penalty": 2
+      "severity": "low"
     },
     {
       "code": "10.2",
       "error_type": "Текст описания сущности не нормирован",
-      "penalty": 1,
+      "severity": "low"
       "exception": "Запрещается нормировать текст сущности с ролью \
            - location \
            - time"
@@ -379,102 +379,27 @@
     {
       "code": "10.3",
       "error_type": "Не правильно указан атрибут 'voice' действия '{action}'",
-      "penalty": 1
+      "severity": "low"
     },
     {
       "code": "10.4",
       "error_type": "Не правильно указан атрибут 'tense' действия '{action}'",
-      "penalty": 5
+      "severity": "medium"
     },
     {
       "code": "10.5",
       "error_type": "Не правильно указан атрибут 'modality' действия '{action}'",
-      "penalty": 5
+      "severity": "medium"
     },
     {
       "code": "10.6",
       "error_type": "Не правильно указан атрибут 'negation_scope' действия '{action}'",
-      "penalty": 5
+      "severity": "medium"
     },
     {
       "code": "10.7",
       "error_type": "Не правильно указан атрибут 'aspect' действия '{action}'",
-      "penalty": 4
+      "severity": "medium"
     }
-  ],
-  "llm_prompt": {
-    "llm_task": "Семантический анализ текста [input_text] с генерацией JSON, в соответствии с шаблоном [llm_json_template]",
-    "llm_json_template": {
-      "entities": [
-        {
-          "id": "e_...",
-          //уникальный идентификатор сущности
-          "text": "описание сущности в нормализованной форме",
-          "category": "person/organization/equipment/vehicle/construction/material/document/geography/other"
-        }
-      ],
-      "parameters": [
-        {
-          "parameter": "e_...",
-          // ссылка на сущность-параметр
-          "values": [
-            "e_...",
-            // ссылки на сущности-значения типа оператор+число+единица, где операторы: не менее..., до..., около..., etc
-            "..."
-          ],
-          "note": "..."
-          // optional -  примечания после значения
-        }
-      ],
-      "parents": [
-        {
-          "parent": "e_...",
-          // ссылка на сущность
-          "children": [
-            // ссылки на сущности
-            "e_...",
-            "..."
-          ]
-        }
-      ],
-      "common_classes": [
-        {
-          "common_class": "e_...",
-          // ссылка на сущность
-          "instances": [
-            // ссылки на сущности
-            "e_...",
-            "..."
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": "e_...",
-          //уникальный идентификатор действия
-          "text": "описание действия в нормализованной форме",
-          "tense": "infinitive/past/present/future/gerund",
-          "voice": "none/active/passive",
-          // optional
-          "modality": "none/obligation/possibility/assumption/prediction",
-          // optional
-          "negation_scope": "none/action/modality/both",
-          // optional
-          "aspect": "none/started/completed",
-          // optional
-          "participants": [
-            {
-              "id": "e_...",
-              // ссылка на сущность или действие
-              "role": "subject/patient/instrument/location/time/start_condition/stop_condition/condition/direction/focus/manner/purpose/cause/effect/other",
-              "position": "before/after"
-              // позиция в тексте относительно действия
-            }
-          ]
-        }
-      ]
-    },
-    "input_text": "",
-  },
-  "llm_response": {}
+  ]
 }

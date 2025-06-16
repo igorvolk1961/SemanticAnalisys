@@ -83,7 +83,7 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
         }
         
         # Count input tokens
-        input_text = f"You are a helpful assistant.\n\n{message}"
+        input_text = f"You are a helpful assistant.{message}"
         input_tokens = len(self.tokenizer.encode(input_text) if hasattr(self, 'tokenizer') else input_text.split())
         
         payload = {
@@ -148,7 +148,7 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
                 # Парсинг JSON ответа
                 try:
                     content = result["choices"][0]["message"]["content"]
-                    json_str = content[content.find('{'):content.rfind('}')+1]
+                    json_str = content[content.find('{'):content.rfind('}')+1].replace('\\', '')
                     parsed = json.loads(json_str.strip())
                     parsed["success"] = True
                     return parsed, metrics

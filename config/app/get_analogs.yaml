@@ -1,7 +1,7 @@
 paths:
-  input: data/input/plan.json
-  output: data/output/plan_analog_texts.json5
-  prompt: prompts/prompt_get_analogs.json5
+  input: data/input/plan_topics.json5
+  output: data/output/plan_analogs.json5
+  prompt: prompts/prompt_get_analogs.txt
   examples: config/app/examples_empty.yaml
 
 processing:
@@ -13,10 +13,13 @@ logging:
 
 extraction:
   content_path:
-    - "sections[].content"
-    - "sections[].subsections[].content"
+    - "sections[].data.fragments[].content"
+    - "sections[].subsections[].data.fragments[].content"
   remove_paths:
-    - "sections[].section_title"
-    - "sections[].content"
-    - "sections[].subsections[].section_title"
-    - "sections[].subsections[].content"
+    - "sections[].data.reasoning"
+    - "sections[].data.fragments[].topic"
+    - "sections[].subsections[].data.reasoning"
+    - "sections[].subsections[].data.fragments[].topic"
+    - "sections[].data.fragments[].content"
+    - "sections[].subsections[].data.fragments[].content"
+    - "statistics"

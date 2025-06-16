@@ -1,7 +1,7 @@
 paths:
-  input: data/input/plan.json
-  output: data/output/plan_topics.json
-  prompt: prompts/prompt_get_topics.txt
+  input: data/input/plan.json5
+  output: data/output/plan_topics.json5
+  prompt: prompts/prompt_get_topics.json5
   examples: config/app/examples_empty.yaml
 
 processing:

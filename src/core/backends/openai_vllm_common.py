@@ -29,6 +29,17 @@ class SSHTunnel:
         self.timeouts = timeouts
         self.pty = None
 
+    def _read_with_timeout(self, timeout=0.5):
+        """Read from PTY with timeout"""
+        import select
+        if select.select([self.pty.fd], [], [], timeout)[0]:
+            try:
+                return self.pty.read()
+            except Exception as e:
+                logging.error(f"Error reading from PTY: {e}")
+                return None
+        return None
+
     def start(self):
         logging.info("Starting SSH tunnel...")
         cmd = [
@@ -65,7 +76,7 @@ class SSHTunnel:
                     if "password:" in chunk.lower():
                         # Отправляем пароль
                         logging.info(f"Password prompt detected, sending password (length: {len(self.ssh_password)})")
-                        self.pty.write(f"{self.ssh_password}\n")
+                        self.pty.write(f"{self.ssh_password}\n")  # Добавляем \n для явного перевода строки
                         logging.info("Password sent")
                         break
             except Exception as e:

@@ -8,16 +8,20 @@ from core.processing.batch_processor import BatchProcessor
 from core.processing.preprocessing import load_and_preprocess_document
 from core.processing.postprocessing import save_processed_document
 from core.processing.fragment_extractor import extract_fragments
+from utils.logger import setup_logging
 
 async def process_document():
     os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
 
     # Загрузка конфигурации
-    app_config = AppConfig.from_yaml("config/app/get_topics.yaml")
+#    app_config = AppConfig.from_yaml("config/app/get_topics.yaml")
+#    app_config = AppConfig.from_yaml("config/app/get_analogs.yaml")
+    app_config = AppConfig.from_yaml("config/app/get_entities.yaml")
     backend_config_path = app_config.processing.backend_config
     model_config = ModelConfig.from_yaml(backend_config_path)
 
     # Настройка логирования
+    setup_logging(app_config.logging)
     logger.info("Starting document processing")
     
     processor = BatchProcessor(model_config, app_config)
@@ -35,7 +39,7 @@ async def process_document():
         results = await processor.process_batch(texts)
 
         # Постобработка и сохранение
-        await save_processed_document(document, fragments, results, app_config)
+        await save_processed_document(document, fragments, results, app_config, processor.stats)
     finally:
         # Закрываем ресурсы
         if processor.backend:

@@ -37,25 +37,25 @@ class BatchProcessor:
                 text = Path(example['text']).read_text(encoding='utf-8').strip()
                 json_p = Path(example['json_p']).read_text(encoding='utf-8').strip()
                 
-                examples_text.append(f"\nПРИМЕР {i} \n")
-                examples_text.append(f"\nТЕКСТ:\n{text}\n")
-                examples_text.append(f"\nОЖИДАЕМЫЙ JSON:\n{json_p}\n\n")
+                examples_text.append(f"ПРИМЕР {i} ")
+                examples_text.append(f"ТЕКСТ:{text}")
+                examples_text.append(f"ОЖИДАЕМЫЙ JSON:{json_p}")
         
         # Обрабатываем negative_cases
         if ('negative_cases' in examples_config) and
            (len(examples_config['negative_cases']) > 0):
-            examples_text.append("\nОТРИЦАТЕЛЬНЫЕ ПРИМЕРЫ:")
+            examples_text.append("ОТРИЦАТЕЛЬНЫЕ ПРИМЕРЫ:")
             for i, example in enumerate(examples_config['negative_cases'], 1):
                 text = Path(example['text']).read_text(encoding='utf-8').strip()
                 json_p = Path(example['json_p']).read_text(encoding='utf-8').strip()
                 json_n = Path(example['json_n']).read_text(encoding='utf-8').strip()
                 
-                examples_text.append(f"\nПРИМЕР {i}\n")
-                examples_text.append(f"\nТЕКСТ:\n{text}\n")
-                examples_text.append(f"\nНЕПРАВИЛЬНЫЙ JSON:\n{json_n}]\n")
-                examples_text.append(f"\nОЖИДАЕМЫЙ JSON:\n{json_p}\n\n")
+                examples_text.append(f"ПРИМЕР {i}")
+                examples_text.append(f"ТЕКСТ:{text}")
+                examples_text.append(f"НЕПРАВИЛЬНЫЙ JSON:{json_n}]")
+                examples_text.append(f"ОЖИДАЕМЫЙ JSON:{json_p}")
 
-        return "\n".join(examples_text)
+        return "".join(examples_text)
 
     async def process_batch(self, texts: List[str]) -> List[Dict[str, Any]]:
         """Обрабатывает пакет текстов и возвращает структурированные данные"""

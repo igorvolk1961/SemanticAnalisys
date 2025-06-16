@@ -1,0 +1,11 @@
+I've analyzed your response and found the following issues that need to be fixed:
+
+{validation_errors}
+
+Please fix these issues and provide a corrected response. Remember to:
+1. Maintain the same JSON structure
+2. Keep all valid parts of your previous response
+3. Only fix the identified issues
+4. Ensure the response is semantically correct and relevant to the input
+
+Your corrected response should be a valid JSON object without any additional text. 

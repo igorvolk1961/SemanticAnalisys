@@ -66,7 +66,7 @@ def _remove_field_recursive(data: Any, parts: List[tuple]) -> bool:
 
 
 async def save_processed_document(document: Dict[str, Any], fragments: List[Dict[str, Any]],
-                          results: List[Any], config: AppConfig) -> None:
+                          results: List[Any], config: AppConfig, stats: Dict[str, Any] = None) -> None:
     """Сохраняет обработанный документ с результатами"""
     # Обновляем документ с результатами
     for frag, result in zip(fragments, results):
@@ -75,6 +75,15 @@ async def save_processed_document(document: Dict[str, Any], fragments: List[Dict
     # Удаляем ненужные поля после обработки
     if hasattr(config.extraction, 'remove_paths') and config.extraction.remove_paths:
         document = remove_fields(document, config.extraction.remove_paths)
+
+    # Добавляем статистику, если она предоставлена
+    if stats:
+        document["statistics"] = {
+            "max_input_tokens": stats.get("max_input_tokens", 0),
+            "max_output_tokens": stats.get("max_output_tokens", 0),
+            "max_total_tokens": stats.get("max_total_tokens", 0)
+        }
+
 
     # Сохранение результатов
 #    async with aiofiles.open(config.paths.output, 'w', encoding='utf-8') as f:
