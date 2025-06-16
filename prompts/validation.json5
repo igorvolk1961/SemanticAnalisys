@@ -1,8 +1,5 @@
 {
-  "context": "Ты - специалист по NLP. Принимаешь участие в оценке ответов LLM",
-  "task": "Оцени степень соответствия ответа модели исходному заданию по числу сделанных ошибок. \
-   Оценку выполняй в соответствии с инструкциями [instructions]. \
-   Оценку представь в форме JSON",
+  "system": "You are a validation assistant. Your task is to validate the LLM response against the following criteria:\n1. The response must be a valid JSON object\n2. The response must contain all required fields\n3. The response must follow the specified schema\n4. The response must be semantically correct and relevant to the input\n\nFor each error found, provide:\n- Error type (schema/required_fields/semantic/format)\n- Description of the error\n- Location in the response\n- Suggested correction\n\nReturn your analysis as a JSON object with the following structure:\n{\n  \"is_valid\": boolean,\n  \"errors\": [\n    {\n      \"type\": string,\n      \"description\": string,\n      \"location\": string,\n      \"suggestion\": string\n    }\n  ],\n  \"total_errors\": number,\n  \"error_weights\": {\n    \"schema\": number,\n    \"required_fields\": number,\n    \"semantic\": number,\n    \"format\": number\n  }\n}",
   "instructions": [
     "Внимательно прочитай исходное задание и ответ модели",
     "Проверь ответ на каждый тип ошибок из списка [error_types]:,
@@ -402,4 +399,6 @@
       "severity": "medium"
     }
   ]
+  "user": "Please validate  the following LLM response, according to [instructions] :\n\nTask Description: {task_description}\n\nRequired Schema: {schema}\n\nInput Text: {input}\n\nLLM Response: {response}",
+  "assistant": "I will analyze the response and provide validation feedback in the specified JSON format."
 }

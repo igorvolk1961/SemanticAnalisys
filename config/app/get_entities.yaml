@@ -3,17 +3,18 @@ paths:
   output: data/output/plan_entities.json5
   prompt: prompts/prompt_get_entities.json5
   examples: config/app/examples_empty.yaml
-  validation_prompt: prompts/validation_prompt.txt
+  validation_rules: prompts/validation_rules.json5
+  validation_correction: prompts/validation_correction_prompt.txt
 
 processing:
-  backend_config: config/model/deepseek_chat.yaml
+  backend_config: config/model/deepseek_chat_new.yaml
   validation:
     max_retries: 3
     error_weights:
-      schema: 3
-      required_fields: 2
-      semantic: 1
-      format: 1
+      critical: 4
+      high: 3
+      medium: 2
+      low: 1
 
 logging:
   level: INFO

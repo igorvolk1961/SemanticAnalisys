@@ -1,0 +1,15 @@
+name: "DeepSeek Chat"
+backend:
+  type: "deepseek"
+  deepseek:
+    model_name: "deepseek-chat"
+    base_url: "https://api.deepseek.com/v1"
+    api_key: "sk-5cfe64b1d1c5423085d409cc7371b570"
+    temperature: 1
+    top_p: 0.9
+    max_tokens: 5000
+    frequency_penalty: 0
+    presence_penalty: 0
+    n: 1
+    timeout: 300
+prompt_template: "..." 
