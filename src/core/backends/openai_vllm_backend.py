@@ -16,48 +16,243 @@ from loguru import logger
 from winpty import PtyProcess
 import subprocess
 import time
+import requests
 
-from .openai_vllm_common import BaseOpenAIvLLMBackend, SystemMetrics, SSHTunnel
+@dataclass
+class SystemMetrics:
+    cpu_usage: float
+    ram_usage: float
 
+class SSHTunnel:
+    def __init__(self, ssh_host, ssh_port, ssh_user, ssh_password, vllm_port, timeouts):
+        self.ssh_host = ssh_host
+        self.ssh_port = ssh_port
+        self.ssh_user = ssh_user
+        self.ssh_password = ssh_password
+        self.vllm_port = vllm_port
+        self.timeouts = timeouts
+        self.pty = None
 
+    def _read_with_timeout(self, timeout=0.5):
+        """Read from PTY with timeout"""
+        import select
+        if select.select([self.pty.fd], [], [], timeout)[0]:
+            try:
+                return self.pty.read()
+            except Exception as e:
+                logging.error(f"Error reading from PTY: {e}")
+                return None
+        return None
 
-class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
+    def start(self):
+        logging.info("Starting SSH tunnel...")
+        cmd = [
+            "ssh",
+            "-v",
+            "-o", "StrictHostKeyChecking=no",
+            "-o", "PasswordAuthentication=yes",
+            "-o", "PubkeyAuthentication=no",
+            "-N",  # Just forward ports, don't execute a remote command
+            "-L", f"{self.vllm_port}:localhost:{self.vllm_port}",
+            f"{self.ssh_user}@{self.ssh_host}",
+            "-p", str(self.ssh_port)
+        ]
+        
+        full_command = " ".join(cmd)
+        logging.info("="*50)
+        logging.info("Full SSH command:")
+        logging.info(full_command)
+        logging.info("="*50)
+        
+        # Запускаем SSH через winpty
+        self.pty = PtyProcess.spawn(cmd)
+        logging.info("Process started, waiting for password prompt...")
+        
+        # Ждем запроса пароля
+        output = ""
+        start_time = time.time()
+        while time.time() - start_time < self.timeouts["pre_password_delay"]:
+            try:
+                chunk = self.pty.read()
+                if chunk:
+                    output += chunk
+                    logging.info(f"SSH output: {chunk.strip()}")
+                    if "password:" in chunk.lower():
+                        # Отправляем пароль
+                        logging.info(f"Password prompt detected, sending password (length: {len(self.ssh_password)})")
+                        self.pty.write(f"{self.ssh_password}\n")  # Добавляем \n для явного перевода строки
+                        logging.info("Password sent")
+                        break
+            except Exception as e:
+                logging.error(f"Error reading from pty: {e}")
+                self.stop()
+                raise RuntimeError(f"Failed to read from pty: {e}")
+            time.sleep(0.1)
+        
+        # Ждем подтверждения подключения
+        auth_success = False
+        port_listening = False
+        start_time = time.time()
+        while time.time() - start_time < self.timeouts["post_password_delay"]:
+            try:
+                chunk = self.pty.read()
+                if chunk:
+                    output += chunk
+                    logging.info(f"SSH output: {chunk.strip()}")
+                    if "Authenticated to" in chunk:
+                        auth_success = True
+                    if "Local forwarding listening on" in chunk:
+                        port_listening = True
+                    if auth_success and port_listening:
+                        break
+            except Exception as e:
+                logging.error(f"Error reading from pty: {e}")
+                break
+            time.sleep(0.1)
+        
+        if not auth_success:
+            logging.error("SSH authentication failed")
+            logging.error(f"Full SSH output: {output}")
+            self.stop()
+            raise RuntimeError("SSH authentication failed")
+        
+        if not port_listening:
+            logging.warning("Port forwarding status unclear, continuing anyway...")
+        
+        # Проверяем, что туннель работает, пробуем оба IPv4 и IPv6
+        import socket
+        max_attempts = self.timeouts["max_attempts"]
+        for attempt in range(max_attempts):
+            success = False
+            logging.info(f"Attempting to connect to tunnel (attempt {attempt + 1})...")
+            
+            # Пробуем IPv4
+            try:
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.settimeout(self.timeouts["connection_timeout"])
+                sock.connect(('127.0.0.1', self.vllm_port))
+                sock.close()
+                success = True
+                logging.info("SSH tunnel established successfully (IPv4)")
+            except Exception as e:
+                logging.warning(f"IPv4 connection failed: {e}")
+            
+            # Пробуем IPv6
+            if not success:
+                try:
+                    sock = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+                    sock.settimeout(self.timeouts["connection_timeout"])
+                    sock.connect(('::1', self.vllm_port))
+                    sock.close()
+                    success = True
+                    logging.info("SSH tunnel established successfully (IPv6)")
+                except Exception as e:
+                    logging.warning(f"IPv6 connection failed: {e}")
+            
+            if success:
+                return
+            
+            if attempt < max_attempts - 1:
+                logging.warning(f"Connection attempt {attempt + 1} failed, retrying in {self.timeouts['retry_delay']} seconds...")
+                time.sleep(self.timeouts["retry_delay"])
+            else:
+                logging.error(f"Failed to connect to tunnel after {max_attempts} attempts")
+                self.stop()
+                raise RuntimeError("SSH tunnel is not responding")
+
+    def stop(self):
+        if self.pty:
+            logging.info("Stopping SSH tunnel...")
+            try:
+                self.pty.terminate()
+            except:
+                pass
+            self.pty = None
+            # На всякий случай убиваем все процессы ssh.exe
+            subprocess.run(["taskkill", "/F", "/IM", "ssh.exe"], capture_output=True)
+            logging.info("SSH tunnel stopped.")
+
+class OpenAIvLLMBackend:
     def __init__(self,
                  logging_config: Dict[str, Any],
                  model_config: Dict[str, Any]):
         
-        super().__init__(
-            base_url=model_config.get('base_url'),
-            api_key=model_config.get('api_key', "EMPTY"),
-            model_name=model_config.get('model_name'),
-            timeout=model_config.get('timeout', 300),
-            remote_host=model_config.get('remote_host'),
-            remote_port=model_config.get('remote_port'),
-            ssh_user=model_config.get('ssh_user'),
-            ssh_password=model_config.get('ssh_password'),
-            vllm_port=model_config.get('vllm_port', 8000),
-            pre_password_delay=model_config.get('pre_password_delay', 4),
-            post_password_delay=model_config.get('post_password_delay', 10),
-            connection_timeout=model_config.get('connection_timeout', 5),
-            retry_delay=model_config.get('retry_delay', 3),
-            max_attempts=model_config.get('max_attempts', 5),
-            # Generation parameters
-            temperature=model_config.get('temperature', 1.0),
-            top_p=model_config.get('top_p', 0.9),
-            top_k=model_config.get('top_k', 50),
-            max_tokens=model_config.get('max_tokens', 3000),
-            frequency_penalty=model_config.get('frequency_penalty', 0),
-            presence_penalty=model_config.get('presence_penalty', 0),
-            n=model_config.get('n', 1),
-            max_num_seqs=model_config.get('max_num_seqs', 10),
-            **model_config.get('chat_template_kwargs', {})
-        )
-
+        # Базовые параметры
+        self.model_name = model_config.get('model_name')
+        self.base_url = model_config.get('base_url')
+        self.api_key = model_config.get('api_key', "EMPTY")
+        self.timeout = model_config.get('timeout', 300)
+        
+        # Параметры генерации
+        self.temperature = model_config.get('temperature', 1.0)
+        self.top_p = model_config.get('top_p', 0.9)
+        self.top_k = model_config.get('top_k', 50)
+        self.max_tokens = model_config.get('max_tokens', 3000)
+        self.frequency_penalty = model_config.get('frequency_penalty', 0)
+        self.presence_penalty = model_config.get('presence_penalty', 0)
+        self.n = model_config.get('n', 1)
+        self.max_num_seqs = model_config.get('max_num_seqs', 10)
+        
+        # SSH tunnel parameters
+        self.remote_host = model_config.get('remote_host')
+        self.remote_port = model_config.get('remote_port')
+        self.ssh_user = model_config.get('ssh_user')
+        self.ssh_password = model_config.get('ssh_password')
+        self.vllm_port = model_config.get('vllm_port', 8000)
+        self.timeouts = {
+            "pre_password_delay": model_config.get('pre_password_delay', 4),
+            "post_password_delay": model_config.get('post_password_delay', 10),
+            "connection_timeout": model_config.get('connection_timeout', 5),
+            "retry_delay": model_config.get('retry_delay', 3),
+            "max_attempts": model_config.get('max_attempts', 5)
+        }
+        
+        # Initialize SSH tunnel if remote host is specified
+        self.tunnel = None
+        if self.remote_host:
+            self.tunnel = SSHTunnel(
+                ssh_host=self.remote_host,
+                ssh_port=self.remote_port,
+                ssh_user=self.ssh_user,
+                ssh_password=self.ssh_password,
+                vllm_port=self.vllm_port,
+                timeouts=self.timeouts
+            )
+            self.tunnel.start()
+            self.base_url = f"http://localhost:{self.vllm_port}/v1"
+        
+        # Initialize session
+        self.session = requests.Session()
+        if self.api_key:
+            self.session.headers.update({"Authorization": f"Bearer {self.api_key}"})
+        
         # Инициализация метрик
         self.request_metrics = defaultdict(dict)
         self.system_metrics = []
         self.batch_counter = 0
         self.num_request = 0
+        self.async_session = None
+
+    def __del__(self):
+        if self.tunnel:
+            self.tunnel.stop()
+
+    def _get_generation_params(self) -> Dict[str, Any]:
+        """Get generation parameters from model config"""
+        params = {
+            "temperature": self.temperature,
+            "top_p": self.top_p,
+            "max_tokens": self.max_tokens,
+            "frequency_penalty": self.frequency_penalty,
+            "presence_penalty": self.presence_penalty,
+            "n": self.n,
+            "max_num_seqs": self.max_num_seqs
+        }
+        
+        # Log generation parameters
+        logger.debug(f"Generation parameters: {json.dumps(params, indent=2, ensure_ascii=False)}")
+            
+        return params
 
     async def _get_system_metrics(self) -> SystemMetrics:
         """Сбор системных метрик"""
@@ -68,8 +263,8 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
 
     async def _ensure_session(self):
         """Асинхронная инициализация сессии"""
-        if self.session is None:
-            self.session = aiohttp.ClientSession()
+        if self.async_session is None:
+            self.async_session = aiohttp.ClientSession()
 
     async def _send_request(self, message: str, request_id: str) -> Dict:
         """Отправка запроса к vLLM через OpenAI-compatible API"""
@@ -84,7 +279,7 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
         
         # Count input tokens
         input_text = f"You are a helpful assistant.{message}"
-        input_tokens = len(self.tokenizer.encode(input_text) if hasattr(self, 'tokenizer') else input_text.split())
+        input_tokens = len(input_text.split())
         
         payload = {
             "model": self.model_name,
@@ -107,7 +302,7 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
             # Сбор системных метрик
             metrics['system_metrics'] = await self._get_system_metrics()
             
-            async with self.session.post(
+            async with self.async_session.post(
                 url,
                 json=payload,
                 headers=headers,
@@ -135,9 +330,6 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
                 
                 # Get output tokens count
                 output_tokens = result.get("usage", {}).get("completion_tokens", 0)
-                if output_tokens == 0 and hasattr(self, 'tokenizer'):
-                    output_text = result["choices"][0]["message"]["content"]
-                    output_tokens = len(self.tokenizer.encode(output_text))
                 
                 metrics.update({
                     'latency': perf_counter() - metrics['start_time'],
@@ -207,14 +399,11 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
 
     def _log_batch_metrics(self, batch_id: str, metrics: List[dict]):
         """Логирование метрик батча"""
-        # Фильтруем метрики, где есть latency
         valid_metrics = [m for m in metrics if 'latency' in m]
         
         if not valid_metrics:
             logger.warning(f"No valid latency metrics found for batch {batch_id}")
             report = {
-                "batch_id": batch_id,
-                "timestamp": datetime.now().isoformat(),
                 "total_requests": len(metrics),
                 "success_rate": sum(m.get('success', False) for m in metrics) / len(metrics),
                 "latency_stats": {
@@ -229,8 +418,6 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
             }
         else:
             report = {
-                "batch_id": batch_id,
-                "timestamp": datetime.now().isoformat(),
                 "total_requests": len(metrics),
                 "success_rate": sum(m.get('success', False) for m in metrics) / len(metrics),
                 "latency_stats": {
@@ -246,35 +433,11 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
         
         logger.info(f"Batch processing metrics: {json.dumps(report, indent=2, ensure_ascii=False)}")
 
-    def _setup_openai_logging(self, config: Dict[str, Any]):
-        """Настройка логирования для OpenAI API"""
-        log_level = config.get('level', 'INFO')
-        
-        # Настройка логгера HTTP-клиента
-        class HTTPLogFilter(logging.Filter):
-            def filter(self, record):
-                return "aiohttp.client" in record.name
-
-        class HTTPLogHandler(logging.Handler):
-            def emit(self, record):
-                try:
-                    msg = self.format(record)
-                    logger.log(record.levelname, f"[OpenAI API] {msg}")
-                except Exception:
-                    self.handleError(record)
-
-        # Настройка логгера aiohttp
-        aiohttp_logger = logging.getLogger("aiohttp.client")
-        aiohttp_logger.setLevel(log_level)
-        aiohttp_logger.addHandler(HTTPLogHandler())
-        aiohttp_logger.addFilter(HTTPLogFilter())
-        aiohttp_logger.propagate = False
-
     async def close(self):
         """Закрытие соединений"""
-        if self.session:
-            await self.session.close()
-            self.session = None
+        if self.async_session:
+            await self.async_session.close()
+            self.async_session = None
         if self.tunnel:
             self.tunnel.stop()
             self.tunnel = None
@@ -284,9 +447,6 @@ class OpenAIvLLMBackend(BaseOpenAIvLLMBackend):
         metrics_file = os.path.join(output_dir, "full_metrics.json")
         with open(metrics_file, 'w') as f:
             json.dump({
-                "requests": self.request_metrics,
+                "request_metrics": self.request_metrics,
                 "system_metrics": [vars(m) for m in self.system_metrics]
-            }, f, indent=2)
-        
-        logger.info(f"Saved full metrics to {metrics_file}")
-        return metrics_file 
+            }, f, indent=2, ensure_ascii=False) 
