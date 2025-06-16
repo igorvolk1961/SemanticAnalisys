@@ -22,7 +22,7 @@ class ExtractionConfig(BaseModel):
                                   description="Paths to fields that should be removed")
 
 class ValidationErrorWeights(BaseModel):
-    schema: int = Field(3, ge=1)
+    schema_weight: int = Field(3, ge=1)
     required_fields: int = Field(2, ge=1)
     semantic: int = Field(1, ge=1)
     format: int = Field(1, ge=1)

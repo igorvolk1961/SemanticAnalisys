@@ -17,6 +17,9 @@ from winpty import PtyProcess
 import subprocess
 import time
 import requests
+import re
+
+from .base import BaseBackend, VerificationResult
 
 @dataclass
 class SystemMetrics:
@@ -172,10 +175,9 @@ class SSHTunnel:
             subprocess.run(["taskkill", "/F", "/IM", "ssh.exe"], capture_output=True)
             logging.info("SSH tunnel stopped.")
 
-class OpenAIvLLMBackend:
-    def __init__(self,
-                 logging_config: Dict[str, Any],
-                 model_config: Dict[str, Any]):
+class OpenAIvLLMBackend(BaseBackend):
+    def __init__(self, logging_config: Dict[str, Any], model_config: Dict[str, Any]):
+        super().__init__(logging_config, model_config)
         
         # Базовые параметры
         self.model_name = model_config.get('model_name')
@@ -222,47 +224,45 @@ class OpenAIvLLMBackend:
             self.base_url = f"http://localhost:{self.vllm_port}/v1"
         
         # Initialize session
-        self.session = requests.Session()
-        if self.api_key:
-            self.session.headers.update({"Authorization": f"Bearer {self.api_key}"})
+        self.session = None
+        self.async_session = None
+        self.num_request = 0
         
-        # Инициализация метрик
-        self.request_metrics = defaultdict(dict)
+        # Initialize metrics
+        self.request_metrics = {}
         self.system_metrics = []
         self.batch_counter = 0
-        self.num_request = 0
-        self.async_session = None
 
     def __del__(self):
-        if self.tunnel:
+        if hasattr(self, 'tunnel') and self.tunnel is not None:
             self.tunnel.stop()
 
+    @classmethod
+    def from_config(cls, logging_config: Dict[str, Any], model_config: Dict[str, Any]) -> 'OpenAIvLLMBackend':
+        return cls(logging_config, model_config)
+
     def _get_generation_params(self) -> Dict[str, Any]:
-        """Get generation parameters from model config"""
-        params = {
+        """Get generation parameters"""
+        return {
             "temperature": self.temperature,
             "top_p": self.top_p,
+            "top_k": self.top_k,
             "max_tokens": self.max_tokens,
             "frequency_penalty": self.frequency_penalty,
             "presence_penalty": self.presence_penalty,
             "n": self.n,
             "max_num_seqs": self.max_num_seqs
         }
-        
-        # Log generation parameters
-        logger.debug(f"Generation parameters: {json.dumps(params, indent=2, ensure_ascii=False)}")
-            
-        return params
 
     async def _get_system_metrics(self) -> SystemMetrics:
-        """Сбор системных метрик"""
+        """Get system metrics"""
         return SystemMetrics(
             cpu_usage=psutil.cpu_percent(),
             ram_usage=psutil.virtual_memory().percent
         )
 
     async def _ensure_session(self):
-        """Асинхронная инициализация сессии"""
+        """Ensure async session is initialized"""
         if self.async_session is None:
             self.async_session = aiohttp.ClientSession()
 
@@ -270,7 +270,7 @@ class OpenAIvLLMBackend:
         """Отправка запроса к vLLM через OpenAI-compatible API"""
         # Ensure session is initialized
         await self._ensure_session()
-        
+
         url = f"{self.base_url}/chat/completions"
         headers = {
             "Content-Type": "application/json",
@@ -327,34 +327,24 @@ class OpenAIvLLMBackend:
                     }, metrics
 
                 result = await response.json()
-                
+
                 # Get output tokens count
                 output_tokens = result.get("usage", {}).get("completion_tokens", 0)
+                
+                # Log response content
+                if "choices" in result and len(result["choices"]) > 0:
+                    content = result["choices"][0].get("message", {}).get("content", "")
+                    logger.info(f"Response content: {content[:200]}..." if len(content) > 200 else content)
                 
                 metrics.update({
                     'latency': perf_counter() - metrics['start_time'],
                     'success': True,
                     'output_tokens': output_tokens
                 })
-                
-                # Парсинг JSON ответа
-                try:
-                    content = result["choices"][0]["message"]["content"]
-                    json_str = content[content.find('{'):content.rfind('}')+1].replace('\\', '')
-                    parsed = json.loads(json_str.strip())
-                    parsed["success"] = True
-                    return parsed, metrics
-                except (json.JSONDecodeError, KeyError, IndexError) as e:
-                    error = f"JSON parse error: {str(e)}"
-                    metrics.update({
-                        'error': error,
-                        'latency': perf_counter() - metrics['start_time']
-                    })
-                    return {
-                        "error": error,
-                        "raw_response": content if 'content' in locals() else None,
-                        "success": False
-                    }, metrics
+
+                # Add success field to result
+                result['success'] = True
+                return result, metrics
 
         except Exception as e:
             error = str(e)
@@ -397,56 +387,47 @@ class OpenAIvLLMBackend:
         
         return list(responses)
 
-    def _log_batch_metrics(self, batch_id: str, metrics: List[dict]):
-        """Логирование метрик батча"""
-        valid_metrics = [m for m in metrics if 'latency' in m]
+    def _log_batch_metrics(self, batch_id: str, metrics: List[Dict]):
+        """Log batch processing metrics"""
+        success_count = sum(1 for m in metrics if m.get('success', False))
+        total_count = len(metrics)
+        success_rate = success_count / total_count if total_count > 0 else 0
         
-        if not valid_metrics:
-            logger.warning(f"No valid latency metrics found for batch {batch_id}")
-            report = {
-                "total_requests": len(metrics),
-                "success_rate": sum(m.get('success', False) for m in metrics) / len(metrics),
-                "latency_stats": {
-                    "min": None,
-                    "max": None,
-                    "mean": None,
-                    "p95": None
-                },
-                "token_stats": {
-                    "output": sum(m.get('output_tokens', 0) for m in metrics)
-                }
-            }
-        else:
-            report = {
-                "total_requests": len(metrics),
-                "success_rate": sum(m.get('success', False) for m in metrics) / len(metrics),
-                "latency_stats": {
-                    "min": min(m['latency'] for m in valid_metrics),
-                    "max": max(m['latency'] for m in valid_metrics),
-                    "mean": np.mean([m['latency'] for m in valid_metrics]),
-                    "p95": np.percentile([m['latency'] for m in valid_metrics], 95)
-                },
-                "token_stats": {
-                    "output": sum(m.get('output_tokens', 0) for m in metrics)
-                }
-            }
+        latencies = [m.get('latency', 0) for m in metrics if m.get('success', False)]
+        avg_latency = sum(latencies) / len(latencies) if latencies else 0
         
-        logger.info(f"Batch processing metrics: {json.dumps(report, indent=2, ensure_ascii=False)}")
+        logger.info(f"Batch {batch_id} metrics:")
+        logger.info(f"  Total requests: {total_count}")
+        logger.info(f"  Successful requests: {success_count}")
+        logger.info(f"  Success rate: {success_rate:.2%}")
+        logger.info(f"  Average latency: {avg_latency:.2f}s")
+        
+        if success_count < total_count:
+            errors = {}
+            for m in metrics:
+                if not m.get('success', False):
+                    error = m.get('error', 'Unknown error')
+                    errors[error] = errors.get(error, 0) + 1
+            
+            logger.warning(f"Errors in batch {batch_id}:")
+            for error, count in errors.items():
+                logger.warning(f"  - {error}: {count} times")
 
     async def close(self):
-        """Закрытие соединений"""
+        """Close all sessions"""
+        if self.session:
+            self.session.close()
+            self.session = None
         if self.async_session:
             await self.async_session.close()
             self.async_session = None
-        if self.tunnel:
-            self.tunnel.stop()
-            self.tunnel = None
 
-    def save_metrics(self, output_dir: str):
-        """Сохранение всех метрик"""
-        metrics_file = os.path.join(output_dir, "full_metrics.json")
-        with open(metrics_file, 'w') as f:
-            json.dump({
-                "request_metrics": self.request_metrics,
-                "system_metrics": [vars(m) for m in self.system_metrics]
-            }, f, indent=2, ensure_ascii=False) 
+    def save_metrics(self, output_file: str):
+        """Save collected metrics to file"""
+        metrics = {
+            'request_metrics': self.request_metrics,
+            'system_metrics': [vars(m) for m in self.system_metrics]
+        }
+        
+        with open(output_file, 'w', encoding='utf-8') as f:
+            json.dump(metrics, f, indent=2, ensure_ascii=False) 
