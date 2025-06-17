@@ -78,16 +78,16 @@ class BatchProcessor:
 
         return "".join(examples_text)
 
-    def _process_response(self, raw_response: Dict) -> Tuple[Dict, Optional[str]]:
+    def _process_response(self, raw_response: Dict) -> Tuple[Dict, Optional[str], Optional[List[str]]]:
         """Process a single response by extracting and parsing JSON content
         
         Args:
             raw_response: Raw response from the backend
             
         Returns:
-            Tuple of (processed_response, error_message)
-            If successful, processed_response contains the parsed JSON and error_message is None
-            If failed, processed_response contains error info and error_message contains the error
+            Tuple of (processed_response, error_message, correction_errors)
+            If successful, processed_response contains the parsed JSON, error_message is None, and correction_errors is None
+            If failed, processed_response contains error info, error_message contains the error, and correction_errors contains list of errors to fix
         """
         try:
             # Extract content from choices[0].message.content
@@ -107,43 +107,48 @@ class BatchProcessor:
             if hasattr(self.app_config.processing, 'validation'):
                 verification = self.backend.verify_parsed_response(parsed)
                 if not verification.is_valid:
-                    raise ValueError(f"Validation failed: {verification.error_message}")
+                    return {
+                        "error": verification.error_message,
+                        "raw_response": content
+                    }, verification.error_message, verification.correction_errors
             
             # If we got here, the response is valid
-            return parsed, None
+            return parsed, None, None
             
         except (json.JSONDecodeError, ValueError) as e:
             error_msg = str(e)
             return {
                 "error": error_msg,
                 "raw_response": content if 'content' in locals() else str(raw_response)
-            }, error_msg
+            }, error_msg, None
 
     async def process_batch(self, user_prompts: List[str]) -> List[Dict]:
         """Process a batch of prompts"""
         if not self.backend:
             self.backend = create_backend(self.model_config.backend, self.app_config)
 
-        # Формируем промпты для каждого фрагмента
-        prompts = [self._build_prompt(text) for text in user_prompts]
-
         start_time = perf_counter()
         
         # Process the batch
+        prompts = [self._build_prompt(text) for text in user_prompts]
         raw_responses = await self.backend.generate(prompts)
         
         # Process responses and retry failed ones
         max_retries = getattr(self.app_config.processing.validation, 'max_retries', 3)
         results = []
         failed_indices = []
+        previous_results = [None] * len(user_prompts)  # Store previous results for each prompt
+        correction_errors = [None] * len(user_prompts)  # Store correction errors for each prompt
         
         # First pass - process all responses
         for i, raw_response in enumerate(raw_responses):
-            result, error = self._process_response(raw_response)
+            result, error, errors = self._process_response(raw_response)
             results.append(result)
             if error:
                 logger.error(f"Error processing response for prompt {i}: {error}")
                 failed_indices.append(i)
+                if errors:
+                    correction_errors[i] = errors
         
         # Second pass - retry failed prompts
         for i in failed_indices:
@@ -151,19 +156,33 @@ class BatchProcessor:
             while attempts < max_retries:
                 attempts += 1  # Count attempt before making the request
                 
+                # Build prompt with previous result and errors
+                prompt = self._build_prompt(
+                    user_prompts[i],
+                    previous_results[i],
+                    correction_errors[i]
+                )
+                
                 # Get response from backend for failed prompt
-                retry_response = await self.backend.generate([prompts[i]])
+                retry_response = await self.backend.generate([prompt])
                 if not retry_response or not retry_response[0].get("success"):
                     logger.error(f"Failed to get response from backend for prompt {i} (attempt {attempts}/{max_retries})")
                     if attempts == max_retries:
                         break
                     continue
                 
-                result, error = self._process_response(retry_response[0])
+                result, error, errors = self._process_response(retry_response[0])
                 if not error:
                     results[i] = result
                     break
-                    
+                
+                # Store result and errors for next attempt
+                previous_results[i] = result
+                if errors:
+                    if correction_errors[i] is None:
+                        correction_errors[i] = []
+                    correction_errors[i].extend(errors)
+                
                 logger.error(f"Error processing retry response for prompt {i} (attempt {attempts}/{max_retries}): {error}")
                 if attempts == max_retries:
                     results[i] = result
@@ -226,9 +245,24 @@ class BatchProcessor:
         
         return results
 
-    def _build_prompt(self, text: str) -> str:
-        """Формирует промпт с использованием шаблона"""
-        return self.user_prompt_template.replace("{text}", text)
+    def _build_prompt(self, text: str, previous_result: Optional[Dict] = None, correction_errors: Optional[List[str]] = None) -> str:
+        """Build prompt with optional previous result and correction errors"""
+        prompt = self.user_prompt_template.replace("{text}", text)
+        
+        # Check if template has previous_result placeholder
+        if "{previous_result}" in prompt:
+            if previous_result is None:
+                # For JSON prompts, use null, for text prompts use empty string
+                if prompt.strip().startswith("{"):
+                    previous_result_str = "null"
+                else:
+                    previous_result_str = ""
+            else:
+                previous_result_str = json.dumps(previous_result, ensure_ascii=False, indent=2)
+            
+            prompt = prompt.replace("{previous_result}", previous_result_str)
+        
+        return prompt
 
     # def _parse_response(self, response: Dict[str, Any]) -> Dict[str, Any]:
     #     """Парсит ответ LLM в структурированный формат"""

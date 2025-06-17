@@ -53,5 +53,6 @@
         }
     }
   ],
-  "input_text":"{text}"
+  "input_text":"{text}",
+  "previous_result": {previous_result}
 }

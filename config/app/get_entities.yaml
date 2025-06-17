@@ -3,8 +3,6 @@ paths:
   output: data/output/plan_entities.json5
   prompt: prompts/prompt_get_entities.json5
   examples: config/app/examples_empty.yaml
-  validation_rules: prompts/validation_rules.json5
-  validation_correction: prompts/validation_correction_prompt.txt
 
 processing:
   backend_config: config/model/deepseek_chat_new.yaml
@@ -15,6 +13,8 @@ processing:
       high: 3
       medium: 2
       low: 1
+    validation_rules: prompts/validation_rules.json5
+    validation_correction: prompts/validation_correction_prompt.txt
 
 logging:
   level: INFO

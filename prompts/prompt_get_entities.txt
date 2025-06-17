@@ -647,3 +647,5 @@
 
 ТЕКСТ ДЛЯ АНАЛИЗА:
 {text}
+
+{previous_result}
