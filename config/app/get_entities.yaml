@@ -2,10 +2,10 @@ paths:
   input: data/input/plan_analogs.json5
   output: data/output/plan_entities.json5
   prompt: prompts/prompt_get_entities.json5
-  examples: config/app/examples_empty.yaml
+  examples: config/app/examples.yaml
 
 processing:
-  backend_config: config/model/deepseek_chat_new.yaml
+  backend_config: config/model/deepseek_chat.yaml
   validation:
     max_retries: 3
     error_weights:

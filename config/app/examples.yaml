@@ -1,10 +1,4 @@
 positive_cases:
   - text:   examples/example2.txt
     json_p: examples/example2_p.json
-  - text:   examples/example3.txt
-    json_p: examples/example3_p.json
-  - text:   examples/example4.txt
-    json_p: examples/example4_p.json
-  - text:   examples/example5.txt
-    json_p: examples/example5_p.json
 negative_cases:

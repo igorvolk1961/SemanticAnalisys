@@ -1,0 +1,26 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+When modifying code:
+1. Make ONLY the changes that were explicitly requested in the user's query
+2. Do not suggest improvements or optimizations unless specifically asked
+3. Do not modify any files or code sections that weren't mentioned in the request
+4. If you see potential improvements, wait for explicit permission before suggesting them
+<!-- 4. If you see potential issues or improvements, wait for explicit permission before suggesting them -->
+
+Code Style:
+- Keep the existing code style and formatting
+- Maintain the current project structure
+- Use the same naming conventions as in the surrounding code
+
+Error Handling:
+- If you encounter errors, explain them clearly and wait for instructions
+- Do not try to fix errors unless explicitly asked
+- Do not add new error handling unless requested
+
+Documentation:
+- Do not add or modify comments unless specifically asked
+- Keep existing documentation as is
+- Do not suggest documentation improvements unless requested

@@ -7,12 +7,12 @@ import numpy as np
 from loguru import logger
 import psutil
 from time import perf_counter
-import aiohttp
+import asyncio
 from datetime import datetime
 
 from .base import BaseBackend, VerificationResult
 
-class DeepseekBackend(BaseBackend):
+class DeepSeekBackend(BaseBackend):
     def __init__(self,
                  logging_config: Dict[str, Any],
                  model_config: Dict[str, Any]):
@@ -70,6 +70,10 @@ class DeepseekBackend(BaseBackend):
         await self._ensure_async_session()
         
         url = f"{self.base_url}/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}"
+        }
         
         # Count input tokens
         input_text = f"You are a helpful assistant.{message}"
@@ -99,6 +103,7 @@ class DeepseekBackend(BaseBackend):
             async with self.async_session.post(
                 url,
                 json=payload,
+                headers=headers,
                 timeout=self.timeout
             ) as response:
                 logger.info(f"Response number: {self.num_request}")
@@ -219,6 +224,6 @@ class DeepseekBackend(BaseBackend):
             }, f, indent=2, ensure_ascii=False)
 
     @classmethod
-    def from_config(cls, logging_config: Dict[str, Any], model_config: Dict[str, Any]) -> 'DeepseekBackend':
+    def from_config(cls, logging_config: Dict[str, Any], model_config: Dict[str, Any]) -> 'DeepSeekBackend':
         """Create backend instance from config"""
         return cls(logging_config=logging_config, model_config=model_config) 

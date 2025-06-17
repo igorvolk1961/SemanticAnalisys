@@ -20,4 +20,9 @@ def create_backend(backend_config, app_config):
         return OpenAIvLLMBackend(
             logging_config=app_config.logging.dict(),
             model_config=backend_config.openai_vllm.dict())
+    elif backend_config.type == BackendType.DEEPSEEK:
+        from core.backends.deepseek_backend import DeepSeekBackend
+        return DeepSeekBackend(
+            logging_config=app_config.logging.dict(),
+            model_config=backend_config.deepseek.dict())
     raise ValueError(f"Unsupported backend type: {backend_config.type}")

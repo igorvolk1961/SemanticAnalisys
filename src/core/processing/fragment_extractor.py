@@ -13,7 +13,7 @@ def extract_fragments(document: Dict[str, Any], config: AppConfig) -> List[Dict[
         for content in _get_nested_containers(document, parts):
             fragments.append(content)
 
-    return fragments
+    return fragments[:1] if fragments else []
 
 
 def _get_nested_containers(obj: Any, parts: List[str]) -> Generator[Any, None, None]:

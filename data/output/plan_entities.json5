@@ -141,8 +141,171 @@
             data: {
               text: "Для мониторинга состояния дорожного покрытия и контроля качества связи в рамках дорожного строительства используются подразделения дорожных служб. На вооружении у них находятся комплексы для мониторинга состояния дорог, а также радиоприёмные устройства. Эти силы способны осуществлять мониторинг на значительные расстояния: в диапазоне длинных волн (1-30 МГц) на расстояние до 1200 км; в диапазоне ультракоротких волн (30 МГц-3 ГГц) до 400 км.",
               data: {
-                success: true,
-                response: "```json\n{\n  \"reasoning\": {\n    \"steps\": [\n      \"1. Прочитан текст о мониторинге состояния дорожного покрытия и контроля качества связи.\",\n      \"2. Выполнен анализ по этапам алгоритма.\",\n      \"3. Сгенерирован JSON-ответ по шаблону.\",\n      \"4. Проверено выполнение всех ограничений.\"\n    ],\n    \"checks\": [\n      \"Проверено, что структура JSON не изменена.\",\n      \"Проверено, что не добавлены новые поля.\",\n      \"Проверено, что не придуманы новые роли.\",\n      \"Проверено, что не пропущены этапы анализа.\",\n      \"Проверено, что не дробились устойчивые словосочетания.\",\n      \"Проверено, что не созданы дубликаты сущностей.\",\n      \"Проверено, что не пропущены значимые слова.\",\n      \"Проверено, что не пропущены числительные.\"\n    ]\n  },\n  \"entities\": [\n    {\n      \"id\": \"e_1\",\n      \"text\": \"мониторинг состояния дорожного покрытия\",\n      \"category\": \"other\"\n    },\n    {\n      \"id\": \"e_2\",\n      \"text\": \"контроль качества связи\",\n      \"category\": \"other\"\n    },\n    {\n      \"id\": \"e_3\",\n      \"text\": \"дорожное строительство\",\n      \"category\": \"other\"\n    },\n    {\n      \"id\": \"e_4\",\n      \"text\": \"подразделения дорожных служб\",\n      \"category\": \"organization\"\n    },\n    {\n      \"id\": \"e_5\",\n      \"text\": \"комплексы для мониторинга состояния дорог\",\n      \"category\": \"equipment\"\n    },\n    {\n      \"id\": \"e_6\",\n      \"text\": \"радиоприёмные устройства\",\n      \"category\": \"equipment\"\n    },\n    {\n      \"id\": \"e_7\",\n      \"text\": \"диапазон длинных волн (1-30 МГц)\",\n      \"category\": \"other\"\n    },\n    {\n      \"id\": \"e_8\",\n      \"text\": \"расстояние до 1200 км\",\n      \"category\": \"other\"\n    },\n    {\n      \"id\": \"e_9\",\n      \"text\": \"диапазон ультракоротких волн (30 МГц-3 ГГц)\",\n      \"category\": \"other\"\n    },\n    {\n      \"id\": \"e_10\",\n      \"text\": \"расстояние до 400 км\",\n      \"category\": \"other\"\n    }\n  ],\n  \"parameters\": [\n    {\n      \"parameter\": \"e_7\",\n      \"values\": [\"e_8\"],\n      \"tense\": \"present\"\n    },\n    {\n      \"parameter\": \"e_9\",\n      \"values\": [\"e_10\"],\n      \"tense\": \"present\"\n    }\n  ],\n  \"parents\": [\n    {\n      \"parent\": \"e_4\",\n      \"children\": [\"e_5\", \"e_6\"],\n      \"tense\": \"present\"\n    }\n  ],\n  \"common_classes\": [\n    {\n      \"common_class\": \"e_5\",\n      \"instances\": [\"e_6\"]\n    }\n  ],\n  \"actions\": [\n    {\n      \"id\": \"e_11\",\n      \"text\": \"использовать\",\n      \"tense\": \"present\",\n      \"voice\": \"passive\",\n      \"participants\": [\n        {\n          \"id\": \"e_4\",\n          \"role\": \"instrument\",\n          \"position\": \"after\"\n        },\n        {\n          \"id\": \"e_1\",\n          \"role\": \"purpose\",\n          \"position\": \"before\"\n        },\n        {\n          \"id\": \"e_2\",\n          \"role\": \"purpose\",\n          \"position\": \"before\"\n        },\n        {\n          \"id\": \"e_3\",\n          \"role\": \"location\",\n          \"position\": \"after\"\n        }\n      ]\n    },\n    {\n      \"id\": \"e_12\",\n      \"text\": \"находиться\",\n      \"tense\": \"present\",\n      \"voice\": \"active\",\n      \"participants\": [\n        {\n          \"id\": \"e_5\",\n          \"role\": \"subject\",\n          \"position\": \"after\"\n        },\n        {\n          \"id\": \"e_6\",\n          \"role\": \"subject\",\n          \"position\": \"after\"\n        },\n        {\n          \"id\": \"e_4\",\n          \"role\": \"location\",\n          \"position\": \"before\"\n        }\n      ]\n    },\n    {\n      \"id\": \"e_13\",\n      \"text\": \"осуществлять\",\n      \"tense\": \"present\",\n      \"voice\": \"active\",\n      \"participants\": [\n        {\n          \"id\": \"e_4\",\n          \"role\": \"subject\",\n          \"position\": \"before\"\n        },\n        {\n          \"id\": \"e_1\",\n          \"role\": \"patient\",\n          \"position\": \"after\"\n        }\n      ]\n    }\n  ]\n}\n```",
+                reasoning: {
+                  steps: [
+                    "1. Прочитан текст о мониторинге состояния дорожного покрытия и контроля качества связи.",
+                    "2. Выполнен анализ по этапам алгоритма.",
+                    "3. Сгенерирован JSON-ответ по шаблону.",
+                    "4. Проверены все ограничения.",
+                  ],
+                  checks: [
+                    "Все значимые слова учтены.",
+                    "Числительные не пропущены.",
+                    "Дубликаты сущностей отсутствуют.",
+                    "Устойчивые словосочетания сохранены.",
+                  ],
+                },
+                entities: [
+                  {
+                    id: "e_1",
+                    text: "мониторинг состояния дорожного покрытия",
+                    category: "other",
+                  },
+                  {
+                    id: "e_2",
+                    text: "контроль качества связи",
+                    category: "other",
+                  },
+                  {
+                    id: "e_3",
+                    text: "дорожное строительство",
+                    category: "construction",
+                  },
+                  {
+                    id: "e_4",
+                    text: "подразделения дорожных служб",
+                    category: "organization",
+                  },
+                  {
+                    id: "e_5",
+                    text: "комплексы для мониторинга состояния дорог",
+                    category: "equipment",
+                  },
+                  {
+                    id: "e_6",
+                    text: "радиоприёмные устройства",
+                    category: "equipment",
+                  },
+                  {
+                    id: "e_7",
+                    text: "значительные расстояния",
+                    category: "other",
+                  },
+                  {
+                    id: "e_8",
+                    text: "диапазон длинных волн (1-30 МГц)",
+                    category: "other",
+                  },
+                  {
+                    id: "e_9",
+                    text: "расстояние до 1200 км",
+                    category: "other",
+                  },
+                  {
+                    id: "e_10",
+                    text: "диапазон ультракоротких волн (30 МГц-3 ГГц)",
+                    category: "other",
+                  },
+                  {
+                    id: "e_11",
+                    text: "расстояние до 400 км",
+                    category: "other",
+                  },
+                ],
+                parameters: [
+                  {
+                    parameter: "e_8",
+                    values: [
+                      "e_9",
+                    ],
+                    tense: "present",
+                  },
+                  {
+                    parameter: "e_10",
+                    values: [
+                      "e_11",
+                    ],
+                    tense: "present",
+                  },
+                ],
+                parents: [],
+                common_classes: [],
+                actions: [
+                  {
+                    id: "e_12",
+                    text: "использоваться",
+                    tense: "present",
+                    voice: "passive",
+                    participants: [
+                      {
+                        id: "e_4",
+                        role: "subject",
+                        position: "after",
+                      },
+                      {
+                        id: "e_1",
+                        role: "purpose",
+                        position: "before",
+                      },
+                      {
+                        id: "e_2",
+                        role: "purpose",
+                        position: "before",
+                      },
+                      {
+                        id: "e_3",
+                        role: "location",
+                        position: "before",
+                      },
+                    ],
+                  },
+                  {
+                    id: "e_13",
+                    text: "находиться",
+                    tense: "present",
+                    voice: "active",
+                    participants: [
+                      {
+                        id: "e_5",
+                        role: "patient",
+                        position: "after",
+                      },
+                      {
+                        id: "e_6",
+                        role: "patient",
+                        position: "after",
+                      },
+                      {
+                        id: "e_4",
+                        role: "location",
+                        position: "before",
+                      },
+                    ],
+                  },
+                  {
+                    id: "e_14",
+                    text: "осуществлять",
+                    tense: "present",
+                    voice: "active",
+                    participants: [
+                      {
+                        id: "e_4",
+                        role: "subject",
+                        position: "before",
+                      },
+                      {
+                        id: "e_1",
+                        role: "patient",
+                        position: "after",
+                      },
+                      {
+                        id: "e_7",
+                        role: "location",
+                        position: "after",
+                      },
+                    ],
+                  },
+                ],
               },
             },
           },
@@ -409,8 +572,8 @@
     },
   ],
   statistics: {
-    max_input_tokens: 1038,
-    max_output_tokens: 353,
-    max_total_tokens: 1391,
+    max_input_tokens: 1042,
+    max_output_tokens: 1038,
+    max_total_tokens: 2080,
   },
 }
