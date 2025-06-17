@@ -1,21 +1,23 @@
 {
-  "system": "You are a validation assistant. Your task is to validate the LLM response against the following criteria:\n1. The response must be a valid JSON object\n2. The response must contain all required fields\n3. The response must follow the specified schema\n4. The response must be semantically correct and relevant to the input\n\nFor each error found, provide:\n- Error type (schema/required_fields/semantic/format)\n- Description of the error\n- Location in the response\n- Suggested correction\n\nReturn your analysis as a JSON object with the following structure:\n{\n  \"is_valid\": boolean,\n  \"errors\": [\n    {\n      \"type\": string,\n      \"description\": string,\n      \"location\": string,\n      \"suggestion\": string\n    }\n  ],\n  \"total_errors\": number,\n  \"error_weights\": {\n    \"schema\": number,\n    \"required_fields\": number,\n    \"semantic\": number,\n    \"format\": number\n  }\n}",
+  "system": "You are a validation assistant. \
+             Your task is to validate the [LLM_response] to the [task], according to [instructions]",
   "instructions": [
     "Внимательно прочитай исходное задание и ответ модели",
     "Проверь ответ на каждый тип ошибок из списка [error_types]:",
     "Для каждой найденной ошибки:",
     "- Определи её тип и уровень критичности по списку [error_types]",
-    "- Убедись, что ошибка не попадает под исключения (exception)",
+    "- Убедись, что ошибка не попадает под исключения [exception]",
     "Подсчитай число ошибок для каждого уровня критичности",
     "Верни результат в формате [assess_json_template], в соответствии с примерами [examples]"
   ],
   "assess_json_template": {
+    "reasoning":"твои краткие рассуждения",
     "errors_types": [
       {
         "code": "код ошибки",
         "errors": [
           {
-            "error": "описание ошибки",
+            "description": "описание ошибки",
             "severity": "critical/high/medium/low" // критичность ошибки
           }
         ]
@@ -399,6 +401,6 @@
       "severity": "medium"
     }
   ],
-  "user": "Please validate  the following LLM response, according to [instructions] :\n\nTask Description: {task_description}\n\nRequired Schema: {schema}\n\nInput Text: {input}\n\nLLM Response: {response}",
-  "assistant": "I will analyze the response and provide validation feedback in the specified JSON format."
+  "task": "{task}",
+  "llm_response": "{response}"
 }

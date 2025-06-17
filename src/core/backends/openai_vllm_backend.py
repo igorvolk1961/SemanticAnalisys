@@ -19,7 +19,7 @@ import time
 import requests
 import re
 
-from .base import BaseBackend, VerificationResult
+from .base_backend import BaseBackend, VerificationResult
 
 @dataclass
 class SystemMetrics:

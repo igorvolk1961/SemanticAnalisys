@@ -10,7 +10,7 @@ from time import perf_counter
 import aiohttp
 from datetime import datetime
 
-from .base import BaseBackend, VerificationResult
+from .base_backend import BaseBackend, VerificationResult
 
 class LLaMACPPBackend(BaseBackend):
     def __init__(self,

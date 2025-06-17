@@ -11,7 +11,7 @@ import asyncio
 import aiohttp
 from datetime import datetime
 
-from .base import BaseBackend, VerificationResult
+from .base_backend import BaseBackend, VerificationResult
 
 class VLLMBackend(BaseBackend):
     def __init__(self,

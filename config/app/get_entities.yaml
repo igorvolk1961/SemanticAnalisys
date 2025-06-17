@@ -13,8 +13,8 @@ processing:
       high: 3
       medium: 2
       low: 1
-    validation_rules: prompts/validation_rules.json5
-    validation_correction: prompts/validation_correction_prompt.txt
+    validation_rules: prompts/prompt_validation_rules.json5
+    validation_correction: prompts/prompt_validation_correction.json5
 
 logging:
   level: INFO

@@ -78,7 +78,7 @@ class BatchProcessor:
 
         return "".join(examples_text)
 
-    def _process_response(self, raw_response: Dict) -> Tuple[Dict, Optional[str], Optional[List[str]]]:
+    async def _process_response(self, raw_response: Dict, prompt: str) -> Tuple[Dict, Optional[str], Optional[List[str]]]:
         """Process a single response by extracting and parsing JSON content
         
         Args:
@@ -103,9 +103,9 @@ class BatchProcessor:
             json_str = json_match.group()
             parsed = json.loads(json_str)
             
-            # Verify the parsed response if validation is configured
-            if hasattr(self.app_config.processing, 'validation'):
-                verification = self.backend.verify_parsed_response(parsed)
+            # Verify the parsed response if validation_rules are configured
+            if self.app_config.processing.validation and 'validation_rules' in self.app_config.processing.validation:
+                verification = await self.backend.verify_parsed_response(prompt, parsed, self.app_config.processing.validation.get('validation_rules'))
                 if not verification.is_valid:
                     return {
                         "error": verification.error_message,
@@ -142,7 +142,7 @@ class BatchProcessor:
         
         # First pass - process all responses
         for i, raw_response in enumerate(raw_responses):
-            result, error, errors = self._process_response(raw_response)
+            result, error, errors = await self._process_response(raw_response, prompts[i])
             results.append(result)
             if error:
                 logger.error(f"Error processing response for prompt {i}: {error}")
@@ -171,7 +171,7 @@ class BatchProcessor:
                         break
                     continue
                 
-                result, error, errors = self._process_response(retry_response[0])
+                result, error, errors = await self._process_response(retry_response[0], prompts[i])
                 if not error:
                     results[i] = result
                     break

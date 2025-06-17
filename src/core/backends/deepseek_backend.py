@@ -10,7 +10,7 @@ from time import perf_counter
 import asyncio
 from datetime import datetime
 
-from .base import BaseBackend, VerificationResult
+from .base_backend import BaseBackend, VerificationResult
 
 class DeepSeekBackend(BaseBackend):
     def __init__(self,
