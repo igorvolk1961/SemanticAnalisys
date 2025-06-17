@@ -1,4 +1,4 @@
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple, Optional
 from ..backends import create_backend
 from ..config.model_config import ModelConfig
 from ..config.app_config import AppConfig
@@ -7,6 +7,8 @@ import yaml
 import asyncio
 from time import perf_counter
 from loguru import logger
+import re
+import json
 
 
 class BatchProcessor:
@@ -25,7 +27,9 @@ class BatchProcessor:
             'successful_requests': 0,
             'failed_requests': 0,
             'success_rate': 0.0,
-            'errors': {}
+            'errors': {},
+            'retries': 0,  # Total number of retries
+            'max_retries': 0  # Maximum number of retries for a single request
         }
         prompt_file_name = app_config.paths.prompt
         try:
@@ -74,6 +78,47 @@ class BatchProcessor:
 
         return "".join(examples_text)
 
+    def _process_response(self, raw_response: Dict) -> Tuple[Dict, Optional[str]]:
+        """Process a single response by extracting and parsing JSON content
+        
+        Args:
+            raw_response: Raw response from the backend
+            
+        Returns:
+            Tuple of (processed_response, error_message)
+            If successful, processed_response contains the parsed JSON and error_message is None
+            If failed, processed_response contains error info and error_message contains the error
+        """
+        try:
+            # Extract content from choices[0].message.content
+            content = raw_response.get("choices", [{}])[0].get("message", {}).get("content")
+            if not content:
+                raise ValueError("No content found in response")
+            
+            # Try to parse JSON from content
+            json_match = re.search(r'\{.*\}', content, re.DOTALL)
+            if not json_match:
+                raise ValueError("No JSON structure found in content")
+            
+            json_str = json_match.group()
+            parsed = json.loads(json_str)
+            
+            # Verify the parsed response if validation is configured
+            if hasattr(self.app_config.processing, 'validation'):
+                verification = self.backend.verify_parsed_response(parsed)
+                if not verification.is_valid:
+                    raise ValueError(f"Validation failed: {verification.error_message}")
+            
+            # If we got here, the response is valid
+            return parsed, None
+            
+        except (json.JSONDecodeError, ValueError) as e:
+            error_msg = str(e)
+            return {
+                "error": error_msg,
+                "raw_response": content if 'content' in locals() else str(raw_response)
+            }, error_msg
+
     async def process_batch(self, user_prompts: List[str]) -> List[Dict]:
         """Process a batch of prompts"""
         if not self.backend:
@@ -87,6 +132,46 @@ class BatchProcessor:
         # Process the batch
         raw_responses = await self.backend.generate(prompts)
         
+        # Process responses and retry failed ones
+        max_retries = getattr(self.app_config.processing.validation, 'max_retries', 3)
+        results = []
+        failed_indices = []
+        
+        # First pass - process all responses
+        for i, raw_response in enumerate(raw_responses):
+            result, error = self._process_response(raw_response)
+            results.append(result)
+            if error:
+                logger.error(f"Error processing response for prompt {i}: {error}")
+                failed_indices.append(i)
+        
+        # Second pass - retry failed prompts
+        for i in failed_indices:
+            attempts = 0
+            while attempts < max_retries:
+                attempts += 1  # Count attempt before making the request
+                
+                # Get response from backend for failed prompt
+                retry_response = await self.backend.generate([prompts[i]])
+                if not retry_response or not retry_response[0].get("success"):
+                    logger.error(f"Failed to get response from backend for prompt {i} (attempt {attempts}/{max_retries})")
+                    if attempts == max_retries:
+                        break
+                    continue
+                
+                result, error = self._process_response(retry_response[0])
+                if not error:
+                    results[i] = result
+                    break
+                    
+                logger.error(f"Error processing retry response for prompt {i} (attempt {attempts}/{max_retries}): {error}")
+                if attempts == max_retries:
+                    results[i] = result
+            
+            # Update retry statistics
+            self.stats['retries'] += attempts
+            self.stats['max_retries'] = max(self.stats['max_retries'], attempts)
+        
         # Update statistics
         end_time = perf_counter()
         self.stats['total_time'] = end_time - start_time
@@ -98,7 +183,7 @@ class BatchProcessor:
         self.stats['errors'] = {}
         
         # Collect token statistics and success rate from metrics and responses
-        for (request_id, metrics), response in zip(self.backend.request_metrics.items(), raw_responses):
+        for (request_id, metrics), response in zip(self.backend.request_metrics.items(), results):
             input_tokens = metrics.get('input_tokens', 0)
             output_tokens = metrics.get('output_tokens', 0)
             total_tokens = input_tokens + output_tokens
@@ -110,7 +195,7 @@ class BatchProcessor:
             self.stats['max_total_tokens'] = max(self.stats['max_total_tokens'], total_tokens)
             
             # Check success status from response
-            if response.get('success', False) and not response.get('error'):
+            if not response.get('error'):
                 self.stats['successful_requests'] += 1
             else:
                 self.stats['failed_requests'] += 1
@@ -127,6 +212,8 @@ class BatchProcessor:
         logger.info(f"Successful requests: {self.stats['successful_requests']}")
         logger.info(f"Failed requests: {self.stats['failed_requests']}")
         logger.info(f"Success rate: {self.stats['success_rate']:.2%}")
+        logger.info(f"Total retries: {self.stats['retries']}")
+        logger.info(f"Max retries per request: {self.stats['max_retries']}")
         if self.stats['errors']:
             logger.info("Errors:")
             for error, count in self.stats['errors'].items():
@@ -137,7 +224,7 @@ class BatchProcessor:
         logger.info(f"Max output tokens: {self.stats['max_output_tokens']}")
         logger.info(f"Max total tokens: {self.stats['max_total_tokens']}")
         
-        return raw_responses
+        return results
 
     def _build_prompt(self, text: str) -> str:
         """Формирует промпт с использованием шаблона"""

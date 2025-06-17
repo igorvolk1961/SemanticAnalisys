@@ -23,7 +23,7 @@ backend:
     
     # SSH tunnel configuration
     remote_host: "85.143.167.10"  # Remote server address
-    remote_port: 49728  # SSH port
+    remote_port: 43987  # SSH port
     ssh_user: "user"
     ssh_password: "wbRQ58ZB" 
     vllm_port: 8000  # vLLM server port to forward

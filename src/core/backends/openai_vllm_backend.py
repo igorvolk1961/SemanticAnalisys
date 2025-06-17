@@ -164,6 +164,7 @@ class SSHTunnel:
                 raise RuntimeError("SSH tunnel is not responding")
 
     def stop(self):
+        """Stop the SSH tunnel"""
         if self.pty:
             logging.info("Stopping SSH tunnel...")
             try:
@@ -232,10 +233,14 @@ class OpenAIvLLMBackend(BaseBackend):
         self.request_metrics = {}
         self.system_metrics = []
         self.batch_counter = 0
+        self.max_retries = 0  # Максимальное число повторов
 
     def __del__(self):
         if hasattr(self, 'tunnel') and self.tunnel is not None:
-            self.tunnel.stop()
+            try:
+                self.tunnel.stop()
+            except Exception:
+                pass  # Игнорируем ошибки при удалении объекта
 
     @classmethod
     def from_config(cls, logging_config: Dict[str, Any], model_config: Dict[str, Any]) -> 'OpenAIvLLMBackend':
@@ -308,15 +313,9 @@ class OpenAIvLLMBackend(BaseBackend):
                 headers=headers,
                 timeout=self.timeout
             ) as response:
-                logger.info(f"Response number: {self.num_request}")
-                self.num_request += 1
-                if self.num_request % 100 == 0:
-                    logger.info(f"Number of requests: {self.num_request}")
                 if response.status != 200:
                     error_body = await response.text()
                     error = f"HTTP error {response.status}: {error_body}"
-                    logger.error(f"Request failed: {error}")
-                    logger.error(f"Request payload: {json.dumps(payload, indent=2, ensure_ascii=False)}")
                     metrics.update({
                         'error': error,
                         'latency': perf_counter() - metrics['start_time']
@@ -330,11 +329,6 @@ class OpenAIvLLMBackend(BaseBackend):
 
                 # Get output tokens count
                 output_tokens = result.get("usage", {}).get("completion_tokens", 0)
-                
-                # Log response content
-                if "choices" in result and len(result["choices"]) > 0:
-                    content = result["choices"][0].get("message", {}).get("content", "")
-                    logger.info(f"Response content: {content[:200]}..." if len(content) > 200 else content)
                 
                 metrics.update({
                     'latency': perf_counter() - metrics['start_time'],
@@ -352,7 +346,6 @@ class OpenAIvLLMBackend(BaseBackend):
                 'error': error,
                 'latency': perf_counter() - metrics['start_time']
             })
-            logger.error(f"Request {request_id} failed: {error}")
             return {
                 "error": error,
                 "success": False
@@ -396,11 +389,12 @@ class OpenAIvLLMBackend(BaseBackend):
         latencies = [m.get('latency', 0) for m in metrics if m.get('success', False)]
         avg_latency = sum(latencies) / len(latencies) if latencies else 0
         
-        logger.info(f"Batch {batch_id} metrics:")
-        logger.info(f"  Total requests: {total_count}")
-        logger.info(f"  Successful requests: {success_count}")
-        logger.info(f"  Success rate: {success_rate:.2%}")
-        logger.info(f"  Average latency: {avg_latency:.2f}s")
+        # Обновляем максимальное число повторов
+        for m in metrics:
+            retries = m.get('retries', 0)
+            self.max_retries = max(self.max_retries, retries)
+        
+        logger.info(f"Batch {batch_id}: {success_count}/{total_count} successful ({success_rate:.2%}), avg latency: {avg_latency:.2f}s, max retries: {self.max_retries}")
         
         if success_count < total_count:
             errors = {}
@@ -409,7 +403,6 @@ class OpenAIvLLMBackend(BaseBackend):
                     error = m.get('error', 'Unknown error')
                     errors[error] = errors.get(error, 0) + 1
             
-            logger.warning(f"Errors in batch {batch_id}:")
             for error, count in errors.items():
                 logger.warning(f"  - {error}: {count} times")
 
@@ -431,3 +424,16 @@ class OpenAIvLLMBackend(BaseBackend):
         
         with open(output_file, 'w', encoding='utf-8') as f:
             json.dump(metrics, f, indent=2, ensure_ascii=False) 
+
+    def stop(self):
+        """Stop the SSH tunnel"""
+        if self.tunnel:
+            try:
+                if hasattr(self, 'logger') and self.logger is not None:
+                    self.logger.info("Stopping SSH tunnel...")
+                self.tunnel.stop()
+                if hasattr(self, 'logger') and self.logger is not None:
+                    self.logger.info("SSH tunnel stopped")
+            except Exception as e:
+                if hasattr(self, 'logger') and self.logger is not None:
+                    self.logger.error(f"Error stopping SSH tunnel: {e}") 
