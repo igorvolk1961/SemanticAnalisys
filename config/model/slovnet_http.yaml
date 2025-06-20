@@ -1,0 +1,33 @@
+# Конфигурация для HTTP бэкенда Slovnet
+# Подключается к удаленному серверу Slovnet
+name: "slovnet_http_remote"
+backend:
+  type: "slovnet_http"
+  params:
+    # Параметры подключения к серверу
+    server_url: "http://localhost:8001"
+    timeout: 30
+    max_retries: 3
+    
+    #--- Параметры SSH туннеля (раскомментируйте и заполните для использования) ---
+    # remote_host: "your_remote_host_ip"
+    # remote_port: 22
+    # ssh_user: "your_ssh_username"
+    # ssh_password: "your_ssh_password"
+    # slovnet_port: 8080
+    # local_port: 8081
+
+    # SSH tunnel configuration
+    remote_host: "85.143.167.10"  # Remote server address
+    remote_port: 42998  # SSH port
+    ssh_user: "user"
+    ssh_password: "wbRQ58ZB" 
+    slovnet_port: 8001  # vLLM server port to forward
+    local_port: 8081 # Этот порт будет использоваться для локального проброса
+    
+    # Tunnel timeouts
+    pre_password_delay: 4
+    post_password_delay: 10
+    connection_timeout: 5
+    retry_delay: 3
+    max_attempts: 5

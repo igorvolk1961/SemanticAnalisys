@@ -1,0 +1,6 @@
+name: slovnet
+backend:
+  type: slovnet
+  params:
+    slovnet_path: "models/slovnet_syntax_news_v1.tar"
+    navec_path: "models/navec_hudlit_v1_12B_500K_300d_100q.tar" 
