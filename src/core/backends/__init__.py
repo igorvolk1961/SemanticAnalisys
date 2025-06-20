@@ -25,4 +25,9 @@ def create_backend(backend_config, app_config):
         return DeepSeekBackend(
             logging_config=app_config.logging.dict(),
             model_config=backend_config.deepseek.dict())
+    elif backend_config.type == BackendType.SLOVNET:
+        from core.backends.slovnet_backend import SlovnetBackend
+        return SlovnetBackend(
+            logging_config=app_config.logging.dict(),
+            model_config=backend_config.slovnet.dict())
     raise ValueError(f"Unsupported backend type: {backend_config.type}")
