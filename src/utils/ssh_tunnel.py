@@ -74,7 +74,7 @@ class SSHTunnel:
                 logging.debug(f"SSH_AUTH_OUTPUT: {chunk.strip()}")
                 if "password:" in chunk.lower() and not password_sent:
                     logging.info("Password prompt detected, sending password...")
-                    self.pty.write(f"{self.ssh_password}\\n")
+                    self.pty.write(f"{self.ssh_password}\n")
                     password_sent = True
                     logging.info("Password sent.")
                     break
@@ -97,7 +97,7 @@ class SSHTunnel:
             time.sleep(0.1)
         
         if not auth_success:
-            logging.error(f"SSH authentication may have failed. Full output:\\n{output}")
+            logging.error(f"SSH authentication may have failed. Full output:\n{output}")
             self.stop()
             raise RuntimeError("SSH authentication failed or timed out.")
         logging.info("SSH authentication appears successful.")

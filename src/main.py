@@ -17,7 +17,7 @@ async def process_document():
 #    app_config = AppConfig.from_yaml("config/app/get_topics.yaml")
 #    app_config = AppConfig.from_yaml("config/app/get_analogs.yaml")
 #    app_config = AppConfig.from_yaml("config/app/get_entities.yaml")
-    app_config = AppConfig.from_yaml("config/app/get_conllu_working.yaml")
+    app_config = AppConfig.from_yaml("config/app/get_conllu.yaml")
     backend_config_path = app_config.processing.backend_config
     model_config = ModelConfig.from_yaml(backend_config_path)
 

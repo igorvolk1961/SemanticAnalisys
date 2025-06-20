@@ -237,3 +237,8 @@ class VLLMBackend(BaseBackend):
                 "request_metrics": self.request_metrics,
                 "system_metrics": self.system_metrics
             }, f, indent=2, ensure_ascii=False)
+
+    @classmethod
+    def from_config(cls, logging_config: Dict[str, Any], model_config: Dict[str, Any]) -> 'VLLMBackend':
+        """Create backend instance from config"""
+        return cls(logging_config=logging_config, model_config=model_config)            

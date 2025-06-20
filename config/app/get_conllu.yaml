@@ -1,13 +1,11 @@
-mode: "get_conllu_http"
-
 paths:
   input: "data/input/plan_analogs.json5"
-  output: "data/output/plan_conllu_http.json5"
+  output: "data/output/plan_conllu.json5"
   prompt: "prompts/prompt_empty.txt"
   examples: "config/app/examples_empty.yaml"
 
 processing:
-  backend_config: "config/model/slovnet_http.yaml"
+  backend_config: "config/model/slovnet.yaml"
 
 logging:
   level: INFO
@@ -15,9 +13,9 @@ logging:
 
 extraction:
   content_path:
-    - "sections.[].text"
+    - "sections[].data.fragments[].data.text"
+    - "sections[].subsections[].data.fragments[].data.text"
   remove_paths:
+    - "sections[].data.fragments[].data.success"
+    - "sections[].subsections[].data.fragments[].data.success"
     - "statistics"
-
-validation:
-  strict: false 

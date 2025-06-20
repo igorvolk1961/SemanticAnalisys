@@ -51,7 +51,7 @@ python test_slovnet_server.py --server http://IP_СЕРВЕРА:8080 --text "П�
 - `test_slovnet_server.py` - тестирование сервера
 - `run_http_slovnet.py` - запуск вашего приложения с HTTP бэкендом
 - `config/app/get_conllu_http.yaml` - конфигурация для HTTP бэкенда
-- `src/core/backends/slovnet_http_backend.py` - HTTP бэкенд
+- `src/core/backends/slovnet_backend.py` - HTTP бэкенд
 
 ## Устранение проблем
 
@@ -59,4 +59,4 @@ python test_slovnet_server.py --server http://IP_СЕРВЕРА:8080 --text "П�
 2. **Ошибка подключения**: Проверьте IP адрес и порт
 3. **Медленная работа**: Убедитесь, что используется GPU
 
-Подробная документация: `SLOVNET_HTTP_README.md` 
+Подробная документация: `SLOVNET_README.md` 

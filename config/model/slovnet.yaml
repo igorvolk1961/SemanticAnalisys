@@ -2,5 +2,22 @@ name: slovnet
 backend:
   type: slovnet
   params:
-    slovnet_path: "models/slovnet_syntax_news_v1.tar"
-    navec_path: "models/navec_hudlit_v1_12B_500K_300d_100q.tar" 
+    model_name: "slovnet"
+    base_url: "http://localhost:8001"
+    api_key: "EMPTY"
+    timeout: 300
+    server_url: "http://localhost:8001"
+    max_retries: 3
+    # SSH tunnel configuration
+    remote_host: "85.143.167.10"
+    remote_port: 42998
+    ssh_user: "user"
+    ssh_password: "wbRQ58ZB"
+    slovnet_port: 8001
+    local_port: 8001
+    # Tunnel timeouts
+    pre_password_delay: 4
+    post_password_delay: 10
+    connection_timeout: 5
+    retry_delay: 3
+    max_attempts: 5 

@@ -10,6 +10,7 @@ class BackendType(str, Enum):
     LLAMACPP = "llamacpp"
     OPENAI_VLLM = "openai_vllm"
     DEEPSEEK = "deepseek"
+    SLOVNET = "slovnet"
 
 
 class VLLMConfig(BaseModel):
@@ -63,6 +64,27 @@ class OpenAIvLLMConfig(BaseModel):
     retry_delay: int = Field(3, ge=1)
     max_attempts: int = Field(5, ge=1)
 
+class SlovnetConfig(BaseModel):
+    model_name: Optional[str] = Field("slovnet", description="Model name for slovnet")
+    base_url: str = Field("http://localhost:8001")
+    api_key: str = Field("EMPTY")
+    timeout: int = Field(300, ge=60)
+    # Model paths for local slovnet
+    slovnet_path: Optional[str] = None
+    navec_path: Optional[str] = None
+    # SSH tunnel configuration
+    remote_host: Optional[str] = None
+    remote_port: Optional[int] = Field(None, ge=1, le=65535)
+    ssh_user: Optional[str] = None
+    ssh_password: Optional[str] = None
+    slovnet_port: Optional[int] = Field(None, ge=1, le=65535)
+    # Tunnel timeouts
+    pre_password_delay: int = Field(4, ge=1)
+    post_password_delay: int = Field(10, ge=1)
+    connection_timeout: int = Field(5, ge=1)
+    retry_delay: int = Field(3, ge=1)
+    max_attempts: int = Field(5, ge=1)
+
 class DeepSeekConfig(BaseModel):
     model_name: str
     base_url: str = Field("https://api.deepseek.com/v1")
@@ -81,6 +103,7 @@ class ModelBackendConfig(BaseModel):
     llamacpp: Optional[LlamaCppConfig] = None
     openai_vllm: Optional[OpenAIvLLMConfig] = None
     deepseek: Optional[DeepSeekConfig] = None
+    slovnet: Optional[SlovnetConfig] = None
 
     @classmethod
     def create(cls, backend_type: str, params: Dict[str, Any]):
@@ -98,6 +121,8 @@ class ModelBackendConfig(BaseModel):
             config["openai_vllm"] = OpenAIvLLMConfig(**params)
         elif backend_type == BackendType.DEEPSEEK:
             config["deepseek"] = DeepSeekConfig(**params)
+        elif backend_type == BackendType.SLOVNET:
+            config["slovnet"] = SlovnetConfig(**params)
 
         return cls(**config)
 
@@ -105,7 +130,7 @@ class ModelBackendConfig(BaseModel):
 class ModelConfig(BaseModel):
     name: str
     backend: ModelBackendConfig
-    prompt_template: str
+    prompt_template: Optional[str] = None
     validation_strict: bool = False
 
     @classmethod
@@ -124,6 +149,6 @@ class ModelConfig(BaseModel):
         return cls(
             name=config_data['name'],
             backend=backend_config,
-            prompt_template=config_data['prompt_template'],
+            prompt_template=config_data.get('prompt_template'),
             validation_strict=config_data.get('validation', {}).get('strict', False)
         )

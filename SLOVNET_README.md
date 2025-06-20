@@ -63,9 +63,9 @@ curl -X POST http://localhost:8080/ \
 **Для прямого подключения:**
 ```yaml
 model:
-  name: "slovnet_http"
+  name: "slovnet"
   backend:
-    type: "slovnet_http"
+    type: "slovnet"
     params:
       server_url: "http://IP_УДАЛЕННОЙ_СТАНЦИИ:8080"
       timeout: 30
