@@ -1,0 +1,30 @@
+{
+  "document_id": "doc_example",
+  "processing_stage": "semantic_roles",
+  "is_completed": false,
+  "errors": [],
+  "structure": {
+    "type": "document",
+    "sections": [
+      {
+        "section_number": "1",
+        "section_title": "Заголовок",
+        "content": "1. Введение\n\nВ данном документе рассматриваются основные принципы работы системы обработки документо...",
+        "subsection": []
+      }
+    ]
+  },
+  "linguistic_analysis": {
+    "tokens": [],
+    "morphology": {},
+    "syntax": {},
+    "entities": []
+  },
+  "semantic_roles": {
+    "predicates": [],
+    "roles": {},
+    "confidence": 0.0
+  },
+  "llm_results": null,
+  "cached_result": null
+}

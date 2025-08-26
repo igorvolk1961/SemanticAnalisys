@@ -151,6 +151,10 @@ class ConfigManager:
         """Получение конфигурации обработки документов"""
         return self.get("document", {})
     
+    def get_manual_mode_config(self) -> Dict[str, Any]:
+        """Получение конфигурации ручного режима запуска"""
+        return self.get("manual_mode", {})
+    
     def is_stage_enabled(self, stage_name: str) -> bool:
         """Проверка, включен ли этап обработки"""
         stages = self.get("pipeline.stages", {})

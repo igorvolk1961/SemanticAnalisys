@@ -67,4 +67,18 @@ document:
   max_file_size: 50
   
   # Кодировки для обработки
-  encodings: ["utf-8", "cp1251", "windows-1251"] 
+  encodings: ["utf-8", "cp1251", "windows-1251"]
+
+# Настройки ручного режима запуска
+manual_mode:
+  # Путь к исходному файлу для обработки
+  input_file: "data/input/example.txt"
+  
+  # Путь к файлу результата
+  output_file: "data/output/result.json"
+  
+  # Формат выходного файла (json, yaml, txt)
+  output_format: "json"
+  
+  # Создавать директории автоматически
+  create_directories: true 

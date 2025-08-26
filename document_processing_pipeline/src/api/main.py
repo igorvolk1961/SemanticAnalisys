@@ -204,27 +204,58 @@ if __name__ == "__main__":
         print("🚀 Прямой запуск пайплайна (без API сервера)")
         print("=" * 50)
         
+        # Парсим аргументы командной строки
+        input_file = None
+        output_file = None
+        output_format = "json"
+        
+        i = 2
+        while i < len(sys.argv):
+            if sys.argv[i] == "--input" and i + 1 < len(sys.argv):
+                input_file = sys.argv[i + 1]
+                i += 2
+            elif sys.argv[i] == "--output" and i + 1 < len(sys.argv):
+                output_file = sys.argv[i + 1]
+                i += 2
+            elif sys.argv[i] == "--format" and i + 1 < len(sys.argv):
+                output_format = sys.argv[i + 1]
+                i += 2
+            else:
+                i += 1
+        
+        # Если не указаны файлы, используем настройки из конфига
+        if not input_file or not output_file:
+            manual_config = config.get_manual_mode_config()
+            input_file = input_file or manual_config.get("input_file", "data/input/example.txt")
+            output_file = output_file or manual_config.get("output_file", "data/output/result.json")
+            output_format = output_format or manual_config.get("output_format", "json")
+        
+        print(f"📁 Входной файл: {input_file}")
+        print(f"📄 Выходной файл: {output_file}")
+        print(f"🔧 Формат вывода: {output_format}")
+        
         async def test_pipeline():
-            # Тестовый документ
-            test_text = """
-            Это тестовый документ для проверки пайплайна.
-            
-            Документ содержит несколько абзацев текста для тестирования
-            различных этапов обработки: извлечения структуры, лингвистического
-            анализа, семантических ролей и LLM обработки.
-            
-            Цель теста - убедиться, что все этапы работают корректно
-            и кэширование функционирует как ожидается.
-            """
-            
-            print(f"📄 Обработка тестового документа...")
-            print(f"📝 Текст: {test_text[:100]}...")
+            # Читаем входной файл
+            try:
+                input_path = Path(input_file)
+                if not input_path.exists():
+                    print(f"❌ Входной файл не найден: {input_file}")
+                    return
+                
+                with open(input_path, 'r', encoding='utf-8') as f:
+                    test_text = f.read()
+                
+                print(f"📄 Прочитан файл: {len(test_text)} символов")
+                
+            except Exception as e:
+                print(f"❌ Ошибка чтения файла: {e}")
+                return
             
             try:
                 # Запуск пайплайна
                 result = await pipeline.process_document(
                     text=test_text,
-                    document_id="test_doc_001"
+                    document_id=f"doc_{input_path.stem}"
                 )
                 
                 print(f"\n✅ Обработка завершена!")
@@ -235,6 +266,57 @@ if __name__ == "__main__":
                 
                 if result.errors:
                     print(f"⚠️  Ошибки: {result.errors}")
+                
+                # Сохраняем результат
+                try:
+                    output_path = Path(output_file)
+                    output_path.parent.mkdir(parents=True, exist_ok=True)
+                    
+                    if output_format.lower() == "json":
+                        import json
+                        with open(output_path, 'w', encoding='utf-8') as f:
+                            json.dump({
+                                "document_id": result.document_id,
+                                "processing_stage": result.processing_stage.value,
+                                "is_completed": result.is_completed,
+                                "errors": result.errors,
+                                "structure": result.structure,
+                                "linguistic_analysis": result.linguistic_analysis,
+                                "semantic_roles": result.semantic_roles,
+                                "llm_results": result.llm_results,
+                                "cached_result": result.cached_result
+                            }, f, ensure_ascii=False, indent=2)
+                    
+                    elif output_format.lower() == "yaml":
+                        import yaml
+                        with open(output_path, 'w', encoding='utf-8') as f:
+                            yaml.dump({
+                                "document_id": result.document_id,
+                                "processing_stage": result.processing_stage.value,
+                                "is_completed": result.is_completed,
+                                "errors": result.errors,
+                                "structure": result.structure,
+                                "linguistic_analysis": result.linguistic_analysis,
+                                "semantic_roles": result.semantic_roles,
+                                "llm_results": result.llm_results,
+                                "cached_result": result.cached_result
+                            }, f, default_flow_style=False, allow_unicode=True)
+                    
+                    elif output_format.lower() == "txt":
+                        with open(output_path, 'w', encoding='utf-8') as f:
+                            f.write(f"Document ID: {result.document_id}\n")
+                            f.write(f"Processing Stage: {result.processing_stage.value}\n")
+                            f.write(f"Completed: {result.is_completed}\n")
+                            f.write(f"Errors: {result.errors}\n\n")
+                            f.write(f"Structure: {result.structure}\n\n")
+                            f.write(f"Linguistic Analysis: {result.linguistic_analysis}\n\n")
+                            f.write(f"Semantic Roles: {result.semantic_roles}\n\n")
+                            f.write(f"LLM Results: {result.llm_results}\n")
+                    
+                    print(f"💾 Результат сохранен в: {output_file}")
+                    
+                except Exception as e:
+                    print(f"❌ Ошибка сохранения результата: {e}")
                 
                 # Статистика кэша
                 cache_stats = cache_manager.get_cache_info()

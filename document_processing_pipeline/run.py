@@ -43,18 +43,42 @@ def main():
                 # Запускаем пайплайн напрямую
                 import subprocess
                 import os
+                from config import config
+                
+                # Получаем настройки ручного режима
+                manual_config = config.get_manual_mode_config()
+                input_file = manual_config.get("input_file", "data/input/example.txt")
+                output_file = manual_config.get("output_file", "data/output/result.json")
+                output_format = manual_config.get("output_format", "json")
+                create_dirs = manual_config.get("create_directories", True)
+                
+                print(f"📁 Входной файл: {input_file}")
+                print(f"📄 Выходной файл: {output_file}")
+                print(f"🔧 Формат вывода: {output_format}")
+                
+                # Создаем директории если нужно
+                if create_dirs:
+                    output_path = Path(output_file)
+                    output_path.parent.mkdir(parents=True, exist_ok=True)
+                    print(f"✅ Директории созданы")
                 
                 # Получаем абсолютный путь к main.py
                 main_path = Path(__file__).parent / "src" / "api" / "main.py"
                 
                 try:
-                    # Запускаем main.py с флагом --direct
+                    # Запускаем main.py с флагами для ручного режима
                     result = subprocess.run([
-                        sys.executable, str(main_path), "--direct"
+                        sys.executable, str(main_path), 
+                        "--direct",
+                        "--input", input_file,
+                        "--output", output_file,
+                        "--format", output_format
                     ], cwd=Path(__file__).parent)
                     
                     if result.returncode != 0:
                         print("⚠️  Запуск завершился с ошибкой")
+                    else:
+                        print(f"✅ Обработка завершена. Результат сохранен в {output_file}")
                         
                 except Exception as e:
                     print(f"❌ Ошибка запуска: {e}")
