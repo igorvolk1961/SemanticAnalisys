@@ -1,0 +1,39 @@
+{
+  "2325408eae4aeeb3334fc926998af0ce": {
+    "data": {
+      "test": "data"
+    },
+    "expires_at": "2025-08-26T14:29:55.608842"
+  },
+  "857e25b60c99aa2ab7f7fb9e599712b5": {
+    "data": {
+      "type": "document",
+      "sections": [
+        {
+          "section_number": "1",
+          "section_title": "Заголовок",
+          "content": "\n            Это тестовый документ для проверки пайплайна.\n            \n            Документ содержи...",
+          "subsection": []
+        }
+      ]
+    },
+    "expires_at": "2025-08-26T14:29:55.618819"
+  },
+  "6d4a3bbeecbb22129dc88e4fe02f2ae5": {
+    "data": {
+      "predicates": [],
+      "roles": {},
+      "confidence": 0.0
+    },
+    "expires_at": "2025-08-26T14:29:55.630457"
+  },
+  "881ac0e75db412bbeb3bed541fd317ec": {
+    "data": {
+      "tokens": [],
+      "morphology": {},
+      "syntax": {},
+      "entities": []
+    },
+    "expires_at": "2025-08-26T14:29:55.622295"
+  }
+}

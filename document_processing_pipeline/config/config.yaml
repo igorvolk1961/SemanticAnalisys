@@ -1,0 +1,70 @@
+# Конфигурация Document Processing Pipeline
+
+# Настройки API
+api:
+  host: "0.0.0.0"
+  port: 8000
+  debug: true
+
+# Настройки кэширования
+cache:
+  enabled: true
+  redis_host: "localhost"
+  redis_port: 6379
+  redis_db: 0
+  ttl: 3600  # секунды
+
+# Настройки бэкендов
+backends:
+  # Тип бэкенда: vllm, ollama, llamacpp
+  type: "ollama"
+  
+  # VLLM настройки
+  vllm:
+    base_url: "http://localhost:8000"
+    timeout: 300
+    max_retries: 3
+  
+  # Ollama настройки
+  ollama:
+    base_url: "http://localhost:11434"
+    model: "llama2"
+    timeout: 300
+  
+  # LlamaCPP настройки
+  llamacpp:
+    model_path: "./models/llama-2-7b.gguf"
+    n_ctx: 2048
+    n_threads: 4
+
+# Настройки пайплайна
+pipeline:
+  # Включенные этапы
+  stages:
+    cache_check: true
+    structure_extraction: true
+    linguistic_analysis: true
+    semantic_roles: true
+    llm_processing: true
+  
+  # Параметры обработки
+  batch_size: 10
+  max_workers: 4
+  timeout: 300
+
+# Настройки логирования
+logging:
+  level: "DEBUG"
+  format: "{time} | {level} | {name}:{function}:{line} | {message}"
+  file: "logs/pipeline.log"
+
+# Настройки обработки документов
+document:
+  # Поддерживаемые форматы
+  supported_formats: ["txt", "pdf", "doc", "docx"]
+  
+  # Максимальный размер файла (MB)
+  max_file_size: 50
+  
+  # Кодировки для обработки
+  encodings: ["utf-8", "cp1251", "windows-1251"] 
