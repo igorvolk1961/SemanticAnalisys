@@ -1,16 +1,49 @@
 """
-Модуль парсинга структуры документов
+Модуль парсинга структуры документов с использованием SpaCy
 """
 
 import re
 import json
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Tuple
 from loguru import logger
+
+try:
+    import spacy
+    SPACY_AVAILABLE = True
+    logger.info("SpaCy импортирован успешно")
+    
+    # Загружаем русскую модель SpaCy
+    try:
+        nlp = spacy.load("ru_core_news_sm")
+        logger.info("Загружена русская модель SpaCy: ru_core_news_sm")
+    except OSError as e:
+        logger.warning(f"Ошибка загрузки русской модели: {e}")
+        try:
+            # Если русская модель недоступна, используем английскую
+            nlp = spacy.load("en_core_web_sm")
+            logger.info("Загружена английская модель SpaCy: en_core_web_sm")
+        except OSError as e2:
+            logger.error(f"Ошибка загрузки английской модели: {e2}")
+            SPACY_AVAILABLE = False
+            nlp = None
+except ImportError as e:
+    SPACY_AVAILABLE = False
+    nlp = None
+    logger.error(f"SpaCy не импортирован: {e}")
+
+logger.info(f"Итоговый статус: SPACY_AVAILABLE = {SPACY_AVAILABLE}")
+if nlp:
+    logger.info(f"Модель загружена: {nlp.meta.get('name', 'unknown')}")
+else:
+    logger.warning("Модель SpaCy не загружена (nlp = None)")
 
 
 def parse_document_to_dict(text: str) -> Dict[str, Any]:
     """
-    Парсит структурированный документ и возвращает словарь с иерархической структурой
+    Парсит структурированный документ с новой логикой:
+    1. Детекция метаданных (до первого маркера нумерации)
+    2. Кандидаты на основной текст (до первого глагола)
+    3. Основной текст с контекстной детекцией нумерованных списков
     
     Args:
         text (str): Исходный текст документа
@@ -19,151 +52,28 @@ def parse_document_to_dict(text: str) -> Dict[str, Any]:
         Dict: Словарь с иерархической структурой
     """
     try:
+        logger.info(f"Начинаю парсинг документа с новой логикой")
+        logger.debug(f"Длина текста: {len(text)} символов")
+        
         # Проверяем входные данные
         if not text or not isinstance(text, str):
             raise ValueError("Текст документа не может быть пустым")
         
-        # Очищаем и разбиваем на строки
-        lines = [line.strip() for line in text.split('\n') if line.strip()]
+        logger.debug(f"Статус SpaCy: {SPACY_AVAILABLE}")
         
-        if not lines:
-            logger.warning("Документ не содержит непустых строк")
-            return {'sections': []}
+        if not SPACY_AVAILABLE:
+            logger.warning("SpaCy недоступен, используется fallback режим")
+            return _fallback_parse(text)
         
-        logger.info(f"Начинаю парсинг документа: {len(lines)} строк")
+        logger.info("SpaCy доступен, начинаю парсинг")
         
-        sections = []
-        stack = []
+        # 1. Делим на параграфы
+        paragraphs = _split_into_paragraphs(text)
+        logger.info(f"Разделено на {len(paragraphs)} параграфов")
         
-        for line_num, line in enumerate(lines, 1):
-            try:
-                level = None
-                section_data = None
-                
-                # 1. Основные разделы (1., A., Раздел 1.) - обязательная точка в конце
-                if re.match(r'^(?:Раздел\s*)?(\d+|[A-ZА-Я]|[IVXLCDM]+)\.(\s|$|[^\d)])', line):
-                    match = re.match(r'^((?:Раздел\s*)?(\d+|[A-ZА-Я]|[IVXLCDM]+))\.(\s*)(.*)', line)
-                    if not match:
-                        match = re.match(r'^((?:Раздел\s*)?(\d+|[A-ZА-Я]|[IVXLCDM]+))\.(.*)', line)
-                    
-                    if match:
-                        level = 1
-                        num = match.group(1) + '.'
-                        title = match.group(4).strip() if match.group(4) else match.group(3).strip() if match.group(3) else ''
-                        section_data = {
-                            'section_number': num,
-                            'section_title': title,
-                            'content': '',
-                            'subsection': []
-                        }
-                        logger.debug(f"Строка {line_num}: Основной раздел {num} - {title}")
-                
-                # 2. Цифровые подразделы (1.1, 1.1., 1.1.1, 1.1.1.1)
-                elif re.match(r'^\d+(\.\d+)+[.)]?(\s|$|[^\d)])', line):
-                    match = re.match(r'^(\d+(?:\.\d+)+)([.)])?(\s*)(.*)', line)
-                    if not match:
-                        match = re.match(r'^(\d+(?:\.\d+)+)([.)])?(.*)', line)
-                    
-                    if match:
-                        level = match.group(1).count('.') + 1
-                        num = match.group(1) + (match.group(2) if match.group(2) else '')
-                        title = match.group(4).strip() if match.group(4) else match.group(3).strip() if match.group(3) else ''
-                        
-                        # Проверяем корректность уровня
-                        if level > 1:
-                            section_data = {
-                                'section_number': num,
-                                'section_title': title,
-                                'content': '',
-                                'subsection': []
-                            }
-                            logger.debug(f"Строка {line_num}: Цифровой подраздел {num} (уровень {level}) - {title}")
-                
-                # 3. Буквенные подразделы (A.1, A.1., A.1.1)
-                elif re.match(r'^[A-ZА-Я]\.\d+(\.\d+)*[.)]?(\s|$|[^\d)])', line):
-                    match = re.match(r'^([A-ZА-Я](?:\.\d+)+)([.)])?(\s*)(.*)', line)
-                    if not match:
-                        match = re.match(r'^([A-ZА-Я](?:\.\d+)+)([.)])?(.*)', line)
-                    
-                    if match:
-                        level = match.group(1).count('.') + 1
-                        num = match.group(1) + (match.group(2) if match.group(2) else '')
-                        title = match.group(4).strip() if match.group(4) else match.group(3).strip() if match.group(3) else ''
-                        
-                        # Проверяем корректность уровня
-                        if level > 1:
-                            section_data = {
-                                'section_number': num,
-                                'section_title': title,
-                                'content': '',
-                                'subsection': []
-                            }
-                            logger.debug(f"Строка {line_num}: Буквенный подраздел {num} (уровень {level}) - {title}")
-                
-                # 4. Скобочная нумерация (a), б), 1), 2) - ТОЛЬКО на верхнем уровне
-                elif re.match(r'^([a-zа-я]|\d+)\)(\s|$)', line) and not stack:
-                    # Скобочная нумерация только если нет родительских разделов (уровень 1)
-                    match = re.match(r'^([a-zа-я]|\d+)\)(\s*)(.*)', line)
-                    
-                    if match:
-                        level = 1
-                        num = match.group(1) + ')'
-                        title = match.group(3).strip() if match.group(3) else ''
-                        
-                        section_data = {
-                            'section_number': num,
-                            'section_title': title,
-                            'content': '',
-                            'subsection': []
-                        }
-                        logger.debug(f"Строка {line_num}: Скобочная нумерация верхнего уровня {num} - {title}")
-                
-                if section_data:
-                    # Удаляем более высокие уровни из стека
-                    while stack and stack[-1]['level'] >= level:
-                        stack.pop()
-                    
-                    # Добавляем в иерархию
-                    if stack:
-                        stack[-1]['section']['subsection'].append(section_data)
-                        logger.debug(f"Добавлен подраздел {num} к разделу {stack[-1]['section']['section_number']}")
-                    else:
-                        sections.append(section_data)
-                        logger.debug(f"Добавлен основной раздел {num}")
-                    
-                    stack.append({'level': level, 'section': section_data})
-                else:
-                    # Добавляем текст к текущему разделу
-                    if stack:
-                        if stack[-1]['section']['content']:
-                            stack[-1]['section']['content'] += '\n' + line
-                        else:
-                            stack[-1]['section']['content'] = line
-                        logger.debug(f"Добавлен текст к разделу {stack[-1]['section']['section_number']}")
-                    else:
-                        # Если нет разделов, создаем корневой раздел
-                        if not sections:
-                            sections.append({
-                                'section_number': '0',
-                                'section_title': '',
-                                'content': line,
-                                'subsection': []
-                            })
-                            logger.debug("Создан корневой раздел для метаданных без заголовка")
-                        else:
-                            # Добавляем к первому разделу
-                            if sections[0]['content']:
-                                sections[0]['content'] += '\n' + line
-                            else:
-                                sections[0]['content'] = line
-                            logger.debug("Добавлен текст к корневому разделу")
-                            
-            except Exception as e:
-                logger.warning(f"Ошибка обработки строки {line_num}: {e}")
-                continue
-        
-        # Очищаем пустые разделы
-        sections = _cleanup_empty_sections(sections)
+        # 2. Строим структуру документа по новой логике
+        logger.debug("Строю структуру документа по новой логике...")
+        sections = _build_document_structure_new_logic(paragraphs)
         
         result = {'sections': sections}
         logger.info(f"Парсинг завершен: {len(sections)} основных разделов")
@@ -172,42 +82,399 @@ def parse_document_to_dict(text: str) -> Dict[str, Any]:
         
     except Exception as e:
         logger.error(f"Критическая ошибка парсинга документа: {e}")
-        # Возвращаем базовую структуру в случае ошибки
-        return {
-            'sections': [{
-                'section_number': '0',
-                'section_title': '',
-                'content': f'Ошибка: {str(e)}',
-                'subsection': []
-            }]
-        }
+        return _fallback_parse(text)
 
 
-def _cleanup_empty_sections(sections: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _split_into_paragraphs(text: str) -> List[str]:
     """
-    Удаляет пустые разделы и подразделы
+    Делит текст на параграфы (разделитель: один перенос строки)
     
     Args:
-        sections: Список разделов
+        text (str): Исходный текст
         
     Returns:
-        Очищенный список разделов
+        List[str]: Список параграфов
     """
-    cleaned_sections = []
+    # Разбиваем по переносам строк
+    raw_lines = text.split('\n')
+    logger.debug(f"Сырых строк: {len(raw_lines)}")
     
-    for section in sections:
-        # Рекурсивно очищаем подразделы
-        if section.get('subsection'):
-            section['subsection'] = _cleanup_empty_sections(section['subsection'])
-        
-        # Проверяем, есть ли контент или подразделы
-        has_content = bool(section.get('content', '').strip())
-        has_subsections = bool(section.get('subsection'))
-        
-        if has_content or has_subsections:
-            cleaned_sections.append(section)
+    # Убираем пустые и показываем детали
+    paragraphs = []
+    for i, line in enumerate(raw_lines):
+        stripped = line.strip()
+        if stripped:
+            paragraphs.append(stripped)
+            logger.debug(f"Параграф {len(paragraphs)-1}: '{stripped[:50]}...'")
+        else:
+            logger.debug(f"Пустая строка {i}: '{line}'")
     
-    return cleaned_sections
+    logger.debug(f"Итого параграфов: {len(paragraphs)}")
+    return paragraphs
+
+
+
+
+
+
+
+
+def _is_start_numbering_marker(text: str) -> bool:
+    """
+    Проверяет, является ли строка маркером начала нумерации
+    
+    Args:
+        text: Текст для проверки
+        
+    Returns:
+        bool: True если это маркер начала нумерации
+    """
+    # Маркеры начала нумерации:
+    # - "1", "1.", "2", "2." и т.д.
+    # - "Раздел 1", "Раздел 1.", "Глава 1", "Глава 1." и т.д.
+    # - "Часть 1", "Часть 1.", "Параграф 1", "Параграф 1." и т.д.
+    
+    patterns = [
+        r'^\d+\.?\s+[А-ЯA-Z]',  # "1. Введение", "2 Основная часть"
+        r'^Раздел\s+\d+\.?\s+[А-ЯA-Z]',  # "Раздел 1. Название"
+        r'^Глава\s+\d+\.?\s+[А-ЯA-Z]',   # "Глава 1. Название"
+        r'^Часть\s+\d+\.?\s+[А-ЯA-Z]',   # "Часть 1. Название"
+        r'^Параграф\s+\d+\.?\s+[А-ЯA-Z]' # "Параграф 1. Название"
+    ]
+    
+    for pattern in patterns:
+        if re.match(pattern, text):
+            return True
+    
+    return False
+
+
+def _is_numbered_list_item(text: str) -> bool:
+    """
+    Проверяет, является ли строка элементом нумерованного списка
+    
+    Args:
+        text: Текст для проверки
+        
+    Returns:
+        bool: True если это элемент списка
+    """
+    # Элемент списка: номер с точкой в конце (1., 2., 3.) или без точки (1, 2, 3)
+    # НО НЕ номер с точкой в середине (1.1., 2.1.)
+    return bool(
+        re.match(r'^\d+\.?\s+', text) and 
+        not re.match(r'^\d+\.\d+', text)
+    )
+
+
+def _extract_number_from_text(text: str) -> int:
+    """
+    Извлекает номер из текста
+    
+    Args:
+        text: Текст (например, "1. Название", "2 Название")
+        
+    Returns:
+        int: Номер или 0 если не найден
+    """
+    match = re.match(r'^(\d+)', text)
+    if match:
+        return int(match.group(1))
+    return 0
+
+def _get_numbering_level(text: str) -> int:
+    """
+    Определяет уровень нумерации (1 = раздел, 2 = подраздел, 3 = подподраздел)
+    """
+    # Подсчитываем количество точек в начале
+    match = re.match(r'^(\d+(?:\.\d+)*)', text)
+    if match:
+        numbering = match.group(1)
+        return len(numbering.split('.'))
+    return 0
+
+def _is_subsection_marker(text: str) -> bool:
+    """
+    Проверяет, является ли текст маркером подраздела (например, 1.1., 2.1.)
+    """
+    return bool(re.match(r'^\d+\.\d+\.?\s+[А-ЯA-Z]', text))
+
+def _is_subsubsection_marker(text: str) -> bool:
+    """
+    Проверяет, является ли текст маркером подподраздела (например, 1.1.1., 2.1.1.)
+    """
+    return bool(re.match(r'^\d+\.\d+\.\d+\.?\s+[А-ЯA-Z]', text))
+
+def _extract_full_numbering(text: str) -> str:
+    """
+    Извлекает полную нумерацию (например, "1.1", "2.1.3")
+    """
+    match = re.match(r'^(\d+(?:\.\d+)*)', text)
+    if match:
+        return match.group(1)
+    return ""
+
+
+def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str, Any]]:
+    """
+    Строит структуру документа по новой логике с поддержкой иерархии
+    
+    Args:
+        paragraphs: Список параграфов
+        
+    Returns:
+        List[Dict]: Структура документа
+    """
+    sections = []
+    current_section = None
+    current_subsection = None
+    current_list = None
+    found_verbs = False    # Глобальный признак: найден ли глагол
+    zero_section_content = []  # Контент до первого нумерованного раздела
+    has_numbered_sections = False  # Флаг: есть ли в документе нумерованные разделы
+    
+    for i, paragraph in enumerate(paragraphs):
+        text = paragraph
+        logger.debug(f"Обрабатываю параграф {i}: {text[:50]}...")
+        
+        # Проверяем, нужно ли перейти в основной текст (вызываем SpaCy только до первого глагола)
+        if not found_verbs and SPACY_AVAILABLE:
+            try:
+                doc = nlp(text)
+                verbs = [token.text for token in doc if token.pos_ == "VERB"]
+                if verbs:
+                    found_verbs = True
+                    logger.debug(f"  ПЕРЕХОД В ОСНОВНОЙ ТЕКСТ (найден глагол: {verbs})")
+                    # Найден глагол, значит мы в основном тексте, а все предыдущие нумерованные разделы - это оглавление
+                    # (Допущение 1 - в оглавлении нет глаголов, если они есть, то это не будет работать.
+                    #  Допущение 2 - в оглавлении могут быть ненумерованные параграфы. 
+                    #                Иначе их можно было бы считать признаком началом основного текста)
+                    # Удаляем все разделы оглавления, кроме первого с номером 0 (метаданные)
+                    if sections:
+                        if sections[0]['section_number'] == '0':
+                            logger.debug(f"  Оставляю первый раздел с номером 0, удаляю остальные {len(sections) - 1} разделов")
+                            sections[1:-1] = []
+                        else:
+                            logger.debug("  Удаляю все разделы, так как первый раздел имеет номер не 0")
+                            sections.clear()
+            except Exception as e:
+                logger.warning(f"Ошибка анализа параграфа {i} с SpaCy: {e}")
+        
+        
+        # 1. Проверяем, является ли это маркером раздела (1., 2., 3.)
+        if _is_start_numbering_marker(text) and not _is_subsection_marker(text) and not _is_subsubsection_marker(text):
+            logger.debug(f"  Найден маркер РАЗДЕЛА: {text}")
+            has_numbered_sections = True
+            
+            # Если есть накопленный контент нулевого раздела, создаем для него отдельный раздел
+            if zero_section_content:
+                zero_section = {
+                    'section_number': '0',
+                    'section_title': '',
+                    'content': '\n'.join(zero_section_content),
+                    'subsection': []
+                }
+                sections.insert(0, zero_section)
+                zero_section_content = []
+                logger.debug(f"  Создан нулевой раздел с {len(zero_section['content'])} символов контента")
+            
+            # Завершаем текущий список, если есть
+            if current_list:
+                _finalize_list(current_list, current_section or current_subsection)
+                current_list = None
+            
+            # Создаем новый раздел
+            section_number = _extract_number_from_text(text)
+            section_title = re.sub(r'^\d+\.?\s*', '', text).strip()
+            
+            current_section = {
+                'section_number': str(section_number),
+                'section_title': section_title,
+                'content': '',
+                'subsection': []
+            }
+            
+            sections.append(current_section)
+            current_subsection = None  # Сбрасываем текущий подраздел
+            logger.debug(f"  Создан новый раздел: {section_number} - {section_title}")
+        
+        # 2. Проверяем, является ли это маркером подраздела (1.1., 2.1.)
+        elif _is_subsection_marker(text):
+            logger.debug(f"  Найден маркер ПОДРАЗДЕЛА: {text}")
+            has_numbered_sections = True
+            
+            # Если есть накопленный контент нулевого раздела, создаем для него отдельный раздел
+            if zero_section_content:
+                zero_section = {
+                    'section_number': '0',
+                    'section_title': '',
+                    'content': '\n'.join(zero_section_content),
+                    'subsection': []
+                }
+                sections.insert(0, zero_section)
+                zero_section_content = []
+                logger.debug(f"  Создан нулевой раздел с {len(zero_section['content'])} символов контента")
+            
+            if current_section:
+                # Завершаем текущий список, если есть
+                if current_list:
+                    _finalize_list(current_list, current_section)
+                    current_list = None
+                
+                # Создаем новый подраздел
+                subsection_number = _extract_full_numbering(text)
+                subsection_title = re.sub(r'^\d+\.\d+\.?\s*', '', text).strip()
+                
+                current_subsection = {
+                    'subsection_number': subsection_number,
+                    'subsection_title': subsection_title,
+                    'content': ''
+                }
+                
+                current_section['subsection'].append(current_subsection)
+                logger.debug(f"  Создан новый подраздел: {subsection_number} - {subsection_title}")
+            else:
+                logger.warning(f"  Подраздел {text} без родительского раздела")
+        
+        # 3. Проверяем, является ли это элементом нумерованного списка
+        elif _is_numbered_list_item(text) and (current_section or current_subsection):
+            item_number = _extract_number_from_text(text)
+            logger.debug(f"  Элемент нумерованного списка: {item_number}")
+            
+            # Определяем родительский элемент (раздел или подраздел)
+            parent = current_subsection if current_subsection else current_section
+            
+            # Если это первый элемент списка или следующий по порядку
+            if not current_list or item_number == _extract_number_from_text(current_list['items'][-1]) + 1:
+                if not current_list:
+                    # Начинаем новый список
+                    current_list = {
+                        'type': 'numbered_list',
+                        'items': [],
+                        'parent_section': parent
+                    }
+                
+                current_list['items'].append(text)
+                logger.debug(f"  Добавлен в список: {text}")
+            else:
+                # Номер меньше или содержит более одного числа - список закончен
+                if current_list:
+                    _finalize_list(current_list, parent)
+                    current_list = None
+                
+                # Создаем новый раздел для этого элемента
+                section_number = str(item_number)
+                section_title = re.sub(r'^\d+\.?\s*', '', text).strip()
+                
+                current_section = {
+                    'section_number': section_number,
+                    'section_title': section_title,
+                    'content': '',
+                    'subsection': []
+                }
+                
+                sections.append(current_section)
+                current_subsection = None
+                logger.debug(f"  Список закончен, создан новый раздел: {section_number} - {section_title}")
+        
+        # 4. Обычный контент
+        else:
+            # Определяем, куда добавлять контент
+            target = current_subsection if current_subsection else current_section
+            
+            if target:
+                # Добавляем контент к существующему разделу/подразделу
+                if target['content']:
+                    target['content'] += '\n' + text
+                else:
+                    target['content'] = text
+                
+                logger.debug(f"  Добавлен контент к {'подразделу' if current_subsection else 'разделу'} {target.get('subsection_number', target.get('section_number'))}")
+            else:
+                # Нет текущего раздела - добавляем в нулевой раздел
+                zero_section_content.append(text)
+                logger.debug(f"  Добавлен контент в нулевой раздел")
+    
+    # Завершаем последний список, если есть
+    if current_list:
+        parent = current_subsection if current_subsection else current_section
+        if parent:
+            _finalize_list(current_list, parent)
+    
+    # Если в документе вообще нет нумерованных разделов, создаем единственный нулевой раздел
+    if not has_numbered_sections and zero_section_content:
+        zero_section = {
+            'section_number': '0',
+            'section_title': '',
+            'content': '\n'.join(zero_section_content),
+            'subsection': []
+        }
+        sections.append(zero_section)
+        logger.debug(f"  Документ без нумерации - создан единственный раздел с {len(zero_section['content'])} символов контента")
+    
+    # Если остался неиспользованный контент нулевого раздела (что не должно случиться после наших изменений)
+    elif zero_section_content:
+        zero_section = {
+            'section_number': '0',
+            'section_title': '',
+            'content': '\n'.join(zero_section_content),
+            'subsection': []
+        }
+        sections.insert(0, zero_section)
+        logger.debug(f"  Добавлен нулевой раздел в начало с {len(zero_section['content'])} символов контента")
+    
+    return sections
+
+
+def _finalize_list(list_data: Dict[str, Any], parent_element: Dict[str, Any]) -> None:
+    """
+    Завершает нумерованный список и добавляет его в контент родительского элемента
+    
+    Args:
+        list_data: Данные списка
+        parent_element: Родительский элемент (раздел или подраздел)
+    """
+    if not list_data['items'] or not parent_element:
+        return
+    
+    # Формируем текст списка
+    list_text = '\n'.join(list_data['items'])
+    
+    # Добавляем к контенту родительского элемента
+    if parent_element['content']:
+        parent_element['content'] += '\n' + list_text
+    else:
+        parent_element['content'] = list_text
+    
+    # Определяем тип родительского элемента для логирования
+    element_type = 'подразделу' if 'subsection_number' in parent_element else 'разделу'
+    element_number = parent_element.get('subsection_number', parent_element.get('section_number'))
+    
+    logger.debug(f"Добавлен нумерованный список к {element_type} {element_number}")
+
+
+def _fallback_parse(text: str) -> Dict[str, Any]:
+    """
+    Fallback парсер без SpaCy
+    
+    Args:
+        text (str): Исходный текст
+        
+    Returns:
+        Dict: Базовая структура
+    """
+    logger.warning("Используется fallback парсер")
+    
+    lines = [line.strip() for line in text.split('\n') if line.strip()]
+    
+    return {
+        'sections': [{
+            'section_number': '0',
+            'section_title': '',
+            'content': '\n'.join(lines),
+            'subsection': []
+        }]
+    }
 
 
 def parse_document_to_json(text: str) -> str:

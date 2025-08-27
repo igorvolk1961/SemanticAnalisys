@@ -91,37 +91,113 @@ class DocumentProcessingPipeline:
         self.graph.set_entry_point(first_node)
         logger.info(f"Установлен entrypoint: {first_node}")
         
-        # Базовый поток обработки
+        # Условные переходы после cache_check
         if "cache_check" in self.stages and self.stages["cache_check"].is_enabled():
-            self.graph.add_edge("cache_check", "structure_extraction")
-            logger.info("Добавлена связь: cache_check -> structure_extraction")
-        
-        if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
-            self.graph.add_edge("structure_extraction", "linguistic_analysis")
-            logger.info("Добавлена связь: structure_extraction -> linguistic_analysis")
-        
-        if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
-            self.graph.add_edge("linguistic_analysis", "semantic_roles")
-            logger.info("Добавлена связь: linguistic_analysis -> semantic_roles")
-        
-        if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
-            # Условный переход к LLM обработке
             self.graph.add_conditional_edges(
-                "semantic_roles",
-                self._should_use_llm,
+                "cache_check",
+                self._should_run_structure_extraction,
                 {
+                    "structure_extraction": "structure_extraction",
+                    "linguistic_analysis": "linguistic_analysis",
+                    "semantic_roles": "semantic_roles", 
                     "llm_processing": "llm_processing",
                     "end": END
                 }
             )
-            logger.info("Добавлена условная связь: semantic_roles -> (llm_processing | end)")
-        
-        if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
-            self.graph.add_edge("llm_processing", END)
-            logger.info("Добавлена связь: llm_processing -> end")
+            logger.info("Добавлена условная связь: cache_check -> (structure_extraction | linguistic_analysis | semantic_roles | llm_processing | end)")
+            
+            # Добавляем переходы ТОЛЬКО между этапами, которые могут выполняться после cache_check
+            if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
+                self.graph.add_edge("structure_extraction", "linguistic_analysis")
+                logger.info("Добавлена связь: structure_extraction -> linguistic_analysis")
+            
+            if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
+                self.graph.add_edge("linguistic_analysis", "semantic_roles")
+                logger.info("Добавлена связь: linguistic_analysis -> semantic_roles")
+            
+            if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
+                # Условный переход к LLM обработке
+                self.graph.add_conditional_edges(
+                    "semantic_roles",
+                    self._should_use_llm,
+                    {
+                        "llm_processing": "llm_processing",
+                        "end": END
+                    }
+                )
+                logger.info("Добавлена условная связь: semantic_roles -> (llm_processing | end)")
+            
+            if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
+                self.graph.add_edge("llm_processing", END)
+                logger.info("Добавлена связь: llm_processing -> end")
+        else:
+            # Если cache_check отключен, добавляем обычные связи
+            if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
+                self.graph.add_edge("structure_extraction", "linguistic_analysis")
+                logger.info("Добавлена связь: structure_extraction -> linguistic_analysis")
+            
+            if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
+                self.graph.add_edge("linguistic_analysis", "semantic_roles")
+                logger.info("Добавлена связь: linguistic_analysis -> semantic_roles")
+            
+            if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
+                self.graph.add_conditional_edges(
+                    "semantic_roles",
+                    self._should_use_llm,
+                    {
+                        "llm_processing": "llm_processing",
+                        "end": END
+                    }
+                )
+                logger.info("Добавлена условная связь: semantic_roles -> (llm_processing | end)")
+            
+            if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
+                self.graph.add_edge("llm_processing", END)
+                logger.info("Добавлена связь: llm_processing -> end")
         
         logger.info("Все связи между узлами добавлены")
     
+    def _should_run_structure_extraction(self, state: DocumentState) -> str:
+        """Определяет следующий этап после cache_check на основе уже загруженных данных"""
+        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ вызвана. Этап: {state.processing_stage}, структура: {bool(state.structure)}")
+        logger.info(f"  Лингвистический анализ: {bool(state.linguistic_analysis)}, семантические роли: {bool(state.semantic_roles)}")
+        logger.info(f"  LLM результаты: {bool(state.llm_results)}")
+        
+        # Логика: если данные загружены из кэша, пропускаем соответствующие этапы
+        # Проверяем только наличие данных, а не processing_stage
+        
+        # Если структура уже загружена из кэша, пропускаем structure_extraction
+        if state.structure:
+            logger.info("Структура найдена в кэше, пропускаем structure_extraction")
+            
+            # Если лингвистический анализ тоже в кэше, пропускаем и его
+            if state.linguistic_analysis:
+                logger.info("Лингвистический анализ найден в кэше, пропускаем linguistic_analysis")
+                
+                # Если семантические роли тоже в кэше, пропускаем и их
+                if state.semantic_roles:
+                    logger.info("Семантические роли найдены в кэше, пропускаем semantic_roles")
+                    
+                    # Если LLM результаты тоже в кэше, завершаем
+                    if state.llm_results:
+                        logger.info("LLM результаты найдены в кэше, завершаем обработку")
+                        return "end"
+                    elif "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
+                        logger.info("Переход к LLM обработке")
+                        return "llm_processing"
+                    else:
+                        logger.info("LLM отключен, завершаем")
+                        return "end"
+                else:
+                    logger.info("Семантические роли не найдены, переход к semantic_roles")
+                    return "semantic_roles"
+            else:
+                logger.info("Лингвистический анализ не найден, переход к linguistic_analysis")
+                return "linguistic_analysis"
+        else:
+            logger.info("Структура не найдена, переход к structure_extraction")
+            return "structure_extraction"
+
     def _should_use_llm(self, state: DocumentState) -> str:
         """Определение, нужно ли использовать LLM"""
         # TODO: Реализовать логику определения необходимости LLM обработки
@@ -179,10 +255,7 @@ class DocumentProcessingPipeline:
                     semantic_roles=result.get("semantic_roles"),
                     llm_results=result.get("llm_results"),
                     errors=result.get("errors", []),
-                    cache_key=result.get("cache_key"),
-                    cached_result=result.get("cached_result"),
-                    needs_llm=result.get("needs_llm", False),
-                    is_completed=result.get("is_completed", True)
+                    cache_key=result.get("cache_key")
                 )
                 logger.info(f"Обработка документа {document_id} завершена успешно")
                 return final_state
