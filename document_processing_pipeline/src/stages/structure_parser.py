@@ -119,27 +119,28 @@ def _split_into_paragraphs(text: str) -> List[str]:
 
 
 
-def _is_start_numbering_marker(text: str) -> bool:
+def _has_section_numbering_pattern(text: str) -> bool:
     """
-    Проверяет, является ли строка маркером начала нумерации
+    Проверяет, соответствует ли строка паттерну нумерации разделов
+    (НЕ определяет контекст - раздел это или список)
     
     Args:
         text: Текст для проверки
         
     Returns:
-        bool: True если это маркер начала нумерации
+        bool: True если соответствует паттерну нумерации
     """
-    # Маркеры начала нумерации:
-    # - "1", "1.", "2", "2." и т.д.
+    # Паттерны нумерации (без требования заглавной буквы):
+    # - "1", "1.", "2", "2." и т.д. + любой текст
     # - "Раздел 1", "Раздел 1.", "Глава 1", "Глава 1." и т.д.
     # - "Часть 1", "Часть 1.", "Параграф 1", "Параграф 1." и т.д.
     
     patterns = [
-        r'^\d+\.?\s+[А-ЯA-Z]',  # "1. Введение", "2 Основная часть"
-        r'^Раздел\s+\d+\.?\s+[А-ЯA-Z]',  # "Раздел 1. Название"
-        r'^Глава\s+\d+\.?\s+[А-ЯA-Z]',   # "Глава 1. Название"
-        r'^Часть\s+\d+\.?\s+[А-ЯA-Z]',   # "Часть 1. Название"
-        r'^Параграф\s+\d+\.?\s+[А-ЯA-Z]' # "Параграф 1. Название"
+        r'^\d+\.?\s+\S',  # "1. Введение", "2 основная", "3. иванов" - любой непробельный символ
+        r'^Раздел\s+\d+\.?\s+\S',  # "Раздел 1. Название"
+        r'^Глава\s+\d+\.?\s+\S',   # "Глава 1. Название"
+        r'^Часть\s+\d+\.?\s+\S',   # "Часть 1. Название"
+        r'^Параграф\s+\d+\.?\s+\S' # "Параграф 1. Название"
     ]
     
     for pattern in patterns:
@@ -197,13 +198,13 @@ def _is_subsection_marker(text: str) -> bool:
     """
     Проверяет, является ли текст маркером подраздела (например, 1.1., 2.1.)
     """
-    return bool(re.match(r'^\d+\.\d+\.?\s+[А-ЯA-Z]', text))
+    return bool(re.match(r'^\d+\.\d+\.?\s+\S', text))
 
 def _is_subsubsection_marker(text: str) -> bool:
     """
     Проверяет, является ли текст маркером подподраздела (например, 1.1.1., 2.1.1.)
     """
-    return bool(re.match(r'^\d+\.\d+\.\d+\.?\s+[А-ЯA-Z]', text))
+    return bool(re.match(r'^\d+\.\d+\.\d+\.?\s+\S', text))
 
 def _extract_full_numbering(text: str) -> str:
     """
@@ -213,6 +214,39 @@ def _extract_full_numbering(text: str) -> str:
     if match:
         return match.group(1)
     return ""
+
+
+def _is_section_not_list(text: str, found_verbs: bool, current_section: dict, current_subsection: dict) -> bool:
+    """
+    Определяет, является ли нумерованный текст разделом или элементом списка на основе контекста
+    
+    Args:
+        text: Текст для анализа
+        found_verbs: Найдены ли глаголы в документе (т.е. начался ли основной текст)
+        current_section: Текущий раздел (None если нет)
+        current_subsection: Текущий подраздел (None если нет)
+        
+    Returns:
+        bool: True если это раздел, False если это элемент списка
+    """
+    # Если это именованный раздел (Раздел 1, Глава 1 и т.д.) - всегда раздел
+    if re.match(r'^(Раздел|Глава|Часть|Параграф)\s+\d+', text):
+        return True
+    
+    # Если это подраздел (1.1.) или подподраздел (1.1.1.) - всегда раздел
+    if _is_subsection_marker(text) or _is_subsubsection_marker(text):
+        return True
+    
+    # Если глаголы еще не найдены (мы в метаданных/оглавлении) - вероятно раздел
+    if not found_verbs:
+        return True
+    
+    # Если мы уже внутри раздела или подраздела И найдены глаголы - вероятно список
+    if (current_section or current_subsection) and found_verbs:
+        return False
+    
+    # В остальных случаях - раздел
+    return True
 
 
 def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str, Any]]:
@@ -262,7 +296,8 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
         
         
         # 1. Проверяем, является ли это маркером раздела (1., 2., 3.)
-        if _is_start_numbering_marker(text) and not _is_subsection_marker(text) and not _is_subsubsection_marker(text):
+        if (_has_section_numbering_pattern(text) and not _is_subsection_marker(text) and not _is_subsubsection_marker(text) 
+            and _is_section_not_list(text, found_verbs, current_section, current_subsection)):
             logger.debug(f"  Найден маркер РАЗДЕЛА: {text}")
             has_numbered_sections = True
             
@@ -299,7 +334,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
             logger.debug(f"  Создан новый раздел: {section_number} - {section_title}")
         
         # 2. Проверяем, является ли это маркером подраздела (1.1., 2.1.)
-        elif _is_subsection_marker(text):
+        elif (_is_subsection_marker(text) and _is_section_not_list(text, found_verbs, current_section, current_subsection)):
             logger.debug(f"  Найден маркер ПОДРАЗДЕЛА: {text}")
             has_numbered_sections = True
             
@@ -337,7 +372,8 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                 logger.warning(f"  Подраздел {text} без родительского раздела")
         
         # 3. Проверяем, является ли это элементом нумерованного списка
-        elif _is_numbered_list_item(text) and (current_section or current_subsection):
+        elif ((_is_numbered_list_item(text) or (_has_section_numbering_pattern(text) and not _is_section_not_list(text, found_verbs, current_section, current_subsection))) 
+              and (current_section or current_subsection)):
             item_number = _extract_number_from_text(text)
             logger.debug(f"  Элемент нумерованного списка: {item_number}")
             
