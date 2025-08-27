@@ -173,14 +173,21 @@ def _extract_number_from_text(text: str) -> int:
     Извлекает номер из текста
     
     Args:
-        text: Текст (например, "1. Название", "2 Название")
+        text: Текст (например, "1. Название", "2 Название", "Раздел 1. Название")
         
     Returns:
         int: Номер или 0 если не найден
     """
+    # Сначала пробуем номер в начале строки
     match = re.match(r'^(\d+)', text)
     if match:
         return int(match.group(1))
+    
+    # Затем пробуем именованные разделы
+    match = re.match(r'^(Раздел|Глава|Часть|Параграф)\s+(\d+)', text)
+    if match:
+        return int(match.group(2))
+    
     return 0
 
 def _get_numbering_level(text: str) -> int:
@@ -289,8 +296,8 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                             logger.debug(f"  Оставляю первый раздел с номером 0, удаляю остальные {len(sections) - 1} разделов")
                             sections[1:-1] = []
                         else:
-                            logger.debug("  Удаляю все разделы, так как первый раздел имеет номер не 0")
-                            sections.clear()
+                            logger.debug("  Удаляю все раздел, кроме последнего, так как первый раздел имеет номер не 0")
+                            sections[:-1] = []
             except Exception as e:
                 logger.warning(f"Ошибка анализа параграфа {i} с SpaCy: {e}")
         
