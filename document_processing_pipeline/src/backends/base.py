@@ -1,53 +1,17 @@
 """
-Базовый класс для бэкендов
+Менеджер бэкендов для Document Processing Pipeline
 """
 
-from abc import ABC, abstractmethod
-from typing import List, Dict, Any, Optional
+from typing import Dict, List, Optional, Any
 from loguru import logger
+import sys
+from pathlib import Path
 
-from ..models import BackendConfig
+# Добавляем путь к модулям
+sys.path.append(str(Path(__file__).parent.parent))
 
-
-class BaseBackend(ABC):
-    """Базовый класс для всех бэкендов"""
-    
-    def __init__(self, config: BackendConfig):
-        self.config = config
-        self._initialized = False
-        self._init_backend()
-    
-    @abstractmethod
-    def _init_backend(self):
-        """Инициализация бэкенда"""
-        pass
-    
-    @abstractmethod
-    async def generate(self, prompts: List[str]) -> List[Dict[str, Any]]:
-        """Генерация ответов для списка промптов"""
-        pass
-    
-    @abstractmethod
-    async def generate_single(self, prompt: str) -> Dict[str, Any]:
-        """Генерация ответа для одного промпта"""
-        pass
-    
-    @abstractmethod
-    def is_available(self) -> bool:
-        """Проверка доступности бэкенда"""
-        pass
-    
-    def get_config(self) -> BackendConfig:
-        """Получение конфигурации бэкенда"""
-        return self.config
-    
-    def get_stats(self) -> Dict[str, Any]:
-        """Получение статистики бэкенда"""
-        return {
-            "type": self.config.type,
-            "available": self.is_available(),
-            "initialized": self._initialized
-        }
+from .base_backend import BaseBackend
+from models import BackendConfig, BackendType
 
 
 class BackendManager:
@@ -98,4 +62,21 @@ class BackendManager:
         for backend_type, backend in self.backends.items():
             stats["backends"][backend_type] = backend.get_stats()
         
-        return stats 
+        return stats
+
+
+def create_backend(backend_config: BackendConfig) -> BaseBackend:
+    """Создание бэкенда по конфигурации"""
+    if backend_config.type == BackendType.VLLM:
+        from .openai_vllm_backend import OpenAIvLLMBackend
+        return OpenAIvLLMBackend(backend_config)
+    elif backend_config.type == BackendType.OLLAMA:
+        from .ollama import OllamaBackend
+        return OllamaBackend(backend_config)
+    elif backend_config.type == BackendType.LLAMACPP:
+        # TODO: Реализовать LlamaCPP бэкенд
+        logger.warning("LlamaCPP бэкенд не реализован, используется Ollama")
+        from .ollama import OllamaBackend
+        return OllamaBackend(backend_config)
+    else:
+        raise ValueError(f"Неподдерживаемый тип бэкенда: {backend_config.type}") 

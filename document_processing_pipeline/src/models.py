@@ -82,6 +82,20 @@ class BackendConfig(BaseModel):
     model: Optional[str] = Field(None, description="Модель")
     timeout: int = Field(300, description="Таймаут в секундах")
     max_retries: int = Field(3, description="Максимальное количество повторов")
+    
+    # SSH tunnel configuration
+    remote_host: Optional[str] = Field(None, description="Удаленный хост для SSH-туннеля")
+    remote_port: Optional[int] = Field(None, ge=1, le=65535, description="Удаленный порт для SSH-туннеля")
+    ssh_user: Optional[str] = Field(None, description="Пользователь SSH")
+    ssh_password: Optional[str] = Field(None, description="Пароль SSH")
+    vllm_port: Optional[int] = Field(None, ge=1, le=65535, description="Порт vLLM на удаленном сервере")
+    
+    # Tunnel timeouts
+    pre_password_delay: int = Field(4, ge=1, description="Задержка перед вводом пароля")
+    post_password_delay: int = Field(10, ge=1, description="Задержка после ввода пароля")
+    connection_timeout: int = Field(5, ge=1, description="Таймаут подключения к туннелю")
+    retry_delay: int = Field(3, ge=1, description="Задержка между попытками подключения")
+    max_attempts: int = Field(5, ge=1, description="Максимальное количество попыток подключения")
 
 
 class CacheConfig(BaseModel):

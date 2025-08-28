@@ -99,6 +99,27 @@ class CacheCheckStage(BaseStage):
         if cached_results:
             logger.info(f"Найдены кэшированные результаты для {len(cached_results)} этапов")
             state.cached_result = cached_results
+            
+            # Загружаем данные из кэша в соответствующие поля состояния
+            if "structure_extraction" in cached_results:
+                state.structure = cached_results["structure_extraction"]
+                logger.info("Структура загружена из кэша")
+            
+            if "topic_fragmentation" in cached_results:
+                state.topic_fragments = cached_results["topic_fragmentation"]
+                logger.info("Тематические фрагменты загружены из кэша")
+            
+            if "linguistic_analysis" in cached_results:
+                state.linguistic_analysis = cached_results["linguistic_analysis"]
+                logger.info("Лингвистический анализ загружен из кэша")
+            
+            if "semantic_roles" in cached_results:
+                state.semantic_roles = cached_results["semantic_roles"]
+                logger.info("Семантические роли загружены из кэша")
+            
+            if "llm_processing" in cached_results:
+                state.llm_results = cached_results["llm_processing"]
+                logger.info("LLM результаты загружены из кэша")
         else:
             logger.info("Кэшированные результаты не найдены")
         
@@ -262,6 +283,7 @@ class TopicFragmentationStage(BaseStage):
     
     async def process(self, state: DocumentState) -> DocumentState:
         """Деление контента на тематические фрагменты"""
+        logger.info(f"🚀 ВХОД в этап topic_fragmentation для документа {state.document_id}")
         logger.info(f"Деление на тематические фрагменты для документа {state.document_id}")
         
         try:
@@ -272,7 +294,9 @@ class TopicFragmentationStage(BaseStage):
             
             # Импортируем необходимые модули
             from processing.fragment_extractor import extract_fragments
-            from processing.batch_processor import BatchProcessor
+            from processing.llm_batch_processor import LLMBatchProcessor
+            from backends.base import create_backend
+            from config import config as app_config
             
             # Извлекаем фрагменты из структуры документа
             fragments = extract_fragments(state.structure, config)
@@ -282,8 +306,18 @@ class TopicFragmentationStage(BaseStage):
                 logger.warning("Не найдено текстов для фрагментации")
                 state.topic_fragments = {"fragments": []}
             else:
-                # Обрабатываем фрагменты
-                processor = BatchProcessor({}, config)  # Пустая конфигурация модели для mock
+                # Создаем конфигурацию бэкенда
+                backend_config = app_config.get_backend_config()
+                
+                # Создаем конфигурацию приложения для LLM процессора
+                llm_app_config = {
+                    'prompt_path': config['paths']['prompt'],
+                    'examples_path': config['paths']['examples'],
+                    'max_retries': 3
+                }
+                
+                # Обрабатываем фрагменты с помощью LLM
+                processor = LLMBatchProcessor(backend_config, llm_app_config)
                 results = await processor.process_batch(texts)
                 
                 # Вставляем результаты обратно в структуру документа
