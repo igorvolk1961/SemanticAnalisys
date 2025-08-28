@@ -211,7 +211,7 @@ def _is_subsubsection_marker(text: str) -> bool:
     """
     Проверяет, является ли текст маркером подподраздела (например, 1.1.1., 2.1.1.)
     """
-    return bool(re.match(r'^\d+\.\d+\.\d+\.?\s+\S', text))
+    return bool(re.match(r'^\d+\.\d+\.\d+\.?\s*(\S.*)?$', text))
 
 def _extract_full_numbering(text: str) -> str:
     """
@@ -223,7 +223,7 @@ def _extract_full_numbering(text: str) -> str:
     return ""
 
 
-def _is_section_not_list(text: str, found_verbs: bool, current_section: dict, current_subsection: dict) -> bool:
+def _is_section_not_list(text: str, found_verbs: bool, current_section: dict, current_subsection: dict, current_subsubsection: dict = None, current_list: dict = None) -> bool:
     """
     Определяет, является ли нумерованный текст разделом или элементом списка на основе контекста
     
@@ -232,6 +232,8 @@ def _is_section_not_list(text: str, found_verbs: bool, current_section: dict, cu
         found_verbs: Найдены ли глаголы в документе (т.е. начался ли основной текст)
         current_section: Текущий раздел (None если нет)
         current_subsection: Текущий подраздел (None если нет)
+        current_subsubsection: Текущий подподраздел (None если нет)
+        current_list: Текущий нумерованный список (None если нет)
         
     Returns:
         bool: True если это раздел, False если это элемент списка
@@ -248,9 +250,15 @@ def _is_section_not_list(text: str, found_verbs: bool, current_section: dict, cu
     if not found_verbs:
         return True
     
-    # Если мы уже внутри раздела или подраздела И найдены глаголы - вероятно список
-    if (current_section or current_subsection) and found_verbs:
-        return False
+    # Если мы уже внутри раздела, подраздела или подподраздела И найдены глаголы
+    if (current_section or current_subsection or current_subsubsection) and found_verbs:
+        text_number = _extract_number_from_text(text)
+        
+        # Это элемент списка только если:
+        # 1. Номер равен 1 (начало нового списка)
+        # 2. ИЛИ мы уже в нумерованном списке (current_list не None)
+        if text_number == 1 or current_list is not None:
+            return False
     
     # В остальных случаях - раздел
     return True
@@ -269,6 +277,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
     sections = []
     current_section = None
     current_subsection = None
+    current_subsubsection = None
     current_list = None
     found_verbs = False    # Глобальный признак: найден ли глагол
     zero_section_content = []  # Контент до первого нумерованного раздела
@@ -304,7 +313,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
         
         # 1. Проверяем, является ли это маркером раздела (1., 2., 3.)
         if (_has_section_numbering_pattern(text) and not _is_subsection_marker(text) and not _is_subsubsection_marker(text) 
-            and _is_section_not_list(text, found_verbs, current_section, current_subsection)):
+            and _is_section_not_list(text, found_verbs, current_section, current_subsection, current_subsubsection, current_list)):
             logger.debug(f"  Найден маркер РАЗДЕЛА: {text}")
             has_numbered_sections = True
             
@@ -338,10 +347,12 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
             
             sections.append(current_section)
             current_subsection = None  # Сбрасываем текущий подраздел
+            current_subsubsection = None  # Сбрасываем текущий подподраздел
+            current_list = None  # Сбрасываем текущий список
             logger.debug(f"  Создан новый раздел: {section_number} - {section_title}")
         
         # 2. Проверяем, является ли это маркером подраздела (1.1., 2.1.)
-        elif (_is_subsection_marker(text) and _is_section_not_list(text, found_verbs, current_section, current_subsection)):
+        elif (_is_subsection_marker(text) and _is_section_not_list(text, found_verbs, current_section, current_subsection, current_subsubsection, current_list)):
             logger.debug(f"  Найден маркер ПОДРАЗДЕЛА: {text}")
             has_numbered_sections = True
             
@@ -370,17 +381,45 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                 current_subsection = {
                     'subsection_number': subsection_number,
                     'subsection_title': subsection_title,
-                    'content': ''
+                    'content': '',
+                    'subsubsection': []
                 }
                 
                 current_section['subsection'].append(current_subsection)
+                current_subsubsection = None  # Сбрасываем текущий подподраздел
+                current_list = None  # Сбрасываем текущий список
                 logger.debug(f"  Создан новый подраздел: {subsection_number} - {subsection_title}")
             else:
                 logger.warning(f"  Подраздел {text} без родительского раздела")
         
-        # 3. Проверяем, является ли это элементом нумерованного списка
-        elif ((_is_numbered_list_item(text) or (_has_section_numbering_pattern(text) and not _is_section_not_list(text, found_verbs, current_section, current_subsection))) 
-              and (current_section or current_subsection)):
+        # 3. Проверяем, является ли это маркером подподраздела (1.1.1., 2.1.1.)
+        elif (_is_subsubsection_marker(text) and _is_section_not_list(text, found_verbs, current_section, current_subsection, current_subsubsection, current_list)):
+            logger.debug(f"  Найден маркер ПОДПОДРАЗДЕЛА: {text}")
+            has_numbered_sections = True
+            
+            if current_subsection:
+                # Создаем новый подподраздел
+                subsubsection_number = _extract_full_numbering(text)
+                subsubsection_title = re.sub(r'^\d+\.\d+\.\d+\.?\s*', '', text).strip()
+                # Если заголовок пустой, оставляем пустым
+                if not subsubsection_title:
+                    subsubsection_title = ""
+                
+                current_subsubsection = {
+                    'subsubsection_number': subsubsection_number,
+                    'subsubsection_title': subsubsection_title,
+                    'content': ''
+                }
+                
+                current_subsection['subsubsection'].append(current_subsubsection)
+                current_list = None  # Сбрасываем текущий список
+                logger.debug(f"  Создан новый подподраздел: {subsubsection_number} - {subsubsection_title}")
+            else:
+                logger.warning(f"  Подподраздел {text} без родительского подраздела")
+        
+        # 4. Проверяем, является ли это элементом нумерованного списка
+        # Элементы списка НЕ могут содержать точки внутри номера (1.1, 2.2.1 - это разделы, не списки)
+        elif (_is_numbered_list_item(text) and (current_section or current_subsection)):
             item_number = _extract_number_from_text(text)
             logger.debug(f"  Элемент нумерованного списка: {item_number}")
             
@@ -418,12 +457,13 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                 
                 sections.append(current_section)
                 current_subsection = None
+                current_list = None  # Сбрасываем текущий список
                 logger.debug(f"  Список закончен, создан новый раздел: {section_number} - {section_title}")
         
-        # 4. Обычный контент
+        # 5. Обычный контент
         else:
-            # Определяем, куда добавлять контент
-            target = current_subsection if current_subsection else current_section
+            # Определяем, куда добавлять контент (приоритет: подподраздел > подраздел > раздел)
+            target = current_subsubsection if current_subsubsection else (current_subsection if current_subsection else current_section)
             
             if target:
                 # Добавляем контент к существующему разделу/подразделу
@@ -432,7 +472,18 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                 else:
                     target['content'] = text
                 
-                logger.debug(f"  Добавлен контент к {'подразделу' if current_subsection else 'разделу'} {target.get('subsection_number', target.get('section_number'))}")
+                # Определяем тип элемента для логирования
+                if current_subsubsection:
+                    element_type = 'подподразделу'
+                    element_number = target.get('subsubsection_number')
+                elif current_subsection:
+                    element_type = 'подразделу'
+                    element_number = target.get('subsection_number')
+                else:
+                    element_type = 'разделу'
+                    element_number = target.get('section_number')
+                    
+                logger.debug(f"  Добавлен контент к {element_type} {element_number}")
             else:
                 # Нет текущего раздела - добавляем в нулевой раздел
                 zero_section_content.append(text)
