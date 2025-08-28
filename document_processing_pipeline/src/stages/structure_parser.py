@@ -40,16 +40,31 @@ else:
 
 def parse_document_to_dict(text: str) -> Dict[str, Any]:
     """
-    Парсит структурированный документ с новой логикой:
-    1. Детекция метаданных (до первого маркера нумерации)
-    2. Кандидаты на основной текст (до первого глагола)
-    3. Основной текст с контекстной детекцией нумерованных списков
+    Парсит структурированный документ с контекстной логикой определения элементов:
+    
+    ОСНОВНАЯ ЛОГИКА:
+    1. Детекция метаданных (до первого маркера нумерации) - собираются в zero_section_content
+    2. Переход в основной текст (по первому найденному глаголу) - удаляются разделы оглавления
+    3. Контекстное определение разделов/списков на основе текущего состояния
+    
+    КЛЮЧЕВЫЕ ТОНКОСТИ:
+    - Разделы vs элементы списков: определяется функцией _is_section_not_list()
+      * Элемент списка: номер=1 ИЛИ уже в активном списке (current_list не None)
+      * Раздел: все остальные случаи
+    
+    - Последовательность разделов: если номер>1 и глаголы не найдены - это метаданные
+    
+    - Иерархия: разделы (1., 2., 3.) -> подразделы (1.1., 2.1.) -> подподразделы (1.1.1., 2.1.1.)
+    
+    - Завершение списков: _finalize_list() вызывается при создании новых разделов/подразделов/подподразделов
+    
+    - Метаданные: строки до первого нумерованного раздела собираются в нулевой раздел
     
     Args:
         text (str): Исходный текст документа
         
     Returns:
-        Dict: Словарь с иерархической структурой
+        Dict: Словарь с иерархической структурой {'sections': [...]}
     """
     try:
         logger.info(f"Начинаю парсинг документа с новой логикой")
@@ -225,7 +240,17 @@ def _extract_full_numbering(text: str) -> str:
 
 def _is_section_not_list(text: str, found_verbs: bool, current_section: dict, current_subsection: dict, current_subsubsection: dict = None, current_list: dict = None) -> bool:
     """
-    Определяет, является ли нумерованный текст разделом или элементом списка на основе контекста
+    КЛЮЧЕВАЯ ФУНКЦИЯ: Определяет, является ли нумерованный текст разделом или элементом списка.
+    
+    КРИТИЧЕСКАЯ ЛОГИКА:
+    - Если мы уже внутри раздела И найдены глаголы:
+      * Элемент списка: номер=1 (начало нового списка) ИЛИ уже в активном списке
+      * Раздел: все остальные случаи
+    
+    ПРИМЕРЫ:
+    - "1. Проверка кэша" (номер=1, в разделе) -> элемент списка (False)
+    - "2. Извлечение структуры" (номер=2, в списке) -> элемент списка (False) 
+    - "3. Заключение" (номер=3, не в списке) -> раздел (True)
     
     Args:
         text: Текст для анализа
@@ -279,7 +304,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
     current_subsection = None
     current_subsubsection = None
     current_list = None
-    found_verbs = False    # Глобальный признак: найден ли глагол
+    in_main_text = False    # Глобальный признак: найден ли глагол
     zero_section_content = []  # Контент до первого нумерованного раздела
     has_numbered_sections = False  # Флаг: есть ли в документе нумерованные разделы
     section_numbering_started = False
@@ -289,12 +314,12 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
         logger.debug(f"Обрабатываю параграф {i}: {text[:50]}...")
         
         # Проверяем, нужно ли перейти в основной текст (вызываем SpaCy только до первого глагола)
-        if not found_verbs and SPACY_AVAILABLE:
+        if not in_main_text and SPACY_AVAILABLE:
             try:
                 doc = nlp(text)
                 verbs = [token.text for token in doc if token.pos_ == "VERB"]
                 if verbs:
-                    found_verbs = True
+                    in_main_text = True
                     logger.debug(f"  ПЕРЕХОД В ОСНОВНОЙ ТЕКСТ (найден глагол: {verbs})")
                     # Найден глагол, значит мы в основном тексте, а все предыдущие нумерованные разделы - это оглавление
                     # (Допущение 1 - в оглавлении нет глаголов, если они есть, то это не будет работать.
@@ -318,10 +343,36 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
 
         # 1. Проверяем, является ли это маркером раздела (1., 2., 3.)
         if (_has_section_numbering_pattern(text) and not _is_subsection_marker(text) and not _is_subsubsection_marker(text) 
-            and _is_section_not_list(text, found_verbs, current_section, current_subsection, current_subsubsection, current_list)
+            and _is_section_not_list(text, in_main_text, current_section, current_subsection, current_subsubsection, current_list)
             and (text_number == 1 or section_numbering_started)):
             logger.debug(f"  Найден маркер РАЗДЕЛА: {text}")
             has_numbered_sections = True
+
+            previous_content = []
+            if text_number == 1 and sections and not in_main_text:
+                # Переносим все предыдущие секции в нулевой раздел
+                for section in sections:
+                    if section['section_number'] == '0':
+                        zero_section = section
+                        continue
+                    if section['section_title']:    # Заголовок
+                        previous_content.append(section['section_number'] + ' ' + section['section_title'])
+                    if section['content']:          # Контент
+                        previous_content.append("\n" + section['content'])
+                
+                if not zero_section:
+                  # Создаем нулевой раздел с накопленным контентом
+                  zero_section = {
+                      'section_number': '0',
+                      'section_title': '',
+                      'content': '\n'.join(previous_content),
+                      'subsection': []
+                  }
+                else:
+                  zero_section['content'] += '\n' + '\n'.join(previous_content)
+                sections.clear()
+                sections.append(zero_section)
+                logger.debug(f"  Перенесен контент предыдущих секций в нулевой раздел")
             
             # Если есть накопленный контент нулевого раздела, создаем для него отдельный раздел
             if zero_section_content:
@@ -358,7 +409,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
             logger.debug(f"  Создан новый раздел: {section_number} - {section_title}")
         
         # 2. Проверяем, является ли это маркером подраздела (1.1., 2.1.)
-        elif (_is_subsection_marker(text) and _is_section_not_list(text, found_verbs, current_section, current_subsection, current_subsubsection, current_list)):
+        elif (_is_subsection_marker(text) and _is_section_not_list(text, in_main_text, current_section, current_subsection, current_subsubsection, current_list)):
             logger.debug(f"  Найден маркер ПОДРАЗДЕЛА: {text}")
             has_numbered_sections = True
             
@@ -399,7 +450,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                 logger.warning(f"  Подраздел {text} без родительского раздела")
         
         # 3. Проверяем, является ли это маркером подподраздела (1.1.1., 2.1.1.)
-        elif (_is_subsubsection_marker(text) and _is_section_not_list(text, found_verbs, current_section, current_subsection, current_subsubsection, current_list)):
+        elif (_is_subsubsection_marker(text) and _is_section_not_list(text, in_main_text, current_section, current_subsection, current_subsubsection, current_list)):
             logger.debug(f"  Найден маркер ПОДПОДРАЗДЕЛА: {text}")
             has_numbered_sections = True
             
@@ -436,8 +487,8 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
             # Определяем родительский элемент (раздел или подраздел)
             parent = current_subsection if current_subsection else current_section
             
-            # Если это первый элемент списка или следующий по порядку
-            if not current_list or item_number == _extract_number_from_text(current_list['items'][-1]) + 1:
+            # Если это первый элемент списка или он больше предыдущего элемента
+            if not current_list or item_number > _extract_number_from_text(current_list['items'][-1]):
                 if not current_list:
                     # Начинаем новый список
                     current_list = {
