@@ -282,6 +282,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
     found_verbs = False    # Глобальный признак: найден ли глагол
     zero_section_content = []  # Контент до первого нумерованного раздела
     has_numbered_sections = False  # Флаг: есть ли в документе нумерованные разделы
+    section_numbering_started = False
     
     for i, paragraph in enumerate(paragraphs):
         text = paragraph
@@ -309,11 +310,16 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                             sections[:-1] = []
             except Exception as e:
                 logger.warning(f"Ошибка анализа параграфа {i} с SpaCy: {e}")
+
         
-        
+        text_number = _extract_number_from_text(text)
+        if text_number == 1:
+            section_numbering_started = True
+
         # 1. Проверяем, является ли это маркером раздела (1., 2., 3.)
         if (_has_section_numbering_pattern(text) and not _is_subsection_marker(text) and not _is_subsubsection_marker(text) 
-            and _is_section_not_list(text, found_verbs, current_section, current_subsection, current_subsubsection, current_list)):
+            and _is_section_not_list(text, found_verbs, current_section, current_subsection, current_subsubsection, current_list)
+            and (text_number == 1 or section_numbering_started)):
             logger.debug(f"  Найден маркер РАЗДЕЛА: {text}")
             has_numbered_sections = True
             
@@ -398,6 +404,11 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
             has_numbered_sections = True
             
             if current_subsection:
+                # Завершаем текущий список, если есть
+                if current_list:
+                    _finalize_list(current_list, current_subsection)
+                    current_list = None
+                
                 # Создаем новый подподраздел
                 subsubsection_number = _extract_full_numbering(text)
                 subsubsection_title = re.sub(r'^\d+\.\d+\.\d+\.?\s*', '', text).strip()
@@ -412,7 +423,6 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                 }
                 
                 current_subsection['subsubsection'].append(current_subsubsection)
-                current_list = None  # Сбрасываем текущий список
                 logger.debug(f"  Создан новый подподраздел: {subsubsection_number} - {subsubsection_title}")
             else:
                 logger.warning(f"  Подподраздел {text} без родительского подраздела")
