@@ -32,11 +32,18 @@ class OpenAIvLLMBackend(BaseBackend):
     
     def __init__(self, config: BackendConfig):
         super().__init__(config)
-        self.session = None
-        self.async_session = None
-        self.request_metrics = {}
-        self.batch_counter = 0
-        self.tunnel = None
+        
+        # Инициализируем атрибуты только если они еще не существуют
+        if not hasattr(self, 'session'):
+            self.session = None
+        if not hasattr(self, 'async_session'):
+            self.async_session = None
+        if not hasattr(self, 'request_metrics'):
+            self.request_metrics = {}
+        if not hasattr(self, 'batch_counter'):
+            self.batch_counter = 0
+        if not hasattr(self, 'tunnel'):
+            self.tunnel = None
     
     def _init_backend(self):
         """Инициализация OpenAI vLLM бэкенда"""
@@ -65,7 +72,25 @@ class OpenAIvLLMBackend(BaseBackend):
         
         # Initialize SSH tunnel if remote host is specified
         if self.remote_host and SSH_TUNNEL_AVAILABLE:
-            logger.info(f"Инициализация SSH-туннеля к {self.remote_host}")
+            # Проверяем, не создан ли уже SSH-туннель
+            if hasattr(self, 'tunnel') and self.tunnel is not None:
+                # Проверяем, что туннель активен
+                if hasattr(self.tunnel, 'pty') and self.tunnel.pty is not None:
+                    try:
+                        is_alive = self.tunnel.pty.isalive()
+                        if is_alive:
+                            logger.info("♻️ SSH-туннель активен, используем существующий")
+                            self.base_url = f"http://localhost:{self.vllm_port}/v1"
+                            return
+                        else:
+                            logger.warning("⚠️ SSH-туннель неактивен, пересоздаем")
+                    except Exception as e:
+                        logger.warning(f"⚠️ Ошибка проверки SSH-туннеля: {e}, пересоздаем")
+                else:
+                    logger.warning("⚠️ SSH-туннель не имеет pty, пересоздаем")
+            
+            logger.info("Инициализация SSH-туннеля...")
+            
             try:
                 self.tunnel = SSHTunnel(
                     ssh_host=self.remote_host,
@@ -75,14 +100,18 @@ class OpenAIvLLMBackend(BaseBackend):
                     vllm_port=self.vllm_port,
                     timeouts=self.timeouts
                 )
+                
                 self.tunnel.start()
                 self.base_url = f"http://localhost:{self.vllm_port}/v1"
-                logger.info(f"SSH-туннель установлен. URL: {self.base_url}")
+                logger.info(f"✅ SSH-туннель установлен. URL: {self.base_url}")
+                
             except Exception as e:
-                logger.error(f"Ошибка установки SSH-туннеля: {e}")
+                logger.error(f"❌ Ошибка установки SSH-туннеля: {e}")
+                import traceback
+                logger.error(f"Трассировка: {traceback.format_exc()}")
                 raise
         elif self.remote_host and not SSH_TUNNEL_AVAILABLE:
-            logger.error("SSH-туннель недоступен, но указан remote_host")
+            logger.error("❌ SSH-туннель недоступен, но указан remote_host")
             raise RuntimeError("SSH-туннель недоступен")
         
         # Параметры генерации
@@ -103,6 +132,24 @@ class OpenAIvLLMBackend(BaseBackend):
     async def _send_request(self, message: str, request_id: str) -> Dict:
         """Отправка запроса к vLLM через OpenAI-compatible API"""
         await self._ensure_session()
+        
+        # Проверяем состояние SSH-туннеля перед запросом
+        if self.tunnel:
+            if hasattr(self.tunnel, 'pty') and self.tunnel.pty:
+                try:
+                    is_alive = self.tunnel.pty.isalive()
+                    if not is_alive:
+                        logger.error("❌ SSH-туннель неактивен перед запросом!")
+                        raise RuntimeError("SSH tunnel is not alive")
+                except Exception as e:
+                    logger.error(f"❌ Ошибка проверки SSH-туннеля: {e}")
+                    raise
+            else:
+                logger.error("❌ SSH-туннель не имеет pty!")
+                raise RuntimeError("SSH tunnel pty is not available")
+        else:
+            logger.error("❌ SSH-туннель не существует!")
+            raise RuntimeError("SSH tunnel is not available")
         
         url = f"{self.base_url}/chat/completions"
         headers = {
@@ -127,6 +174,9 @@ class OpenAIvLLMBackend(BaseBackend):
             "max_tokens": self.max_tokens
         }
         
+        # Логирование запроса
+        logger.info(f"Отправка запроса к vLLM (ID: {request_id})")
+        
         metrics = {
             'start_time': perf_counter(),
             'success': False,
@@ -145,6 +195,12 @@ class OpenAIvLLMBackend(BaseBackend):
                 if response.status != 200:
                     error_body = await response.text()
                     error = f"HTTP error {response.status}: {error_body}"
+                    logger.error(f"❌ HTTP ошибка: {error}")
+                    
+                    logger.error("Остановка программы для анализа HTTP ошибки")
+                    import sys
+                    sys.exit(0)
+                    
                     metrics.update({
                         'error': error,
                         'latency': perf_counter() - metrics['start_time']
@@ -155,6 +211,7 @@ class OpenAIvLLMBackend(BaseBackend):
                     }, metrics
                 
                 result = await response.json()
+                logger.info(f"✅ Ответ получен успешно")
                 
                 # Получение количества выходных токенов
                 output_tokens = result.get("usage", {}).get("completion_tokens", 0)
@@ -171,6 +228,15 @@ class OpenAIvLLMBackend(BaseBackend):
                 
         except Exception as e:
             error = str(e)
+            logger.error(f"❌ Исключение при отправке запроса: {e}")
+            logger.error(f"Тип исключения: {type(e).__name__}")
+            import traceback
+            logger.error(f"Трассировка: {traceback.format_exc()}")
+            
+            logger.error("Остановка программы для анализа ошибки")
+            import sys
+            sys.exit(0)
+            
             metrics.update({
                 'error': error,
                 'latency': perf_counter() - metrics['start_time']

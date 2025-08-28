@@ -21,11 +21,31 @@ from models import BackendConfig
 
 class LLMBatchProcessor:
     """Пакетный процессор для LLM обработки"""
+    _instances = {}  # Словарь для хранения экземпляров синглтонов
+    
+    def __new__(cls, backend_config: BackendConfig, app_config: Dict[str, Any]):
+        # Создаем ключ на основе конфигурации
+        config_key = f"{cls.__name__}_{hash(str(backend_config.dict()))}_{hash(str(app_config))}"
+
+        if config_key not in cls._instances:
+            instance = super(LLMBatchProcessor, cls).__new__(cls)
+            cls._instances[config_key] = instance
+            logger.info(f"✅ Создан новый экземпляр LLMBatchProcessor (синглтон)")
+        else:
+            logger.info(f"♻️ Используется существующий экземпляр LLMBatchProcessor (синглтон)")
+
+        return cls._instances[config_key]
     
     def __init__(self, backend_config: BackendConfig, app_config: Dict[str, Any]):
+        # Проверяем, не инициализирован ли уже этот экземпляр
+        if hasattr(self, '_initialized') and self._initialized:
+            logger.info(f"♻️ Экземпляр LLMBatchProcessor уже инициализирован, пропускаем повторную инициализацию")
+            return
+
+        logger.info(f"🚀 Начинаем инициализацию LLMBatchProcessor")
         self.backend_config = backend_config
         self.app_config = app_config
-        self.backend = None
+        self.backend = None  # Ленивая инициализация - бэкенд создастся как синглтон
         self.stats = {
             'total_time': 0,
             'total_input_tokens': 0,
@@ -53,6 +73,10 @@ class LLMBatchProcessor:
         # Загружаем примеры
         examples = self.load_examples(app_config)
         self.user_prompt_template = self.user_prompt_template.replace("{examples}", examples)
+        
+        # Отмечаем, что экземпляр инициализирован
+        self._initialized = True
+        logger.info(f"✅ LLMBatchProcessor инициализирован")
     
     def load_examples(self, app_config: Dict[str, Any]) -> str:
         """Загрузка примеров из конфигурации"""

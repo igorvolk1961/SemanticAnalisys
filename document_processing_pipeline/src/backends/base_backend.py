@@ -16,8 +16,30 @@ from models import BackendConfig
 
 class BaseBackend(ABC):
     """Базовый класс для всех LLM бэкендов"""
+    _instances = {}  # Словарь для хранения экземпляров синглтонов
+    
+    def __new__(cls, config: BackendConfig):
+        # Создаем ключ на основе типа бэкенда и конфигурации
+        config_key = f"{cls.__name__}_{hash(str(config.dict()))}"
+
+        if config_key not in cls._instances:
+            instance = super(BaseBackend, cls).__new__(cls)
+            cls._instances[config_key] = instance
+            logger.info(f"✅ Создан новый экземпляр {cls.__name__} (синглтон)")
+        else:
+            logger.info(f"♻️ Используется существующий экземпляр {cls.__name__} (синглтон)")
+
+        return cls._instances[config_key]
     
     def __init__(self, config: BackendConfig):
+        # Проверяем, не инициализирован ли уже этот экземпляр
+        if hasattr(self, '_initialized') and self._initialized:
+            logger.info(f"♻️ Экземпляр {self.__class__.__name__} уже инициализирован, пропускаем повторную инициализацию")
+            # Убеждаемся, что config обновлен
+            self.config = config
+            return
+
+        logger.info(f"🚀 Начинаем инициализацию {self.__class__.__name__}")
         self.config = config
         self._initialized = False
         self._init_backend()

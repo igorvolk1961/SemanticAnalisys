@@ -69,7 +69,8 @@ def create_backend(backend_config: BackendConfig) -> BaseBackend:
     """Создание бэкенда по конфигурации"""
     if backend_config.type == BackendType.VLLM:
         from .openai_vllm_backend import OpenAIvLLMBackend
-        return OpenAIvLLMBackend(backend_config)
+        backend = OpenAIvLLMBackend(backend_config)
+        return backend
     elif backend_config.type == BackendType.OLLAMA:
         from .ollama import OllamaBackend
         return OllamaBackend(backend_config)

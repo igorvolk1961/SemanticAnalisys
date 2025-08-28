@@ -1,7 +1,7 @@
 # src/utils/ssh_tunnel.py
 import subprocess
 import time
-import logging
+from loguru import logger
 import socket
 from winpty import PtyProcess
 
@@ -29,13 +29,23 @@ class SSHTunnel:
             try:
                 return self.pty.read()
             except Exception as e:
-                logging.error(f"Error reading from PTY: {e}")
+                logger.error(f"Error reading from PTY: {e}")
                 return None
         return None
 
     def start(self):
         """Запускает SSH-туннель."""
-        logging.info("Starting SSH tunnel...")
+        logger.info("="*60)
+        logger.info("НАЧАЛО УСТАНОВКИ SSH-ТУННЕЛЯ")
+        logger.info("="*60)
+        logger.info(f"Параметры подключения:")
+        logger.info(f"  - SSH хост: {self.ssh_host}")
+        logger.info(f"  - SSH порт: {self.ssh_port}")
+        logger.info(f"  - SSH пользователь: {self.ssh_user}")
+        logger.info(f"  - SSH пароль: {'*' * len(self.ssh_password)} (длина: {len(self.ssh_password)})")
+        logger.info(f"  - vLLM порт: {self.vllm_port}")
+        logger.info(f"  - Таймауты: {self.timeouts}")
+        
         cmd = [
             "ssh",
             "-v",
@@ -49,115 +59,178 @@ class SSHTunnel:
         ]
         
         full_command = " ".join(cmd)
-        logging.info("="*50)
-        logging.info("Full SSH command:")
-        logging.info(full_command)
-        logging.info("="*50)
+        logger.info("="*60)
+        logger.info("ПОЛНАЯ SSH КОМАНДА:")
+        logger.info(full_command)
+        logger.info("="*60)
         
         # Запускаем SSH через winpty
-        self.pty = PtyProcess.spawn(cmd)
-        logging.info("Process started, waiting for password prompt...")
+        logger.info("Запуск SSH процесса через winpty...")
+        try:
+            self.pty = PtyProcess.spawn(cmd)
+            logger.info("✅ SSH процесс успешно запущен")
+            logger.info(f"SSH процесс PID: {self.pty.pid}")
+            logger.info(f"SSH процесс активен: {self.pty.isalive()}")
+        except Exception as e:
+            logger.error(f"❌ Ошибка запуска SSH процесса: {e}")
+            raise RuntimeError(f"Failed to spawn SSH process: {e}")
+        
+        logger.info("Ожидание запроса пароля...")
         
         # Ждем запроса пароля
         output = ""
         start_time = time.time()
+        password_prompt_found = False
+        
         while time.time() - start_time < self.timeouts["pre_password_delay"]:
             try:
                 chunk = self.pty.read()
                 if chunk:
                     output += chunk
-                    logging.info(f"SSH output: {chunk.strip()}")
-                    if "password:" in chunk.lower():
+                    chunk_clean = chunk.strip()
+                    logger.info(f"📥 SSH вывод: '{chunk_clean}'")
+                    
+                    # Проверяем различные варианты запроса пароля
+                    if any(keyword in chunk.lower() for keyword in ["password:", "пароль:", "passphrase:"]):
+                        password_prompt_found = True
+                        logger.info("🔑 Обнаружен запрос пароля!")
+                        logger.info(f"Отправка пароля (длина: {len(self.ssh_password)})...")
+                        
                         # Отправляем пароль
-                        logging.info(f"Password prompt detected, sending password (length: {len(self.ssh_password)})")
-                        self.pty.write(f"{self.ssh_password}\n")  # Добавляем \n для явного перевода строки
-                        logging.info("Password sent")
+                        self.pty.write(f"{self.ssh_password}\n")
+                        logger.info("✅ Пароль отправлен")
                         break
+                    elif "authenticity of host" in chunk.lower():
+                        logger.info("🔐 Запрос подтверждения подлинности хоста")
+                    elif "connection refused" in chunk.lower():
+                        logger.error("❌ Соединение отклонено сервером")
+                    elif "timeout" in chunk.lower():
+                        logger.error("❌ Таймаут подключения")
+                        
             except Exception as e:
-                logging.error(f"Error reading from pty: {e}")
+                logger.error(f"❌ Ошибка чтения из pty: {e}")
                 self.stop()
                 raise RuntimeError(f"Failed to read from pty: {e}")
             time.sleep(0.1)
         
+        if not password_prompt_found:
+            logger.warning("⚠️ Запрос пароля не обнаружен в течение отведенного времени")
+            logger.info(f"Полный вывод SSH: {output}")
+        
         # Ждем подтверждения подключения
+        logger.info("Ожидание подтверждения аутентификации...")
         auth_success = False
         port_listening = False
         start_time = time.time()
+        
         while time.time() - start_time < self.timeouts["post_password_delay"]:
             try:
                 chunk = self.pty.read()
                 if chunk:
                     output += chunk
-                    logging.info(f"SSH output: {chunk.strip()}")
-                    if "Authenticated to" in chunk:
+                    chunk_clean = chunk.strip()
+                    logger.info(f"📥 SSH вывод: '{chunk_clean}'")
+                    
+                    if "authenticated to" in chunk.lower():
                         auth_success = True
-                    if "Local forwarding listening on" in chunk:
+                        logger.info("✅ Аутентификация успешна!")
+                    if "local forwarding listening on" in chunk.lower():
                         port_listening = True
+                        logger.info("✅ Проброс портов активен!")
+                    if "permission denied" in chunk.lower():
+                        logger.error("❌ Доступ запрещен - неверный пароль или пользователь")
+                    if "connection closed" in chunk.lower():
+                        logger.error("❌ Соединение закрыто сервером")
+                    
                     if auth_success and port_listening:
+                        logger.info("🎉 SSH-туннель полностью установлен!")
                         break
+                        
             except Exception as e:
-                logging.error(f"Error reading from pty: {e}")
+                logger.error(f"❌ Ошибка чтения из pty: {e}")
                 break
             time.sleep(0.1)
         
         if not auth_success:
-            logging.error("SSH authentication failed")
-            logging.error(f"Full SSH output: {output}")
+            logger.error("❌ SSH аутентификация не удалась")
+            logger.error(f"Полный вывод SSH: {output}")
             self.stop()
             raise RuntimeError("SSH authentication failed")
         
         if not port_listening:
-            logging.warning("Port forwarding status unclear, continuing anyway...")
+            logger.warning("⚠️ Статус проброса портов неясен, продолжаем...")
         
-        # Проверяем, что туннель работает, пробуем оба IPv4 и IPv6
+        # Проверяем, что туннель работает
+        logger.info("Проверка работоспособности туннеля...")
         max_attempts = self.timeouts["max_attempts"]
+        
         for attempt in range(max_attempts):
             success = False
-            logging.info(f"Attempting to connect to tunnel (attempt {attempt + 1})...")
+            logger.info(f"🔍 Попытка подключения к туннелю (попытка {attempt + 1}/{max_attempts})...")
             
             # Пробуем IPv4
             try:
+                logger.info(f"  - Попытка IPv4 подключения к 127.0.0.1:{self.vllm_port}")
                 sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 sock.settimeout(self.timeouts["connection_timeout"])
                 sock.connect(('127.0.0.1', self.vllm_port))
                 sock.close()
                 success = True
-                logging.info("SSH tunnel established successfully (IPv4)")
+                logger.info("✅ SSH-туннель успешно установлен (IPv4)")
             except Exception as e:
-                logging.warning(f"IPv4 connection failed: {e}")
+                logger.warning(f"  - IPv4 подключение не удалось: {e}")
             
             # Пробуем IPv6
             if not success:
                 try:
+                    logger.info(f"  - Попытка IPv6 подключения к ::1:{self.vllm_port}")
                     sock = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
                     sock.settimeout(self.timeouts["connection_timeout"])
                     sock.connect(('::1', self.vllm_port))
                     sock.close()
                     success = True
-                    logging.info("SSH tunnel established successfully (IPv6)")
+                    logger.info("✅ SSH-туннель успешно установлен (IPv6)")
                 except Exception as e:
-                    logging.warning(f"IPv6 connection failed: {e}")
+                    logger.warning(f"  - IPv6 подключение не удалось: {e}")
             
             if success:
+                logger.info("="*60)
+                logger.info("SSH-ТУННЕЛЬ УСПЕШНО УСТАНОВЛЕН!")
+                logger.info(f"Локальный порт: {self.vllm_port}")
+                logger.info(f"Удаленный порт: {self.vllm_port}")
+                logger.info("="*60)
                 return
             
             if attempt < max_attempts - 1:
-                logging.warning(f"Connection attempt {attempt + 1} failed, retrying in {self.timeouts['retry_delay']} seconds...")
+                logger.warning(f"⚠️ Попытка {attempt + 1} не удалась, повтор через {self.timeouts['retry_delay']} сек...")
                 time.sleep(self.timeouts["retry_delay"])
             else:
-                logging.error(f"Failed to connect to tunnel after {max_attempts} attempts")
+                logger.error(f"❌ Не удалось подключиться к туннелю после {max_attempts} попыток")
+                logger.error(f"Полный вывод SSH: {output}")
                 self.stop()
                 raise RuntimeError("SSH tunnel is not responding")
 
     def stop(self):
         """Stop the SSH tunnel"""
         if self.pty:
-            logging.info("Stopping SSH tunnel...")
+            logger.info("🛑 Остановка SSH-туннеля...")
             try:
                 self.pty.terminate()
-            except:
-                pass
+                logger.info("✅ SSH процесс завершен")
+            except Exception as e:
+                logger.warning(f"⚠️ Ошибка при завершении SSH процесса: {e}")
             self.pty = None
+            
             # На всякий случай убиваем все процессы ssh.exe
-            subprocess.run(["taskkill", "/F", "/IM", "ssh.exe"], capture_output=True)
-            logging.info("SSH tunnel stopped.")
+            logger.info("Завершение всех процессов ssh.exe...")
+            try:
+                result = subprocess.run(["taskkill", "/F", "/IM", "ssh.exe"], 
+                                      capture_output=True, text=True)
+                if result.returncode == 0:
+                    logger.info("✅ Все процессы ssh.exe завершены")
+                else:
+                    logger.info(f"ℹ️ Процессы ssh.exe не найдены или уже завершены: {result.stderr}")
+            except Exception as e:
+                logger.warning(f"⚠️ Ошибка при завершении процессов ssh.exe: {e}")
+            
+            logger.info("🛑 SSH-туннель остановлен.")
