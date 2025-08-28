@@ -36,4 +36,8 @@ env/
 proxy.log
 
 # Local configuration
-.env 
+.env
+
+# Cache directories
+cache/
+document_processing_pipeline/cache/ 
