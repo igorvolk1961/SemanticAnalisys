@@ -73,8 +73,10 @@ document:
 manual_mode:
   # Путь к исходному файлу для обработки
   input_file: "data/input/example.txt"
+#  input_file: "data/input/plan_dsu.txt"
   
   # Путь к файлу результата
+#  output_file: "data/output/plan_dsu.json"
   output_file: "data/output/result.json"
   
   # Формат выходного файла (json, yaml, txt)

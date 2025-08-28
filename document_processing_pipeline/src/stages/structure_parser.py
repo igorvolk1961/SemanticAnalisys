@@ -477,6 +477,13 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                 logger.debug(f"  Создан новый подподраздел: {subsubsection_number} - {subsubsection_title}")
             else:
                 logger.warning(f"  Подподраздел {text} без родительского подраздела")
+                # Добавляем в контент текущего раздела или в нулевой раздел
+                if current_section:
+                    current_section['content'] += text + '\n'
+                    logger.debug(f"  Добавлен контент к разделу {current_section.get('section_number')}")
+                else:
+                    zero_section_content.append(text)
+                    logger.debug(f"  Добавлен контент в нулевой раздел")
         
         # 4. Проверяем, является ли это элементом нумерованного списка
         # Элементы списка НЕ могут содержать точки внутри номера (1.1, 2.2.1 - это разделы, не списки)

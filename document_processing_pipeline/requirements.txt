@@ -1,7 +1,7 @@
 # Основные зависимости
 fastapi==0.104.1
 uvicorn==0.24.0
-pydantic==2.5.0
+pydantic>=2.5.0,<3.0.0
 redis==5.0.1
 
 # LangGraph и LangChain
@@ -12,6 +12,9 @@ langchain-community==0.0.10
 # Обработка документов
 python-multipart==0.0.6
 aiofiles==23.2.1
+
+# NLP библиотеки
+spacy>=3.7.0,<4.0.0
 
 # Утилиты
 python-dotenv==1.0.0
