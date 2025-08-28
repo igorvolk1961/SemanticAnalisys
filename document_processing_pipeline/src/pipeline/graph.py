@@ -20,6 +20,7 @@ from models import DocumentState, ProcessingStage
 from stages.base import (
     CacheCheckStage,
     StructureExtractionStage,
+    TopicFragmentationStage,
     LinguisticAnalysisStage,
     SemanticRolesStage,
     LLMProcessingStage
@@ -41,6 +42,7 @@ class DocumentProcessingPipeline:
         self.stages = {
             "cache_check": CacheCheckStage(),
             "structure_extraction": StructureExtractionStage(),
+            "topic_fragmentation": TopicFragmentationStage(),
             "linguistic_analysis": LinguisticAnalysisStage(),
             "semantic_roles": SemanticRolesStage(),
             "llm_processing": LLMProcessingStage()
@@ -78,7 +80,7 @@ class DocumentProcessingPipeline:
         
         # Определяем первый узел для entrypoint
         first_node = None
-        for stage_name in ["cache_check", "structure_extraction", "linguistic_analysis", "semantic_roles", "llm_processing"]:
+        for stage_name in ["cache_check", "structure_extraction", "topic_fragmentation", "linguistic_analysis", "semantic_roles", "llm_processing"]:
             if stage_name in self.stages and self.stages[stage_name].is_enabled():
                 first_node = stage_name
                 break
@@ -96,9 +98,10 @@ class DocumentProcessingPipeline:
             self.graph.add_conditional_edges(
                 "cache_check",
                 self._should_run_structure_extraction,
-                {
+                                {
                     "structure_extraction": "structure_extraction",
-                    "linguistic_analysis": "linguistic_analysis",
+                    "topic_fragmentation": "topic_fragmentation",
+                    "linguistic_analysis": "linguistic_analysis", 
                     "semantic_roles": "semantic_roles", 
                     "llm_processing": "llm_processing",
                     "end": END
@@ -108,8 +111,12 @@ class DocumentProcessingPipeline:
             
             # Добавляем переходы ТОЛЬКО между этапами, которые могут выполняться после cache_check
             if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
-                self.graph.add_edge("structure_extraction", "linguistic_analysis")
-                logger.info("Добавлена связь: structure_extraction -> linguistic_analysis")
+                self.graph.add_edge("structure_extraction", "topic_fragmentation")
+                logger.info("Добавлена связь: structure_extraction -> topic_fragmentation")
+            
+            if "topic_fragmentation" in self.stages and self.stages["topic_fragmentation"].is_enabled():
+                self.graph.add_edge("topic_fragmentation", "linguistic_analysis")
+                logger.info("Добавлена связь: topic_fragmentation -> linguistic_analysis")
             
             if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
                 self.graph.add_edge("linguistic_analysis", "semantic_roles")
@@ -160,7 +167,7 @@ class DocumentProcessingPipeline:
     def _should_run_structure_extraction(self, state: DocumentState) -> str:
         """Определяет следующий этап после cache_check на основе уже загруженных данных"""
         logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ вызвана. Этап: {state.processing_stage}, структура: {bool(state.structure)}")
-        logger.info(f"  Лингвистический анализ: {bool(state.linguistic_analysis)}, семантические роли: {bool(state.semantic_roles)}")
+        logger.info(f"  Тематические фрагменты: {bool(state.topic_fragments)}, лингвистический анализ: {bool(state.linguistic_analysis)}, семантические роли: {bool(state.semantic_roles)}")
         logger.info(f"  LLM результаты: {bool(state.llm_results)}")
         
         # Логика: если данные загружены из кэша, пропускаем соответствующие этапы
@@ -170,30 +177,37 @@ class DocumentProcessingPipeline:
         if state.structure:
             logger.info("Структура найдена в кэше, пропускаем structure_extraction")
             
-            # Если лингвистический анализ тоже в кэше, пропускаем и его
-            if state.linguistic_analysis:
-                logger.info("Лингвистический анализ найден в кэше, пропускаем linguistic_analysis")
+            # Если тематические фрагменты тоже в кэше, пропускаем и их
+            if state.topic_fragments:
+                logger.info("Тематические фрагменты найдены в кэше, пропускаем topic_fragmentation")
                 
-                # Если семантические роли тоже в кэше, пропускаем и их
-                if state.semantic_roles:
-                    logger.info("Семантические роли найдены в кэше, пропускаем semantic_roles")
+                # Если лингвистический анализ тоже в кэше, пропускаем и его
+                if state.linguistic_analysis:
+                    logger.info("Лингвистический анализ найден в кэше, пропускаем linguistic_analysis")
                     
-                    # Если LLM результаты тоже в кэше, завершаем
-                    if state.llm_results:
-                        logger.info("LLM результаты найдены в кэше, завершаем обработку")
-                        return "end"
-                    elif "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
-                        logger.info("Переход к LLM обработке")
-                        return "llm_processing"
+                    # Если семантические роли тоже в кэше, пропускаем и их
+                    if state.semantic_roles:
+                        logger.info("Семантические роли найдены в кэше, пропускаем semantic_roles")
+                        
+                        # Если LLM результаты тоже в кэше, завершаем
+                        if state.llm_results:
+                            logger.info("LLM результаты найдены в кэше, завершаем обработку")
+                            return "end"
+                        elif "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
+                            logger.info("Переход к LLM обработке")
+                            return "llm_processing"
+                        else:
+                            logger.info("LLM отключен, завершаем")
+                            return "end"
                     else:
-                        logger.info("LLM отключен, завершаем")
-                        return "end"
+                        logger.info("Семантические роли не найдены, переход к semantic_roles")
+                        return "semantic_roles"
                 else:
-                    logger.info("Семантические роли не найдены, переход к semantic_roles")
-                    return "semantic_roles"
+                    logger.info("Лингвистический анализ не найден, переход к linguistic_analysis")
+                    return "linguistic_analysis"
             else:
-                logger.info("Лингвистический анализ не найден, переход к linguistic_analysis")
-                return "linguistic_analysis"
+                logger.info("Тематические фрагменты не найдены, переход к topic_fragmentation")
+                return "topic_fragmentation"
         else:
             logger.info("Структура не найдена, переход к structure_extraction")
             return "structure_extraction"
@@ -251,11 +265,14 @@ class DocumentProcessingPipeline:
                     text=result.get("text", text),
                     processing_stage=result.get("processing_stage", ProcessingStage.COMPLETED),
                     structure=result.get("structure"),
+                    topic_fragments=result.get("topic_fragments"),
                     linguistic_analysis=result.get("linguistic_analysis"),
                     semantic_roles=result.get("semantic_roles"),
                     llm_results=result.get("llm_results"),
                     errors=result.get("errors", []),
-                    cache_key=result.get("cache_key")
+                    cache_key=result.get("cache_key"),
+                    needs_llm=result.get("needs_llm", False),
+                    is_completed=result.get("is_completed", True)
                 )
                 logger.info(f"Обработка документа {document_id} завершена успешно")
                 return final_state

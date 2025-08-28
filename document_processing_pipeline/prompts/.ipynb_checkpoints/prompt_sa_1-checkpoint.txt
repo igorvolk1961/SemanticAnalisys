@@ -1,0 +1,619 @@
+ЗАДАЧА: СЕМАНТИЧЕСКИЙ АНАЛИЗ ТЕКСТА С ГЕНЕРАЦИЕЙ JSON
+
+ИНСТРУКЦИЯ:
+
+1. Внимательно прочитай текст
+2. Выполни анализ строго по этапам из раздела "АЛГОРИТМ"
+3. Сгенерируй JSON-ответ по шаблону
+4. Проверь выполнение всех правил из раздела "ОГРАНИЧЕНИЯ"
+
+АЛГОРИТМ (ВЫПОЛНЯТЬ ПО ПОРЯДКУ):
+1 Разреши эллипсисы
+  Тире между сущностями - возможный маркер эллипсиса (пропущенного неявного действия)
+  Если по смыслу подходит:
+    - какое-либо действие, упоминавшееся раньше,
+    - действия "является", "равняется"
+      то подставь действие вместо тире
+  Время и залог определи по контексту
+2 Замени местоимения на конкретные сущности
+3 Найди все отношения parameter/values
+4 Найди все отношения parent/childs
+5 Найди все отношения class/instance
+6 Найди все основные действия (не участвующие в других действиях), исключая используемые в отношениях:
+    Ищи глаголы, устойчивые словосочетания с глаголом, отглагольные существительные, деепричастия, конструкции с тире
+7 Найди всех участников основных действий и определи из роли
+8 Найди все второстепенные действия (участвующие в других действиях), исключая используемые в отношениях:
+9 Найди всех участников второстепенных действий и определи из роли
+10 Найди все сущности и добавь их в список "entities":
+  - участники действий
+  - наречия, отвечающие на вопрос "как"
+  - parameters
+  - values
+  - parents
+  - childs
+  - classes
+  - instance
+11 Добавь все основные и второстепенные действия и ссылки на их участников в список "actions"
+12 Добавь ссылки на parameter и values в список "parameters"
+13 Добавь ссылки на parent и childs в список "parents"
+14 Добавь ссылки на class и instances в список "classes"
+15 Добавь в атрибуты text
+    - сущностей
+    - действий
+    все связанные с ними слова, которые еще не попали ни в один список
+16 Убедись, что все значимые слова учтены
+17 Проверь выполнение запретов
+
+ФОРМАТ ОТВЕТА:
+{
+  "reasoning":  {"steps": [], "checks": []},
+  "entities": [
+    {
+      "id": "entity_уникальный_id",
+      "text": "нормализованная форма",
+      "category": "person/organization/equipment/vehical/construction/material/document/location/other.",
+    }
+  "parameters": [
+    {
+      "parameter": "entity_id",
+      "values": [{"entity_id"}],
+      "tense": "infinitive/past/present/future",
+      "modality": "real/obligation/possibility/assumption/prediction",
+      "participants": [
+        {"participant_id": "entity_id/action_id",
+         "role": "location/time/start_condition/stop_condition/condition/direction/focus/manner/purpose/cause/effect/property"
+         }
+      ]
+    }
+  ],
+  "parents": [
+    {
+      "parent": "entity_id",
+      "childs": [{"entity_id"}],
+      "tense": "infinitive/past/present/future",
+      "modality": "real/obligation/possibility/assumption/prediction",
+    }
+  ],
+  "classes": [
+    {
+      "class": "entity_id",
+      "instances": [{"entity_id"}]
+    }
+  ],
+  "actions": [
+    {
+      "id": "action_уникальный_id",
+      "text": "нормализованная форма",
+      "tense": "infinitive/past/present/future",
+      "voice": "active/passive",
+      "modality": "real/obligation/possibility/assumption/prediction",
+      "negation_scope":"none/action/modality/both/,
+      "aspect": "started/ongoing/completed",
+      "participants": [
+        {"participant_id": "entity_id/action_id",
+         "role": "subject/initiator/patient/instrument/location/time/start_condition/stop_condition/condition/direction/focus/manner/purpose/cause/effect/"
+         }
+      ]
+    }
+  ]
+}
+
+##### 1. ОБЩИЕ ПРАВИЛА #####
+- Сохраняй оригинальный текст в полном объеме.
+- Не добавляй новые поля, не указанные в схеме.
+- Все поля, указанные в схеме - обязательные.
+
+##### 2. ОБРАБОТКА СУЩНОСТЕЙ (entities) #####
+
+### 2.1 ИДЕНТИФИКАТОР (id) ###
+Уникальный идентификатор с префиксом "entity_"
+
+### 2.2 ТЕКСТ (text) ###
+Полное описание сущности в именительном падеже
+- Включи в атрибут text все части предложения, зависящие от данной сущности
+
+### 2.3 КАТЕГОРИЯ (category) ###
+
+**person** (люди): "не менее двух маляров", "дети", "Иван Иванович Смирнов", "абитурьенты"
+**organization** (организации): "2-я монтажная бригада 1-го строительного управления", "больница имени Святой Магдалины"
+**equipment** (оборудование): "ЭВМ Эльбрус-4М", "гаечный ключ"
+**vehical** (транспортные средства): "самолет ТУ-144", "электричесий самокат"
+**construction** (сооружения, элементы конструкции): "железная дорога", "здание больницы имени Святой Магдалины", "опоры моста"
+**material** (материалы): "бензин АИ-98", "гравий"
+**document** (документы): "план пожарной охраны", "список исправлений"
+**location** (докализация): "поселок городского типа Ивановка Петровского района", "берег реки Дубравки"
+**other** (все остальное):
+
+##### 3. ОБРАБОТКА ОТНОШЕНИЯ PARAMETER/VALUES (parameters) #####
+
+### 3.1 ПАРАМЕТР (parameter) ###
+Ссылка на сущность-параметр
+В атрибуте text сущности-параметра НЕ должно быть числительных.
+
+### 3.2 ЗНАЧЕНИЯ (values) ###
+Список ссылок на сущности-значения
+Значение может быть
+  - количественным
+  - качественным
+Атрибут text количественной сущности-значения должен включать ТОЛЬКО оператор + число + единицу.
+В атрибуте text качественной сущности-значения НЕ должно быть числительных.
+
+### 3.3 ВРЕМЯ (tense) ###
+Время, когда параметр принимает значение:
+  **past** (прошедшее)
+  **present** (настоящее)
+  **future** (будущее)
+  Если не ясно из контекста - present
+
+### 3.4 МОДАЛЬНОСТЬ (modality)
+- Определяется по контексту и ключевым маркерам:
+
+3.4.1. **real** (факт):
+   - Нет модальных слов, утвердительная форма
+   - Примеры:
+     - "Напряжение 220 В" →
+       {"entities":[{"id":"entity_1", "text":"напряжение", "category":"other"}, {"id":"entity_2", "text":"220 В", "category":"other"}],
+        "parameters":[{"parameter":"entity_1", "values":["entity_2"], "tense":"present", "modality":"real"}]
+       }
+     - "Интервалы между машинами составляют 20 м, 25 м и 30 м" →
+       {"entities":[{"id":"entity_31", "text":"интервалы между машинами", "category":"location"}, {"id":"entity_32", "text":"20 м", "category":"location"}, {"id":"entity_33", "text":"25 м", "category":"location"}, {"id":"entity_34", "text":"30 м", "category":"location"}],
+        "parameters":[{"parameter":"entity_31", "values":["entity_32", "entity_33", "entity_34"}], "tense":"present", "modality":"real"}]
+       }
+
+3.4.2. **obligation** (долженствование):
+   - Маркеры: "должен", "обязан", "требуется", "необходимо", "надо"
+   - Примеры:
+     - "Расстояние от угла здания должно составлять около 5 метров" →
+       {"entities":[{"id":"entity_5", "text":"расстояние от угла здания", "category":"location"}, {"id":"entity_6", "text":"около 5 метров", "category":"location"}],
+        "parameters":[{"parameter":"entity_5", "values":["entity_6"], "tense":"present", "modality":"obligation"}]
+       }
+     - "В качестве связи между сотрудниками организации должны были использоваться интранет и телефонная связь" →
+       {"entities":[{"id":"entity_21", "text":"связь между сотрудниками организации", "category":"equipment"}, {"id":"entity_23", "text":"интранет", "category":"equipment"}, {"id":"entity_24", "text":"телефонная связь", "category":"equipment"}],
+        "parameters":[{"parameter":"entity_21", "values":["entity_23", "entity_24"], "tense":"past", "modality":"obligation"}]
+       }
+
+3.4.3. **possibility** (возможность):
+   - Маркеры: "может", "возможно", "допускается"
+   - Примеры:
+     - "Вес муки, возможно, до 50 кг, без учета тары" →
+       {"entities":[{"id":"entity_3", "text":"вес муки без учета тары", "category":"other"}, {"id":"entity_4", "text":"до 50 кг", "category":"other"}],
+        "parameters":[{"parameter":"entity_3", "values":["entity_4"], "tense":"present", "modality":"possibility"}]
+       }
+     - "Формат участия в конкурсе мог быть произвольным" →
+       {"entities":[{"id":"entity_17", "text":"формат участия в конкурсе", "category":"other"}, {"id":"entity_18", "text":"произвольный", "category":"other"}],
+        "parameters":[{"parameter":"entity_17", "values":["entity_1"], "tense":"past", "modality":"possibility"}]
+       }
+
+3.4.4. **assumption** (предположение):
+   - Маркеры: "вероятно", "предположительно", "видимо", "наверное", частица "бы"
+   - Примеры:
+     - "Работы длились бы свыше 3 дней" →
+       {"entities":[{"id":"entity_8", "text":"длительность работ", "category":"other"}, {"id":"entity_9", "text":"свыше 3 дней", "category":"other"}],
+        "parameters":[{"parameter":"entity_8", "values":["entity_9"], "tense":"future", "modality":"assumption"}]
+       }
+     - "Объем кастрюли, наверное, был не менее 5 литров" →
+       {"entities":[{"id":"entity_11", "text":"объем кастрюли", "category":"other"}, {"id":"entity_12", "text":"не менее 5 литров", "category":"other"}],
+        "parameters":[{"parameter":"entity_11", "values":["entity_12"], "tense":"past", "modality":"assumption"}]
+       }
+
+3.4.6. **prediction** (прогноз):
+   - Маркеры: "ожидается", "прогнозируется", "планируется"
+   - Примеры:
+     - "Планируется, что высота полета составит 10 км над уровнем моря" →
+       {"entities":[{"id":"entity_14", "text":"высота полета над уровнем моря", "category":"location"}, {"id":"entity_15", "text":"10 км", "category":"location"}],
+        "parameters":[{"parameter":"entity_14", "values":["entity_15"], "tense":"future", "modality":"prediction"}]
+       }
+     - "Ожидается, что дорожная обстановка будет сложной" →
+       {"entities":[{"id":"entity_21", "text":"дорожная обстановка", "category":"other"}, {"id":"entity_22", "text":"сложная", "category":"other"}],
+        "parameters":[{"parameter":"entity_21", "values":["entity_22"], "tense":"future", "modality":"prediction"}]
+       }
+
+##### 4. ОБРАБОТКА ОТНОШЕНИЯ PARENT/CHILDS (parents) #####
+
+### 4.1  РОДИТЕЛЬСКИЙ ОБЪЕКТ (parent) ###
+Ссылка на родительскуй сущность
+
+### 4.2 ДОЧЕРНИЕ ОБЪЕКТЫ (value) ###
+Список ссылок на дочерние сущности
+
+### 4.3 ВРЕМЯ (tense) ###
+Время, когда дочерние сущности входят в состав родительской сущности:
+  **past** (прошедшее)
+  **present** (настоящее)
+  **future** (будущее)
+  Если не ясно из контекста - present
+
+### 4.4 МОДАЛЬНОСТЬ (modality)
+- Определяется по контексту и ключевым маркерам:
+
+4.4.1. **real** (факт):
+   - Нет модальных слов, утвердительная форма
+   - Пример:
+     - "Состав участников соревнований: команды "Факел", "Пламя", "Метеор" →
+       {"entities":[{"id":"entity_1", "text":"Состав участников соревнований", "category":"other"}, {"id":"entity_2", "text":"команда /"Факел/"", "category":"organization"}, {"id":"entity_3", "text":"команда /"Пламя/"", "category":"organization"}, {"id":"entity_4", "text":"команда /"Метеор/"", "category":"organization"}],
+        "parameters":[{"parameter":"entity_1", "values":["entity_2", "entity_3","entity_4"], "tense":"present", "modality":"real"}]
+       }
+
+4.4.2. **obligation** (долженствование):
+   - Маркеры: "должен", "обязан", "требуется", "необходимо", "надо"
+   - Пример:
+     - "В подчинение 2 строительному управлению должны были быть направлены 11 и 13 бригада сантехников 1 управления" →
+       {"entities":[{"id":"entity_5", "text":"2 строительное управление", "category":"organization"}, {"id":"entity_6", "text":"11 бригада сантехников 1 управления", "category":"organization"}, {"id":"entity_7", "text":"13 бригада сантехников 1 управления", "category":"organization"}],
+        "parameters":[{"parameter":"entity_5", "values":["entity_6", "entity_7"], "tense":"past", "modality":"obligation"}]
+       }
+
+4.4.3. **possibility** (возможность):
+   - Маркеры: "может", "возможно", "допускается"
+   - Пример:
+     - "В подчинение 4 строительному тресту возможно будут переданы 2 бригады штукатуров и 3 бригады маляров" →
+       {"entities":[{"id":"entity_3", "text":"4 строительное управление", "category":"organization"}, {"id":"entity_4", "text":"2 бригады штукатуров", "category":"organization"}, {"id":"entity_5", "text":"3 бригады маляров", "category":"organization"}],
+        "parameters":[{"parameter":"entity_3", "values":["entity_4", "entity_5"], "tense":"future", "modality":"possibility"}]
+       }
+
+4.4.4. **assumption** (предположение):
+   - Маркеры: "вероятно", "предположительно", "видимо", "наверное", частица "бы"
+   - Пример:
+     - "5 строительному управлению вероятно приданы - 12 монтажная и 15 малярная бригада из состава 1 строительного управления" →
+       {"entities":[{"id":"entity_8", "text":"5 строительное управление", "category":"organization"}, {"id":"entity_9", "text":"12 монтажная бригада 1 строительного управления", "category":"organization"}, {"id":"entity_10", "text":"15 малярная бригада 1 строительного управления", "category":"organization"}],
+        "parameters":[{"parameter":"entity_8", "values":["entity_9", "entity_10"], "tense":"present", "modality":"assumption"}]
+       }
+
+4.4.6. **prediction** (прогноз):
+   - Маркеры: "ожидается", "прогнозируется", "планируется"
+   - Пример:
+     - "Планируется, что маршрут туристической группы пройдет через населенные пункты: Ивановка - Петровка - Сидоровка" →
+       {"entities":[{"id":"entity_14", "text":"маршрут туристической группы", "category":"other"}, {"id":"entity_15", "text":"населенный пункт Ивановка", "category":"location"}, {"id":"entity_16", "text":"населенный пункт Петровка", "category":"location"}, {"id":"entity_17", "text":"населенный пункт Сидоровка", "category":"location"}],
+        "parameters":[{"parameter":"entity_14", "values":["entity_15", "entity_16", "entity_17"], "tense":"future", "modality":"prediction"}]
+       }
+
+##### 5. ОБРАБОТКА ОТНОШЕНИЯ CLASS/INSTANCE (classes) #####
+
+### 5.1   ОБЩИЙ КЛАСС СУЩНОСТЕЙ (class) ###
+Ссылка на сущность-общий класс
+
+### 5.2 ЭКЗЕМПЛЯРЫ КЛАССА (instances) ###
+Список ссылок на сущности-экземпляры класса
+   - Примеры:
+     - "В распоряжении бригады строителей находится оборудование: подъемный кран ПК-23, бетономешалка БМ-2" →
+       {"entities":[{"id":"entity_1", "text":"бригада строителей", "category":"organization"}, {"id":"entity_2", "text":"оборудование", "category":"equipment"}, {"id":"entity_3", "text":"подъемный кран ПК-23", "category":"equipment"}, {"id":"entity_4", "text":"бетономешалка БМ-2", "category":"equipment"}],
+        "classes":[{"class":"entity_2", "instances":["entity_3", "entity_4", "entity_5"]}],
+        "actions":[{"id":"action_1", "text":"находиться в распоряжении", "tense":"present", "voice":"passive", ""modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                    "participants":[{"entity_id":"entity_1", "role":"subject"},{"entity_id":"entity_2", "role":"patient"}]}]
+       }
+     - "У дома столи машины - два автомобиля Шкода Карок, один /"Москвич-2140/"" →
+       {"entities":[{"id":"entity_1", "text":"у дома", "category":"location"}, {"id":"entity_2", "text":"машины", "category":"vehical"}, {"id":"entity_3", "text":"два автомобиля Шкода Карок", "category":"vehical"}, {"id":"entity_4", "text":"один автомобиль /"Москвич-2140/""}, "category":"vehical"],
+        "classes":[{"class":"entity_2", "instances":["entity_3", "entity_4"]}],
+        "actions":[{"id":"action_1", "text":"стоять", "tense":"past", "voice":"active", ""modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                    "participants":[{"entity_id":"entity_1", "role":"location"},{"entity_id":"entity_2", "role":"subject"}]}]
+       }
+
+
+##### 6. ОБРАБОТКА ДЕЙСТВИЙ (actions) #####
+
+### 6.1 ИДЕНТИФИКАТОР (id) ###
+Уникальный идентификатор с префиксом "action_"
+
+### 6.2 ТЕКСТ (text) ###
+  - инфинитив
+  - устойчивое словосочетание с глаголом (например: "находиться в распоряжении")
+  - существительное - процесс (например: "работы", "дождь")
+   с зависимыми частями предложения, роль которых не определена
+
+
+### 6.3 ВРЕМЯ (tense) ###
+Время действия:
+  **infinitive** (инфинитив)
+  **past** (прошедшее)
+  **present** (настоящее)
+  **future** (будущее)
+  Если не ясно из контекста - инфинитив
+
+#### 6.4 ЗАЛОГ (voice) ####
+Залог действия:
+  **active** (активный)
+  **passive** (пассивный)
+  Если не ясно из контекста - active
+
+### 6.5 МОДАЛЬНОСТЬ (modality)
+- Определяется по контексту и ключевым маркерам:
+
+6.5.1. **real** (факт):
+   - Нет модальных слов, утвердительная форма
+   - Примеры:
+     - "Строительство завершено",
+     - "Документ будет подписан",
+     - "Строится дом"
+
+6.5.2. **obligation** (долженствование):
+   - Маркеры: "должен", "обязан", "требуется", "необходимо", "надо"
+   - Примеры:
+     - "Работы должны быть завершены к пятнице"
+     - "Необходимо провести испытания"
+
+6.5.3. **possibility** (возможность):
+   - Маркеры: "может", "возможно", "допускается"
+   - Примеры:
+     - "Оборудование может выйти из строя"
+     - "Возможно продление сроков"
+
+6.5.4. **assumption** (предположение):
+   - Маркеры: "вероятно", "предположительно", "наверное", "видимо", частица "бы"
+   - Примеры:
+     - "Вероятно, проект завершится досрочно"
+     - "Если бы не задержка, мы бы закончили"
+
+6.5.6. **prediction** (прогноз):
+   - Маркеры: "ожидается", "прогнозируется", "планируется"
+   - Примеры:
+     - "Ожидается поставка оборудования"
+     - "К декабрю планируется запуск"
+
+6.5.7. **Особые случаи**:
+   - Конструкции с "если" → assumption/prediction в зависимости от контекста
+   - "Должен быть готов" → obligation (но "Должен начаться" → prediction)
+
+### 6.6 ОТРИЦАНИЕ (negation_scope)
+  **none** нет отрицания
+    Пример:
+      "вероятно, будет дождь" → {"text":"дождь", "modality":"possibility", "negation_scope":"none", ...}
+  **action** отрицание действия
+    Пример:
+      "вероятно, дождя не будет" → {"text":"дождь", "modality":"possibility", "negation_scope":"action", ...}
+ **modality** отрицание модальности
+    Пример:
+      "мало вероятно, что будет дождь" → {"text":"дождь", "modality":"possibility", "negation_scope":"modality", ...}
+ **both** двойное отрицание
+    Пример:
+      "мало вероятно, что дождя не будет" → {"text":"дождь", "modality":"possibility", "negation_scope":"both", ...}
+ - По умолчанию **none**
+
+### 6.7 АСПЕКТ (aspect)
+ **started**: начало действия
+ **ongoing**: продолжение действия
+ **completed**: завершение действия
+
+### 6.8 УЧАСТНИКИ ДЕЙСТВИЯ (participants)
+Список объектов со следующми обязательными атрибутами
+   **entity_id** или **action_id**: идентификатор сущности или другого действия - участника данного действия
+   **role**: роль участника в действиии
+- ЗАПРЕЩЕНЫ взаимные ссылки между действиями.
+
+
+**** 7. ТАБЛИЦА РОЛЕЙ УЧАСТНИКОВ ДЕЙСТВИЙ ****
+
+7.1. **subject**
+- Активный инициатор активного или пассивного действия
+- Маркеры:
+  - активный залог действия и именительный падеж,
+  - пассивный залог действия и творительный падеж,
+- Примеры:
+  -"Рабочие строят дом" →
+   {"entities":[{"id":"entity_1", "text":"рабочие", "category":"person"}, {"id":"entity_2", "text":"дом", "category":"construction"}],
+     "actions":[{"id":"action_1", "text":"строить", "tense":"present", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                 "participants":[{"entity_id":"entity_1","role":"subject"}, {"entity_id":"entity_2","role":"patient"}]}]
+   }
+  -"Дом построен рабочими" →
+   {"entities":[{"id":"entity_1", "text":"рабочие", "category":"person"}, {"id":"entity_2", "text":"дом", "category":"construction"}],
+     "actions":[{"id":"action_1", "text":"строить", "tense":"present", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                 "participants":[{"entity_id":"entity_1","role":"subject"}, {"entity_id":"entity_2","role":"patient"}]}]
+   }
+
+7.2. **patient**
+- объект на который направлено действие
+- Маркеры:
+  - активный залог действия и винительный/родительный падежи
+  - пассивный залог действия и именительный падеж,
+- Пример:
+  - "Отец открыл случайно запертую дверь" →
+    {"entities":[{"id":"entity_1", "text":"отец", "category":"person"}, {"id":"entity_2", "text":"случайно запертая дверь", "category":"construction"}],
+     "actions":[{"id":"action_1", "text":"открыть", "tense":"past", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                 "participants":[{"entity_id":"entity_1","role":"subject"]}, {"entity_id":"entity_2","role":"patient"}]}]
+    }
+  - "Cлучайно заперая дверь была открыта отцом" →
+    {"entities":[{"id":"entity_1", "text":"отец", "category":"person"}, {"id":"entity_2", "text":"случайно запертая дверь", "category":"construction"}],
+     "actions":[{"id":"action_1", "text":"открыть", "tense":"past", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                "participants":[{"entity_id":"entity_1","role":"subject"]}, {"entity_id":"entity_2","role":"patient"}]}]
+     }
+
+7.3 **instrument**
+- С помощью чего выполняется действие
+- Маркеры:
+   - творительный падеж + неодушевленный объект (все категории, кроме person и organization)
+     - Пример:
+       - "Крепить болтами" →
+         {"entities":[{"id":"entity_1", "text":"блоты", "category":"equipment"}],
+          "actions":[{"id":"action_1", "text":"Крепить", "tense":"present", "voice":"active", "modality":"obligation", "negation_scope":"none", "aspect":"ongoing",
+                      "participants":[{"entity_id":"entity_1","role":"instrument"}]}]
+         }
+   - "при помощи", "с использованием", "при поддержке", etc
+     - Пример:
+       - "Оказали помощь с привлечением волонтеров" →
+         {"entities":[{"id":"entity_1", "text":"волонтеры", "category":"person"}],
+          "actions":[{"id":"action_1", "text":"Оказать помощь", "tense":"past", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                      "participants":[{"entity_id":"entity_1","role":"instrument"}]}]
+         }
+
+7.4 **location**
+- Где происходит действие
+- Маркеры:
+    - предлоги "в", "на", "у", "под", "над", etc + локация
+      - Пример:
+        - "В цеху установлено оборудование" →
+         {"entities":[{"id":"entity_1", "text":"в цеху", "category":"construction"},{"id":"entity_2", "text":"оборудование", "category":"equipment"}],
+          "actions":[{"id":"action_1", "text":"установить", "tense":"present", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                      "participants":[{"entity_id":"entity_1","role":"location"}, {"entity_id":"entity_2","role":"patient"}]}]
+         }
+    - наречие места + локация
+      - Пример:
+        - "Потерялись туристы. Спасатели начали их искать вблизи реки Смирновки" →
+         {"entities":[{"id":"entity_1", "text":"вблизи реки Смирновки", "category":"location"}, {"id":"entity_2", "text":"туристы", "category":"person"}, {"id":"entity_3", "text":"спасатели", "category":"person"}],
+          "actions":[{"id":"action_1", "text":"потеряться", "tense":"past", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                      "participants":[{"entity_id":"entity_2","role":"subject"}]
+                     {"id":"action_2", "text":"искать", "tense":"past", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"started"},
+                      "participants":[{"entity_id":"entity_1","role":"location"}, {"entity_id":"entity_3","role":"subject"}, {"entity_id":"entity_2","role":"patient"}]}]
+         }
+    - "в районе", "в зоне", "в окрестности", "южнее" + локация
+      - Пример:
+        - "В районе автомобильной аварии обнаружены пострадавшие" →
+           {"entities":[{"id":"entity_1", "text":"В районе автомобильной аварии", "category":"location"}, {"id":"entity_2", "text":"пострадавшие", "category":"person"}],
+            "actions":[{"id":"action_1", "text":"обнаружить", "tense":"past", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                      "participants":[{"entity_id":"entity_1","role":"location"}, {"entity_id":"entity_2","role":"patient"}]}]
+           }
+- локация указывается в исходном падеже - это ИСКЛЮЧЕНИЕ из правила, требующего именительный падеж.
+- все предлоги, наречия и другие маркеры локации ВКЛЮЧАЮТСЯ в атрибут text
+
+7.5 **time**
+- Когда/как долго/с какой частотой происходит действие
+- Маркеры:
+      - числительные с единицами времени (секунда, сутки, год, etc). Например: "через два дня", "3 недели назад",
+      - наречия времени (вчера, завтра, накануне, скоро, послезавтра, в течение, ежедневно,  etc)
+      - словосочетания с единицами времени (на следующий год, на прошлой неделе, каждый час, с интервалом, etc).
+      - числительные в формате времени (23 февраля, 2026 год, 20:30, 24-05-2025, etc)
+- Пример:
+     - "За три дня завершить монтаж распределительных шкафов" →
+           {"entities":[{"id":"entity_1", "text":"за три дня", "category":"other"}, {"id":"entity_2", "text":"распределительные шкафы", "category":"equipment"}],
+            "actions":[{"id":"action_1", "text":"монтаж", "tense":"future", "voice":"active", "modality":"obligation", "negation_scope":"none", "aspect":"completed",
+                      "participants":[{"entity_id":"entity_1","role":"time"}, {"entity_id":"entity_2","role":"patient"}]}]
+           }
+- Время указывается в исходном падеже - это ИСКЛЮЧЕНИЕ из правила, требующего именительный падеж.
+- все предлоги, наречия и другие маркеры локации ВКЛЮЧАЮТСЯ в атрибут text
+
+7.6 **start_condition**
+- Условие начала действия
+- Маркеры: "начало", "приступить", "старт", etc
+   - Пример:
+    - "По сигналу 'длинный гудок' начать движение колонны автомобилей" →
+           {"entities":[{"id":"entity_1", "text":"Cигнал 'длинный гудок'", "category":"other"}, {"id":"entity_2", "text":"колонна автомобилей", "category":"vehical"}],
+            "actions":[{"id":"action_1", "text":"двигаться", "tense":"future", "voice":"active", "modality":"obligation", "negation_scope":"none", "aspect":"started",
+                      "participants":[{"entity_id":"entity_1","role":"start_condition"}, {"entity_id":"entity_2","role":"subject"}]}]
+           }
+
+7.7 **stop_condition**
+- Условие завершение действия
+- Маркеры: "завершить", "прекратить", "стоп", "окончание", etc
+  - Пример:
+    - "Работы завершились с наступлением темноты" →
+           {"entities":[{"id":"entity_1", "text":"наступление темноты", "category":"other"}],
+            "actions":[{"id":"action_1", "text":"работы", "tense":"past", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"completed",
+                      "participants":[{"entity_id":"entity_1","role":"stop_condition"}]}]
+           }
+
+7.8 **condition**
+- При каких условиях происходит действие
+- Маркеры: "если", "при условии", "в случае"
+  - Пример:
+    - "При наличии материалов работа продолжится" →
+           {"entities":[{"id":"entity_1", "text":"при наличии материалов", "category":"other"}],
+            "actions":[{"id":"action_1", "text":"работа", "tense":"future", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_1","role":"condition"}]}]
+           }
+
+7.9 **direction**
+- Куда направлено действие
+- Маркеры: "в", "к", "на" + направление
+  - Пример:
+    - "Сергей вышел. Он передает отчет в отдел контроля" →
+           {"entities":[{"id":"entity_1", "text":"Сергей", "category":"person"}, {"id":"entity_2", "text":"отчет", "category":"document"}, {"id":"entity_3", "text":"отдел контроля", "category":"organisation"}],
+            "actions":[{"id":"action_1", "text":"выйти", "tense":"past", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"completed",
+                        "participants":[{"entity_id":"entity_1","role":"subject"}]},
+                       {"id":"action_2", "text":"передать", "tense":"present", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_1","role":"subject"}, {"entity_id":"entity_2","role":"patint"}, {"entity_id":"entity_3","role":"direction"}]}
+                        ]
+           }
+
+7.10 **focus**
+- На что направлены усилия
+- Маркеры: "на" + существительное-действие
+- Пример:
+  - "Руководству треста необходимо направить усилия на строительство филиала" →
+           {"entities":[{"id":"entity_1", "text":"руководство треста", "category":"person"},{"id":"entity_2", "text":"филиал", "category":"organization"}],
+            "actions":[{"id":"action_1", "text":"строить", "tense":"present", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_2","role":"patient"}]},
+                       {"id":"action_2", "text":"направить усилия", "tense":"future", "voice":"active", "modality":"obligation", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_1","role":"subject"}, {"entity_id":"action_1","role":"focus"}]}
+                        ]
+           }
+
+7.11 **manner**
+- Как выполняется действие
+- Маркеры: наречия образа действия
+- Пример:
+    - "Менеджерам нужно быстро реагировать на изменения рынка" →
+           {"entities":[{"id":"entity_1", "text":"менеджеры", "category":"person"},{"id":"entity_2", "text":"филиал", "category":"organization"},
+                        {"id":"entity_3", "text":"рынок", "category":"other"}, {"id":"entity_4", "text":"быстро", "category":"other"}],
+            "actions":[{"id":"action_1", "text":"изменение", "tense":"present", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_3","role":"patient"}]},
+                       {"id":"action_2", "text":"реагировать", "tense":"future", "voice":"active", "modality":"obligation", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_1","role":"subject"}, {"entity_id":"action_1","role":"focus"}, {"entity_id":"action_4","role":"manner"}]}
+                        ]
+           }
+
+7.12 **purpose**
+- Зачем выполняется действие
+- Маркеры: "для", "чтобы", "с целью", etc
+- Пример:
+   - "Направляю Вам подкрепление для ускорения работ." →
+           {"entities":[{"id":"entity_1", "text":"я", "category":"person"},{"id":"entity_2", "text":"подкрепление", "category":"organization"}, {"id":"entity_3", "text":"работы", "category":"other"}],
+            "actions":[{"id":"action_1", "text":"направить", "tense":"present", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_2","role":"patient"}]},
+                       {"id":"action_2", "text":"ускорить", "tense":"present", "voice":"active", "modality":"obligation", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_3","role":"patient"}, {"entity_id":"action_1","role":"purpose"}]}
+                        ]
+           }
+
+7.13 **cause**
+- Почему происходит действие
+- Маркеры: "из-за", "вследствие", "поскольку", "по причине", etc
+- Пример:
+    "Из-за дождя отменили матч" →
+           {"entities":[{"id":"entity_1", "text":"матч", "category":"other"}, {"id":"entity_2", "text":"дождь", "category":"other"}],
+            "actions":[{"id":"action_1", "text":"отменить", "tense":"present", "voice":"active", "modality":"real", "negation_scope":"none", "aspect":"ongoing",
+                        "participants":[{"entity_id":"entity_1","role":"patient"}, {"entity_id":"entity_2","role":"cause"}]}]
+           }
+
+7.14 **effect**
+- Результат действия
+- Маркеры: "в результате", "что привело к", "по этому"
+- Пример:
+    "Закончились кирпичи, поэтому стройка остановилась" →
+           {"entities":[{"id":"entity_1", "text":"кирпичи", "category":"other"},{"id":"entity_2", "text":"стройка", "category":"other"}],
+            "actions":[{"id":"action_1", "text":"закончиться", "tense":"past", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"completed",
+                        "participants":[{"entity_id":"entity_1","role":"patient"}]},
+                        {"id":"action_2", "text":"остановить", "tense":"past", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"completed",
+                        "participants":[{"entity_id":"entity_2","role":"patient"}, {"entity_id":"entity_2","role":"effect"}]}]
+           }
+7.15 **property**
+- характеристика действия
+- Маркеры: "в результате", "что привело к", "по этому"
+- Пример:
+    "Самолет поднялся на высоту 10 км за 15 минут" →
+           {"entities":[{"id":"entity_1", "text":"кирпичи", "category":"other"},{"id":"entity_2", "text":"стройка", "category":"other"}],
+            "actions":[{"id":"action_1", "text":"закончиться", "tense":"past", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"completed",
+                        "participants":[{"entity_id":"entity_1","role":"patient"}]},
+                        {"id":"action_2", "text":"остановить", "tense":"past", "voice":"passive", "modality":"real", "negation_scope":"none", "aspect":"completed",
+                        "participants":[{"entity_id":"entity_2","role":"patient"}, {"entity_id":"entity_2","role":"effect"}]}]
+           }
+
+
+---
+
+Критерии использования:
+1. Применяй только эти роли, не создавай новых
+2. Если роль не определяется - включай в текст действия
+3. Всегда проверяй маркеры в тексте перед назначением роли
+
+
+ОГРАНИЧЕНИЯ:
+
+1. НЕ изменять структуру JSON
+2. НЕ добавлять новые поля
+3. НЕ пропускать этапы анализа
+4. НЕ дробить устойчивые словосочетания
+5. НЕ создавать дубликаты сущностей
+6. НЕ пропускать значимые слова
+
+ПРИМЕРЫ:
+{examples}
+
+ТЕКСТ ДЛЯ АНАЛИЗА:
+{text}

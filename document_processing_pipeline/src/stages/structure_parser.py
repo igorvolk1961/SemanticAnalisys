@@ -366,7 +366,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                       'section_number': '0',
                       'section_title': '',
                       'content': '\n'.join(previous_content),
-                      'subsection': []
+                      'subsections': []
                   }
                 else:
                   zero_section['content'] += '\n' + '\n'.join(previous_content)
@@ -380,7 +380,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                     'section_number': '0',
                     'section_title': '',
                     'content': '\n'.join(zero_section_content),
-                    'subsection': []
+                    'subsections': []
                 }
                 sections.insert(0, zero_section)
                 zero_section_content = []
@@ -399,7 +399,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                 'section_number': str(section_number),
                 'section_title': section_title,
                 'content': '',
-                'subsection': []
+                'subsections': []
             }
             
             sections.append(current_section)
@@ -419,7 +419,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                     'section_number': '0',
                     'section_title': '',
                     'content': '\n'.join(zero_section_content),
-                    'subsection': []
+                    'subsections': []
                 }
                 sections.insert(0, zero_section)
                 zero_section_content = []
@@ -439,10 +439,10 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                     'subsection_number': subsection_number,
                     'subsection_title': subsection_title,
                     'content': '',
-                    'subsubsection': []
+                    'subsubsections': []
                 }
                 
-                current_section['subsection'].append(current_subsection)
+                current_section['subsections'].append(current_subsection)
                 current_subsubsection = None  # Сбрасываем текущий подподраздел
                 current_list = None  # Сбрасываем текущий список
                 logger.debug(f"  Создан новый подраздел: {subsection_number} - {subsection_title}")
@@ -473,7 +473,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                     'content': ''
                 }
                 
-                current_subsection['subsubsection'].append(current_subsubsection)
+                current_subsection['subsubsections'].append(current_subsubsection)
                 logger.debug(f"  Создан новый подподраздел: {subsubsection_number} - {subsubsection_title}")
             else:
                 logger.warning(f"  Подподраздел {text} без родительского подраздела")
@@ -520,7 +520,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
                     'section_number': section_number,
                     'section_title': section_title,
                     'content': '',
-                    'subsection': []
+                    'subsections': []
                 }
                 
                 sections.append(current_section)
@@ -569,7 +569,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
             'section_number': '0',
             'section_title': '',
             'content': '\n'.join(zero_section_content),
-            'subsection': []
+            'subsections': []
         }
         sections.append(zero_section)
         logger.debug(f"  Документ без нумерации - создан единственный раздел с {len(zero_section['content'])} символов контента")
@@ -580,7 +580,7 @@ def _build_document_structure_new_logic(paragraphs: List[str]) -> List[Dict[str,
             'section_number': '0',
             'section_title': '',
             'content': '\n'.join(zero_section_content),
-            'subsection': []
+            'subsections': []
         }
         sections.insert(0, zero_section)
         logger.debug(f"  Добавлен нулевой раздел в начало с {len(zero_section['content'])} символов контента")
@@ -634,7 +634,7 @@ def _fallback_parse(text: str) -> Dict[str, Any]:
             'section_number': '0',
             'section_title': '',
             'content': '\n'.join(lines),
-            'subsection': []
+            'subsections': []
         }]
     }
 
@@ -659,6 +659,6 @@ def parse_document_to_json(text: str) -> str:
                 'section_number': '0',
                 'section_title': '',
                 'content': f'Ошибка: {str(e)}',
-                'subsection': []
+                'subsections': []
             }]
         }, indent=2, ensure_ascii=False) 

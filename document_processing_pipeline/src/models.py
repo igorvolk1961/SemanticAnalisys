@@ -15,6 +15,7 @@ class ProcessingStage(str, Enum):
     STRUCTURE_EXTRACTION = "structure_extraction"
     LINGUISTIC_ANALYSIS = "linguistic_analysis"
     SEMANTIC_ROLES = "semantic_roles"
+    TOPIC_FRAGMENTATION = "topic_fragmentation"
     LLM_PROCESSING = "llm_processing"
     COMPLETED = "completed"
     ERROR = "error"
@@ -38,6 +39,7 @@ class DocumentState(BaseModel):
     structure: Optional[Dict[str, Any]] = Field(None, description="Структурированные данные")
     linguistic_analysis: Optional[Dict[str, Any]] = Field(None, description="Лингвистический анализ")
     semantic_roles: Optional[Dict[str, Any]] = Field(None, description="Семантические роли")
+    topic_fragments: Optional[Dict[str, Any]] = Field(None, description="Тематические фрагменты")
     llm_results: Optional[Dict[str, Any]] = Field(None, description="Результаты LLM обработки")
     
     # Метаданные

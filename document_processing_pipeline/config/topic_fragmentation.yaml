@@ -1,0 +1,19 @@
+paths:
+  prompt: prompts/prompt_get_topics.json5
+  examples: config/examples_empty.yaml
+
+processing:
+  backend_config: config/model/openai_vllm_remote.yaml
+
+extraction:
+  content_path:
+    - "sections[].content"
+    - "sections[].subsections[].content"
+    - "sections[].subsections[].subsubsections[].content"
+  remove_paths:
+    - "sections[].section_title"
+    - "sections[].content"
+    - "sections[].subsections[].section_title"
+    - "sections[].subsections[].content"
+    - "sections[].subsections[].subsubsections[].section_title"
+    - "sections[].subsections[].subsubsections[].content"
