@@ -32,14 +32,13 @@ class TopicFragmentationStage(BaseStage):
                 config = yaml.safe_load(f)
             
             # Импортируем необходимые модули
-            from processing.fragment_extractor import extract_fragments
+            from processing.fragment_parent_extractor import extract_fragment_parents
             from processing.llm_batch_processor import LLMBatchProcessor
-            from backends.base import create_backend
             from config import config as app_config
             
             # Извлекаем фрагменты из структуры документа
-            fragments = extract_fragments(state.structure, config)
-            texts = [frag.get("content", frag.get("text", "")) for frag in fragments]
+            fragment_parents = extract_fragment_parents(state.structure, config)
+            texts = [parent.get("content", parent.get("text", "")) for parent in fragment_parents]
             
             if not texts:
                 logger.warning("Не найдено текстов для фрагментации")
@@ -60,12 +59,12 @@ class TopicFragmentationStage(BaseStage):
                 results = await processor.process_batch(texts)
                 
                 # Вставляем результаты обратно в структуру документа
-                for frag, result in zip(fragments, results):
+                for parent, result in zip(fragment_parents, results):
                     # Вставляем напрямую fragments из результата, минуя reasoning
                     if "fragments" in result:
-                        frag["fragments"] = result["fragments"]
+                        parent["fragments"] = result["fragments"]
                     else:
-                        frag["fragments"] = []
+                        parent["fragments"] = []
                 
                 # Сохраняем результаты
                 state.topic_fragments = {
@@ -75,7 +74,7 @@ class TopicFragmentationStage(BaseStage):
                 }
                 
                 # Обновляем структуру документа с фрагментами
-                state.structure = _update_document_structure(state.structure, fragments)
+                state.structure = _update_document_structure(state.structure, fragment_parents)
             
             state.processing_stage = ProcessingStage.TOPIC_FRAGMENTATION
             

@@ -1,8 +1,8 @@
-# processing/fragment_extractor.py
+# processing/fragment_parent_extractor.py
 from typing import Dict, Any, List, Generator
 
 
-def extract_fragments(document: Dict[str, Any], config: Dict) -> List[Dict[str, Any]]:
+def extract_fragment_parents(document: Dict[str, Any], config: Dict) -> List[Dict[str, Any]]:
     """Извлекает фрагменты текста из документа по указанным в конфигурации путям"""
     fragments = []
 

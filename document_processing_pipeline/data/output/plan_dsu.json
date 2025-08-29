@@ -1,6 +1,6 @@
 {
   "document_id": "doc_plan_dsu",
-  "processing_stage": "structure_extraction",
+  "processing_stage": "cache_check",
   "is_completed": false,
   "errors": [
     "Ошибка topic_fragmentation: SSH authentication failed"
