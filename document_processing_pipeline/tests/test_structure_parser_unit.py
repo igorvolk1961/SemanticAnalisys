@@ -10,7 +10,7 @@ from pathlib import Path
 # Добавляем путь к модулям
 sys.path.append(str(Path(__file__).parent.parent / "src"))
 
-from stages.structure_parser import (
+from processing.structure_parser import (
     parse_document_to_dict,
     parse_document_to_json,
     _is_section_not_list,

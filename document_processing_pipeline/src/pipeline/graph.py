@@ -17,14 +17,12 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
 
 from models import DocumentState, ProcessingStage
-from stages.base import (
-    CacheCheckStage,
-    StructureExtractionStage,
-    TopicFragmentationStage,
-    LinguisticAnalysisStage,
-    SemanticRolesStage,
-    LLMProcessingStage
-)
+from stages.cache_check import CacheCheckStage
+from stages.structure_extraction import StructureExtractionStage
+from stages.topic_fragmentation import TopicFragmentationStage
+from stages.linguistic_analysis import LinguisticAnalysisStage
+from stages.semantic_roles import SemanticRolesStage
+from stages.llm_processing import LLMProcessingStage
 from config import config
 
 
@@ -95,44 +93,72 @@ class DocumentProcessingPipeline:
         
         # Условные переходы после cache_check
         if "cache_check" in self.stages and self.stages["cache_check"].is_enabled():
+            # Создаем словарь переходов только для включенных этапов
+            cache_check_edges = {"end": END}
+            
+            if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
+                cache_check_edges["structure_extraction"] = "structure_extraction"
+            if "topic_fragmentation" in self.stages and self.stages["topic_fragmentation"].is_enabled():
+                cache_check_edges["topic_fragmentation"] = "topic_fragmentation"
+            if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
+                cache_check_edges["linguistic_analysis"] = "linguistic_analysis"
+            if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
+                cache_check_edges["semantic_roles"] = "semantic_roles"
+            if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
+                cache_check_edges["llm_processing"] = "llm_processing"
+            
             self.graph.add_conditional_edges(
                 "cache_check",
                 self._should_run_structure_extraction,
-                                {
-                    "structure_extraction": "structure_extraction",
-                    "topic_fragmentation": "topic_fragmentation",
-                    "linguistic_analysis": "linguistic_analysis", 
-                    "semantic_roles": "semantic_roles", 
-                    "llm_processing": "llm_processing",
-                    "end": END
-                }
+                cache_check_edges
             )
-            logger.info("Добавлена условная связь: cache_check -> (structure_extraction | linguistic_analysis | semantic_roles | llm_processing | end)")
+            enabled_stages = [k for k in cache_check_edges.keys() if k != "end"]
+            logger.info(f"Добавлена условная связь: cache_check -> ({' | '.join(enabled_stages)} | end)")
             
             # Добавляем переходы ТОЛЬКО между этапами, которые могут выполняться после cache_check
             if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
-                self.graph.add_edge("structure_extraction", "topic_fragmentation")
-                logger.info("Добавлена связь: structure_extraction -> topic_fragmentation")
+                # structure_extraction -> следующий включенный этап
+                next_stage = self._get_next_enabled_stage("topic_fragmentation")
+                if next_stage:
+                    self.graph.add_edge("structure_extraction", next_stage)
+                    logger.info(f"Добавлена связь: structure_extraction -> {next_stage}")
+                else:
+                    self.graph.add_edge("structure_extraction", END)
+                    logger.info("Добавлена связь: structure_extraction -> end")
             
             if "topic_fragmentation" in self.stages and self.stages["topic_fragmentation"].is_enabled():
-                self.graph.add_edge("topic_fragmentation", "linguistic_analysis")
-                logger.info("Добавлена связь: topic_fragmentation -> linguistic_analysis")
+                # topic_fragmentation -> следующий включенный этап
+                next_stage = self._get_next_enabled_stage("linguistic_analysis")
+                if next_stage:
+                    self.graph.add_edge("topic_fragmentation", next_stage)
+                    logger.info(f"Добавлена связь: topic_fragmentation -> {next_stage}")
+                else:
+                    self.graph.add_edge("topic_fragmentation", END)
+                    logger.info("Добавлена связь: topic_fragmentation -> end")
             
             if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
-                self.graph.add_edge("linguistic_analysis", "semantic_roles")
-                logger.info("Добавлена связь: linguistic_analysis -> semantic_roles")
+                # linguistic_analysis -> следующий включенный этап
+                next_stage = self._get_next_enabled_stage("semantic_roles")
+                if next_stage:
+                    self.graph.add_edge("linguistic_analysis", next_stage)
+                    logger.info(f"Добавлена связь: linguistic_analysis -> {next_stage}")
+                else:
+                    self.graph.add_edge("linguistic_analysis", END)
+                    logger.info("Добавлена связь: linguistic_analysis -> end")
             
             if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
                 # Условный переход к LLM обработке
+                semantic_edges = {"end": END}
+                if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
+                    semantic_edges["llm_processing"] = "llm_processing"
+                
                 self.graph.add_conditional_edges(
                     "semantic_roles",
                     self._should_use_llm,
-                    {
-                        "llm_processing": "llm_processing",
-                        "end": END
-                    }
+                    semantic_edges
                 )
-                logger.info("Добавлена условная связь: semantic_roles -> (llm_processing | end)")
+                enabled_llm = "llm_processing" if "llm_processing" in semantic_edges else ""
+                logger.info(f"Добавлена условная связь: semantic_roles -> ({enabled_llm} | end)")
             
             if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
                 self.graph.add_edge("llm_processing", END)
@@ -164,6 +190,20 @@ class DocumentProcessingPipeline:
         
         logger.info("Все связи между узлами добавлены")
     
+    def _get_next_enabled_stage(self, start_stage: str) -> str:
+        """Находит следующий включенный этап после указанного"""
+        stage_order = ["topic_fragmentation", "linguistic_analysis", "semantic_roles", "llm_processing"]
+        
+        try:
+            start_index = stage_order.index(start_stage)
+            for stage in stage_order[start_index:]:
+                if stage in self.stages and self.stages[stage].is_enabled():
+                    return stage
+        except ValueError:
+            pass
+        
+        return None
+    
     def _should_run_structure_extraction(self, state: DocumentState) -> str:
         """Определяет следующий этап после cache_check на основе уже загруженных данных"""
         logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ вызвана. Этап: {state.processing_stage}, структура: {bool(state.structure)}")
@@ -181,30 +221,39 @@ class DocumentProcessingPipeline:
             if state.topic_fragments:
                 logger.info("Тематические фрагменты найдены в кэше, пропускаем topic_fragmentation")
                 
-                # Если лингвистический анализ тоже в кэше, пропускаем и его
-                if state.linguistic_analysis:
-                    logger.info("Лингвистический анализ найден в кэше, пропускаем linguistic_analysis")
-                    
-                    # Если семантические роли тоже в кэше, пропускаем и их
-                    if state.semantic_roles:
-                        logger.info("Семантические роли найдены в кэше, пропускаем semantic_roles")
+                # Проверяем включенные этапы и переходим к следующему доступному
+                if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
+                    if state.linguistic_analysis:
+                        logger.info("Лингвистический анализ найден в кэше, пропускаем linguistic_analysis")
                         
-                        # Если LLM результаты тоже в кэше, завершаем
-                        if state.llm_results:
-                            logger.info("LLM результаты найдены в кэше, завершаем обработку")
-                            return "end"
-                        elif "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
-                            logger.info("Переход к LLM обработке")
-                            return "llm_processing"
+                        # Проверяем семантические роли
+                        if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
+                            if state.semantic_roles:
+                                logger.info("Семантические роли найдены в кэше, пропускаем semantic_roles")
+                                
+                                # Проверяем LLM обработку
+                                if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
+                                    if state.llm_results:
+                                        logger.info("LLM результаты найдены в кэше, завершаем обработку")
+                                        return "end"
+                                    else:
+                                        logger.info("Переход к LLM обработке")
+                                        return "llm_processing"
+                                else:
+                                    logger.info("LLM отключен, завершаем")
+                                    return "end"
+                            else:
+                                logger.info("Семантические роли не найдены, переход к semantic_roles")
+                                return "semantic_roles"
                         else:
-                            logger.info("LLM отключен, завершаем")
+                            logger.info("Семантические роли отключены, завершаем")
                             return "end"
                     else:
-                        logger.info("Семантические роли не найдены, переход к semantic_roles")
-                        return "semantic_roles"
+                        logger.info("Лингвистический анализ не найден, переход к linguistic_analysis")
+                        return "linguistic_analysis"
                 else:
-                    logger.info("Лингвистический анализ не найден, переход к linguistic_analysis")
-                    return "linguistic_analysis"
+                    logger.info("Лингвистический анализ отключен, завершаем")
+                    return "end"
             else:
                 logger.info("Тематические фрагменты не найдены, переход к topic_fragmentation")
                 return "topic_fragmentation"

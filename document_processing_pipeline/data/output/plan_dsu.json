@@ -1,9 +1,9 @@
 {
   "document_id": "doc_plan_dsu",
-  "processing_stage": "llm_processing",
-  "is_completed": true,
+  "processing_stage": "structure_extraction",
+  "is_completed": false,
   "errors": [
-    "Ошибка topic_fragmentation: unexpected indent (base_backend.py, line 21)"
+    "Ошибка topic_fragmentation: SSH authentication failed"
   ],
   "structure": {
     "type": "document",
@@ -86,28 +86,8 @@
       }
     ]
   },
-  "linguistic_analysis": {
-    "tokens": [],
-    "morphology": {},
-    "syntax": {},
-    "entities": []
-  },
-  "semantic_roles": {
-    "predicates": [],
-    "roles": {},
-    "confidence": 0.0
-  },
-  "llm_results": {
-    "summary": "Краткое содержание документа",
-    "keywords": [
-      "ключевое",
-      "слово"
-    ],
-    "sentiment": "neutral",
-    "topics": [
-      "тема1",
-      "тема2"
-    ]
-  },
+  "linguistic_analysis": null,
+  "semantic_roles": null,
+  "llm_results": null,
   "cached_result": null
 }
