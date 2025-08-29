@@ -38,7 +38,7 @@ class CacheCheckStage(BaseStage):
         cached_results = {}
         cache_errors = []
         
-        for stage in ["structure_extraction", "linguistic_analysis", "semantic_roles", "llm_processing"]:
+        for stage in ["structure_extraction", "topic_fragmentation", "linguistic_analysis", "semantic_roles", "llm_processing"]:
             try:
                 cached_data = cache_manager.get(state.text, stage)
                 if cached_data:

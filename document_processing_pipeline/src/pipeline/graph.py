@@ -127,14 +127,23 @@ class DocumentProcessingPipeline:
                     logger.info("Добавлена связь: structure_extraction -> end")
             
             if "topic_fragmentation" in self.stages and self.stages["topic_fragmentation"].is_enabled():
-                # topic_fragmentation -> следующий включенный этап
-                next_stage = self._get_next_enabled_stage("linguistic_analysis")
-                if next_stage:
-                    self.graph.add_edge("topic_fragmentation", next_stage)
-                    logger.info(f"Добавлена связь: topic_fragmentation -> {next_stage}")
-                else:
-                    self.graph.add_edge("topic_fragmentation", END)
-                    logger.info("Добавлена связь: topic_fragmentation -> end")
+                # Создаем словарь переходов только для включенных этапов
+                topic_fragmentation_edges = {"end": END}
+                
+                if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
+                    topic_fragmentation_edges["linguistic_analysis"] = "linguistic_analysis"
+                if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
+                    topic_fragmentation_edges["semantic_roles"] = "semantic_roles"
+                if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
+                    topic_fragmentation_edges["llm_processing"] = "llm_processing"
+                
+                self.graph.add_conditional_edges(
+                    "topic_fragmentation",
+                    self._should_run_topic_fragmentation,
+                    topic_fragmentation_edges
+                )
+                enabled_stages = [k for k in topic_fragmentation_edges.keys() if k != "end"]
+                logger.info(f"Добавлена условная связь: topic_fragmentation -> ({' | '.join(enabled_stages)} | end)")
             
             if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
                 # linguistic_analysis -> следующий включенный этап
@@ -206,60 +215,62 @@ class DocumentProcessingPipeline:
     
     def _should_run_structure_extraction(self, state: DocumentState) -> str:
         """Определяет следующий этап после cache_check на основе уже загруженных данных"""
-        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ вызвана. Этап: {state.processing_stage}, структура: {bool(state.structure)}")
-        logger.info(f"  Тематические фрагменты: {bool(state.topic_fragments)}, лингвистический анализ: {bool(state.linguistic_analysis)}, семантические роли: {bool(state.semantic_roles)}")
-        logger.info(f"  LLM результаты: {bool(state.llm_results)}")
+        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ cache_check вызвана. Этап: {state.processing_stage}")
+        logger.info(f"  Структура: {bool(state.structure)}, тематические фрагменты: {bool(state.topic_fragments)}")
         
-        # Логика: если данные загружены из кэша, пропускаем соответствующие этапы
-        # Проверяем только наличие данных, а не processing_stage
-        
-        # Если структура уже загружена из кэша, пропускаем structure_extraction
+        # Если структура есть в кэше, пропускаем structure_extraction
         if state.structure:
             logger.info("Структура найдена в кэше, пропускаем structure_extraction")
             
-            # Если тематические фрагменты тоже в кэше, пропускаем и их
+            # Если тематические фрагменты тоже есть в кэше, пропускаем и их
             if state.topic_fragments:
-                logger.info("Тематические фрагменты найдены в кэше, пропускаем topic_fragmentation")
-                
-                # Проверяем включенные этапы и переходим к следующему доступному
-                if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
-                    if state.linguistic_analysis:
-                        logger.info("Лингвистический анализ найден в кэше, пропускаем linguistic_analysis")
-                        
-                        # Проверяем семантические роли
-                        if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
-                            if state.semantic_roles:
-                                logger.info("Семантические роли найдены в кэше, пропускаем semantic_roles")
-                                
-                                # Проверяем LLM обработку
-                                if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
-                                    if state.llm_results:
-                                        logger.info("LLM результаты найдены в кэше, завершаем обработку")
-                                        return "end"
-                                    else:
-                                        logger.info("Переход к LLM обработке")
-                                        return "llm_processing"
-                                else:
-                                    logger.info("LLM отключен, завершаем")
-                                    return "end"
-                            else:
-                                logger.info("Семантические роли не найдены, переход к semantic_roles")
-                                return "semantic_roles"
-                        else:
-                            logger.info("Семантические роли отключены, завершаем")
-                            return "end"
-                    else:
-                        logger.info("Лингвистический анализ не найден, переход к linguistic_analysis")
-                        return "linguistic_analysis"
-                else:
-                    logger.info("Лингвистический анализ отключен, завершаем")
-                    return "end"
+                logger.info("Тематические фрагменты тоже найдены в кэше, пропускаем topic_fragmentation")
+                return self._get_next_enabled_stage("linguistic_analysis") or "end"
             else:
                 logger.info("Тематические фрагменты не найдены, переход к topic_fragmentation")
                 return "topic_fragmentation"
         else:
             logger.info("Структура не найдена, переход к structure_extraction")
             return "structure_extraction"
+
+    def _should_run_topic_fragmentation(self, state: DocumentState) -> str:
+        """Определяет следующий этап после topic_fragmentation на основе уже загруженных данных"""
+        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ topic_fragmentation вызвана. Этап: {state.processing_stage}")
+        logger.info(f"  Тематические фрагменты: {bool(state.topic_fragments)}")
+        
+        # Простая логика: если тематические фрагменты есть в кэше, пропускаем topic_fragmentation
+        if state.topic_fragments:
+            logger.info("Тематические фрагменты найдены в кэше, пропускаем topic_fragmentation")
+            return self._get_next_enabled_stage("linguistic_analysis") or "end"
+        else:
+            logger.info("Тематические фрагменты не найдены, переход к topic_fragmentation")
+            return "topic_fragmentation"
+
+    def _should_run_linguistic_analysis(self, state: DocumentState) -> str:
+        """Определяет следующий этап после linguistic_analysis на основе уже загруженных данных"""
+        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ linguistic_analysis вызвана. Этап: {state.processing_stage}")
+        logger.info(f"  Лингвистический анализ: {bool(state.linguistic_analysis)}")
+        
+        # Простая логика: если лингвистический анализ есть в кэше, пропускаем linguistic_analysis
+        if state.linguistic_analysis:
+            logger.info("Лингвистический анализ найден в кэше, пропускаем linguistic_analysis")
+            return self._get_next_enabled_stage("semantic_roles") or "end"
+        else:
+            logger.info("Лингвистический анализ не найден, переход к linguistic_analysis")
+            return "linguistic_analysis"
+
+    def _should_run_semantic_roles(self, state: DocumentState) -> str:
+        """Определяет следующий этап после semantic_roles на основе уже загруженных данных"""
+        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ semantic_roles вызвана. Этап: {state.processing_stage}")
+        logger.info(f"  Семантические роли: {bool(state.semantic_roles)}")
+        
+        # Простая логика: если семантические роли есть в кэше, пропускаем semantic_roles
+        if state.semantic_roles:
+            logger.info("Семантические роли найдены в кэше, пропускаем semantic_roles")
+            return self._get_next_enabled_stage("llm_processing") or "end"
+        else:
+            logger.info("Семантические роли не найдены, переход к semantic_roles")
+            return "semantic_roles"
 
     def _should_use_llm(self, state: DocumentState) -> str:
         """Определение, нужно ли использовать LLM"""
