@@ -119,6 +119,10 @@ class ConfigManager:
         
         return value
     
+    def get_config(self) -> Dict[str, Any]:
+        """Получение всей конфигурации"""
+        return self._config
+    
     def get_backend_config(self) -> BackendConfig:
         """Получение конфигурации бэкенда"""
         backend_type = self.get("backends.type", "ollama")

@@ -162,4 +162,103 @@ python src/api/main.py
 ### SSH туннели
 - Безопасное подключение к удаленным LLM серверам
 - Автоматическое управление SSH соединениями
-- Поддержка Windows и Linux окружений 
+- Поддержка Windows и Linux окружений
+
+## 🔧 **Отладка и управление кэшем**
+
+### **Утилита отладки**
+
+Для управления кэшем и отладки пайплайна используйте утилиту `debug_tools.py`:
+
+```bash
+# Показать статус кэша
+python src/utils/debug_tools.py --status
+
+# Очистить весь кэш
+python src/utils/debug_tools.py --clear
+
+# Принудительный перезапуск с определенного этапа
+python src/utils/debug_tools.py --restart-stage "linguistic_analysis"
+
+# Принудительный перезапуск обработки фрагментов
+python src/utils/debug_tools.py --restart-fragments
+
+# Сброс настроек отладки
+python src/utils/debug_tools.py --reset-debug
+
+# Показать настройки отладки
+python src/utils/debug_tools.py --show-debug
+```
+
+### **Настройки отладки в config.yaml**
+
+```yaml
+debug:
+  force_restart_from_stage: null  # null = использовать кэш, или название этапа для принудительного перезапуска
+  force_restart_fragments: false  # Принудительно перезапустить обработку фрагментов
+  skip_fragment_cache: false      # Пропустить кэш фрагментов
+  verbose_logging: true           # Подробное логирование
+```
+
+### **Примеры использования**
+
+**1. Принудительный перезапуск с этапа лингвистического анализа:**
+```bash
+python src/utils/debug_tools.py --restart-stage "linguistic_analysis"
+```
+
+**2. Перезапуск только обработки фрагментов:**
+```bash
+python src/utils/debug_tools.py --restart-fragments
+```
+
+**3. Очистка кэша и полный перезапуск:**
+```bash
+python src/utils/debug_tools.py --clear
+python src/utils/debug_tools.py --reset-debug
+```
+
+### **Умное кэширование**
+
+Система автоматически:
+- ✅ Кэширует результаты обработки фрагментов на уровне документа
+- ✅ Пропускает повторную обработку фрагментов при наличии кэша
+- ✅ Позволяет принудительный перезапуск для отладки
+- ✅ Сохраняет иерархическую структуру с результатами анализа
+
+### **Логика кэширования фрагментов**
+
+**Условия использования кэша:**
+1. **Фрагмент не фиксирован** в конфигурации отладки
+2. **Все фрагменты обработаны** на текущем этапе (processed_fragments == total_fragments)
+3. **Нет ошибок** в кэшированных результатах
+4. **Не указан принудительный перезапуск** с этапа или он позже текущего
+
+**В противном случае** - повторяется обработка всех фрагментов текущего этапа.
+
+### **Отладка конкретного фрагмента**
+
+```bash
+# Отладка фрагмента 5 в секции 1, подсекции 2
+python src/utils/debug_tools.py --debug-fragment 1 2 null 5
+
+# Отладка любого фрагмента в секции 1
+python src/utils/debug_tools.py --debug-fragment 1 null null null
+
+# Отладка конкретного фрагмента (только номер фрагмента)
+python src/utils/debug_tools.py --debug-fragment null null null 10
+
+# Отключить отладку фрагмента
+python src/utils/debug_tools.py --disable-debug-fragment
+```
+
+**В конфигурации:**
+```yaml
+debug:
+  debug_fragment:
+    enabled: true
+    section_number: 1        # Номер раздела (null = любой)
+    subsection_number: 2     # Номер подраздела (null = любой)
+    subsubsection_number: null  # Номер подподраздела (null = любой)
+    fragment_number: 5       # Номер фрагмента (null = любой)
+``` 

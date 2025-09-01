@@ -18,6 +18,14 @@ sys.path.append(str(Path(__file__).parent.parent))
 from config import config
 
 
+class DateTimeEncoder(json.JSONEncoder):
+    """Кастомный JSON encoder для обработки datetime объектов"""
+    def default(self, obj):
+        if isinstance(obj, datetime):
+            return obj.isoformat()
+        return super().default(obj)
+
+
 class CacheManager:
     """Менеджер кэширования"""
     
@@ -128,7 +136,7 @@ class CacheManager:
             
             # Сохраняем в JSON файл
             with open(self.cache_file, 'w', encoding='utf-8') as f:
-                json.dump(cache_data, f, ensure_ascii=False, indent=2)
+                json.dump(cache_data, f, ensure_ascii=False, indent=2, cls=DateTimeEncoder)
             
             logger.debug(f"Persistent кэш сохранен: {len(cache_data)} записей")
             
@@ -218,14 +226,26 @@ class CacheManager:
             logger.exception(f"Ошибка получения из кэша: {e}")  # Критическая ошибка
             return None
     
-    def set(self, text: str, stage: str, data: Dict[str, Any]) -> bool:
+    def set(self, text: str, stage: str, data: Any) -> bool:
         """Сохранение данных в кэш"""
         if not self.cache_config.enabled:
             return False
         
         try:
             cache_key = self._generate_cache_key(text, stage)
-            json_data = json.dumps(data, ensure_ascii=False)
+            
+            # Проверяем, является ли data Pydantic моделью
+            if hasattr(data, 'dict'):
+                # Если это Pydantic модель, используем метод dict()
+                serialized_data = data.dict()
+            elif isinstance(data, dict):
+                # Если это уже словарь
+                serialized_data = data
+            else:
+                # Для других типов данных
+                serialized_data = data
+            
+            json_data = json.dumps(serialized_data, ensure_ascii=False, cls=DateTimeEncoder)
             
             # Сначала пробуем Redis
             if self.redis_client:
@@ -239,7 +259,7 @@ class CacheManager:
             # Всегда сохраняем в persistent in-memory кэш как fallback
             expires_at = datetime.now() + timedelta(seconds=self.cache_config.ttl)
             self.memory_cache[cache_key] = {
-                "data": data,
+                "data": serialized_data,
                 "expires_at": expires_at
             }
             logger.info(f"Данные сохранены в persistent кэш для этапа {stage}")

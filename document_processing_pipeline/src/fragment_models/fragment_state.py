@@ -53,6 +53,27 @@ class FragmentProcessingResult(BaseModel):
     processing_time: Optional[float] = Field(None, description="Время обработки в секундах")
     errors: List[str] = Field(default_factory=list)
     
+    def dict(self, *args, **kwargs):
+        """Переопределяем dict для правильной сериализации фрагментов"""
+        data = super().dict(*args, **kwargs)
+        
+        # Сериализуем фрагменты правильно
+        if "fragments" in data and isinstance(data["fragments"], list):
+            serialized_fragments = []
+            for fragment in data["fragments"]:
+                if hasattr(fragment, 'dict'):
+                    # Если это Pydantic модель
+                    serialized_fragments.append(fragment.dict())
+                elif isinstance(fragment, dict):
+                    # Если это уже словарь
+                    serialized_fragments.append(fragment)
+                else:
+                    # Если это другой объект, преобразуем в строку
+                    serialized_fragments.append(str(fragment))
+            data["fragments"] = serialized_fragments
+        
+        return data
+    
     class Config:
         json_encoders = {
             datetime: lambda v: v.isoformat()

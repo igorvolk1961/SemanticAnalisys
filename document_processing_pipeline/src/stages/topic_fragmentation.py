@@ -54,27 +54,63 @@ class TopicFragmentationStage(BaseStage):
                     'max_retries': 3
                 }
                 
-                # Обрабатываем фрагменты с помощью LLM
-                processor = LLMBatchProcessor(backend_config, llm_app_config)
-                results = await processor.process_batch(texts)
+                # Обрабатываем фрагменты по одному, чтобы сохранить результаты успешных
+                results = []
+                successful_count = 0
+                failed_count = 0
                 
-                # Вставляем результаты обратно в структуру документа
-                for parent, result in zip(fragment_parents, results):
-                    # Вставляем напрямую fragments из результата, минуя reasoning
-                    if "fragments" in result:
-                        parent["fragments"] = result["fragments"]
-                    else:
-                        parent["fragments"] = []
+                for i, (text, parent) in enumerate(zip(texts, fragment_parents)):
+                    try:
+                        logger.info(f"Обработка раздела {i+1}/{len(texts)}: {parent.get('section_title', f'Раздел {i+1}')}")
+                        
+                        # Обрабатываем один раздел
+                        processor = LLMBatchProcessor(backend_config, llm_app_config)
+                        single_result = await processor.process_batch([text])
+                        
+                        if single_result and len(single_result) > 0:
+                            result = single_result[0]
+                            if not result.get('error'):
+                                # Успешная обработка
+                                results.append(result)
+                                successful_count += 1
+                                
+                                # Вставляем результат в структуру документа
+                                if "fragments" in result:
+                                    parent["fragments"] = result["fragments"]
+                                else:
+                                    parent["fragments"] = []
+                                
+                                logger.info(f"✅ Раздел {i+1} успешно обработан")
+                            else:
+                                # Ошибка обработки конкретного раздела
+                                logger.error(f"❌ Ошибка обработки раздела {i+1}: {result.get('error')}")
+                                results.append({"error": result.get('error'), "fragments": []})
+                                failed_count += 1
+                        else:
+                            logger.error(f"❌ Пустой результат для раздела {i+1}")
+                            results.append({"error": "Пустой результат", "fragments": []})
+                            failed_count += 1
+                            
+                    except Exception as e:
+                        logger.error(f"❌ Критическая ошибка обработки раздела {i+1}: {e}")
+                        results.append({"error": str(e), "fragments": []})
+                        failed_count += 1
+                        # Продолжаем обработку следующих разделов
+                        continue
                 
                 # Сохраняем результаты
                 state.topic_fragments = {
                     "fragments": results,
                     "total_fragments": len(results),
-                    "processing_stats": processor.stats
+                    "successful_fragments": successful_count,
+                    "failed_fragments": failed_count,
+                    "success_rate": successful_count / len(results) if results else 0.0
                 }
                 
                 # Обновляем структуру документа с фрагментами
                 state.structure = _update_document_structure(state.structure, fragment_parents)
+                
+                logger.info(f"Обработка завершена: {successful_count} успешно, {failed_count} с ошибками")
             
             state.processing_stage = ProcessingStage.TOPIC_FRAGMENTATION
             
@@ -87,7 +123,7 @@ class TopicFragmentationStage(BaseStage):
                 logger.warning(f"Не удалось сохранить тематические фрагменты в кэш: {e}")
             
         except Exception as e:
-            logger.error(f"Ошибка при делении на тематические фрагменты: {e}")
+            logger.error(f"Критическая ошибка при делении на тематические фрагменты: {e}")
             state.errors.append(f"Ошибка topic_fragmentation: {str(e)}")
             state.topic_fragments = {"fragments": [], "error": str(e)}
         

@@ -34,27 +34,38 @@ class FragmentProcessingPipeline:
     
     def _init_stages(self):
         """Инициализация этапов обработки фрагмента"""
-        self.stages = {
-            "linguistic_analysis": FragmentLinguisticAnalysisStage(),
-            "simple_coreference": FragmentSimpleCoreferenceStage(),
-            "llm_coreference": FragmentLLMCoreferenceStage(),
+        # Получаем конфигурацию
+        pipeline_config = config.get_pipeline_config()
+        fragment_stages_config = pipeline_config.fragment_stages
+        
+        # Создаем только включенные этапы
+        self.stages = {}
+        
+        # Этапы, которые могут быть включены
+        available_stages = {
+            "linguistic_analysis": FragmentLinguisticAnalysisStage,
+            "simple_coreference": FragmentSimpleCoreferenceStage,
+            "llm_coreference": FragmentLLMCoreferenceStage,
             # TODO: Добавить остальные этапы
-            # "simple_ellipsis": FragmentSimpleEllipsisStage(),
-            # "llm_ellipsis": FragmentLLMEllipsisStage(),
-            # "ner_spacy": FragmentNERSpacyStage(),
-            # "zeroshot_classification": FragmentZeroShotClassificationStage(),
-            # "rule_based_actions": FragmentRuleBasedActionsStage(),
-            # "llm_actions": FragmentLLMActionsStage(),
-            # "syntactic_parsing": FragmentSyntacticParsingStage(),
-            # "rule_based_roles": FragmentRuleBasedRolesStage(),
-            # "llm_roles": FragmentLLMRolesStage()
+            # "simple_ellipsis": FragmentSimpleEllipsisStage,
+            # "llm_ellipsis": FragmentLLMEllipsisStage,
+            # "ner_spacy": FragmentNERSpacyStage,
+            # "zeroshot_classification": FragmentZeroShotClassificationStage,
+            # "rule_based_actions": FragmentRuleBasedActionsStage,
+            # "llm_actions": FragmentLLMActionsStage,
+            # "syntactic_parsing": FragmentSyntacticParsingStage,
+            # "rule_based_roles": FragmentRuleBasedRolesStage,
+            # "llm_roles": FragmentLLMRolesStage
         }
         
-        # Настройка этапов из конфигурации
-        pipeline_config = config.get_pipeline_config()
-        for stage_name, enabled in pipeline_config.stages.items():
-            if stage_name in self.stages:
-                self.stages[stage_name].set_enabled(enabled)
+        # Создаем только включенные этапы
+        for stage_name, stage_class in available_stages.items():
+            enabled = fragment_stages_config.get(stage_name, False)
+            if enabled:
+                self.stages[stage_name] = stage_class()
+                logger.info(f"Этап фрагмента {stage_name}: включен")
+            else:
+                logger.info(f"Этап фрагмента {stage_name}: отключен")
     
     def _build_graph(self):
         """Построение графа обработки фрагмента"""
@@ -82,8 +93,8 @@ class FragmentProcessingPipeline:
         
         # Определяем первый узел для entrypoint
         first_node = None
-        for stage_name in ["linguistic_analysis", "semantic_roles", "llm_processing"]:
-            if stage_name in self.stages and self.stages[stage_name].is_enabled():
+        for stage_name in ["linguistic_analysis", "simple_coreference", "llm_coreference"]:
+            if stage_name in self.stages:
                 first_node = stage_name
                 break
         
@@ -96,8 +107,8 @@ class FragmentProcessingPipeline:
         logger.info(f"Установлен entrypoint фрагмента: {first_node}")
         
         # Добавляем последовательные связи
-        if "linguistic_analysis" in self.stages and self.stages["linguistic_analysis"].is_enabled():
-            next_stage = self._get_next_enabled_stage("semantic_roles")
+        if "linguistic_analysis" in self.stages:
+            next_stage = self._get_next_enabled_stage("simple_coreference")
             if next_stage:
                 self.graph.add_edge("linguistic_analysis", next_stage)
                 logger.info(f"Добавлена связь фрагмента: linguistic_analysis -> {next_stage}")
@@ -105,29 +116,29 @@ class FragmentProcessingPipeline:
                 self.graph.add_edge("linguistic_analysis", END)
                 logger.info("Добавлена связь фрагмента: linguistic_analysis -> end")
         
-        if "semantic_roles" in self.stages and self.stages["semantic_roles"].is_enabled():
-            next_stage = self._get_next_enabled_stage("llm_processing")
+        if "simple_coreference" in self.stages:
+            next_stage = self._get_next_enabled_stage("llm_coreference")
             if next_stage:
-                self.graph.add_edge("semantic_roles", next_stage)
-                logger.info(f"Добавлена связь фрагмента: semantic_roles -> {next_stage}")
+                self.graph.add_edge("simple_coreference", next_stage)
+                logger.info(f"Добавлена связь фрагмента: simple_coreference -> {next_stage}")
             else:
-                self.graph.add_edge("semantic_roles", END)
-                logger.info("Добавлена связь фрагмента: semantic_roles -> end")
+                self.graph.add_edge("simple_coreference", END)
+                logger.info("Добавлена связь фрагмента: simple_coreference -> end")
         
-        if "llm_processing" in self.stages and self.stages["llm_processing"].is_enabled():
-            self.graph.add_edge("llm_processing", END)
-            logger.info("Добавлена связь фрагмента: llm_processing -> end")
+        if "llm_coreference" in self.stages:
+            self.graph.add_edge("llm_coreference", END)
+            logger.info("Добавлена связь фрагмента: llm_coreference -> end")
         
         logger.info("Все связи между узлами фрагмента добавлены")
     
     def _get_next_enabled_stage(self, start_stage: str) -> str:
         """Находит следующий включенный этап после указанного"""
-        stage_order = ["semantic_roles", "llm_processing"]
+        stage_order = ["simple_coreference", "llm_coreference"]
         
         try:
             start_index = stage_order.index(start_stage)
             for stage in stage_order[start_index:]:
-                if stage in self.stages and self.stages[stage].is_enabled():
+                if stage in self.stages:
                     return stage
         except ValueError:
             pass
@@ -214,17 +225,58 @@ class ParallelFragmentProcessor:
         """Параллельная обработка всех фрагментов документа"""
         logger.info(f"Начало параллельной обработки фрагментов для документа {document_id}")
         
+        # Проверяем конфигурацию отладки
+        from config import ConfigManager
+        config_manager = ConfigManager()
+        config = config_manager.get_config()
+        debug_config = config.get("debug", {})
+        force_restart_from_stage = debug_config.get("force_restart_from_stage", None)
+        force_restart_fragments = debug_config.get("force_restart_fragments", False)
+        debug_fragment_config = debug_config.get("debug_fragment", {})
+        
         # Извлекаем все фрагменты из структуры
         all_fragments = []
         self._extract_fragments(topic_fragments, all_fragments)
         
         logger.info(f"Найдено {len(all_fragments)} фрагментов для обработки")
         
+        # Проверяем кэш результатов обработки фрагментов
+        cached_result = None
+        if not force_restart_fragments and not force_restart_from_stage:
+            from cache.manager import cache_manager
+            cached_result = cache_manager.get(document_id, "fragment_processing")
+            
+            if cached_result:
+                # Проверяем логику кэширования
+                should_use_cache = self._should_use_fragment_cache(
+                    cached_result, 
+                    force_restart_from_stage, 
+                    debug_fragment_config
+                )
+                
+                if should_use_cache:
+                    logger.info("Используем кэшированные результаты обработки фрагментов")
+                    # Безопасно получаем статистику для логирования
+                    if isinstance(cached_result, dict):
+                        processed = cached_result.get('processed_fragments', 0)
+                        total = cached_result.get('total_fragments', 0)
+                    else:
+                        processed = cached_result.processed_fragments
+                        total = cached_result.total_fragments
+                    logger.info(f"Кэшировано: {processed}/{total} фрагментов")
+                    return cached_result
+                else:
+                    logger.info("Кэш найден, но не используется (требуется перезапуск)")
+        
         # Создаем задачи для параллельной обработки
         tasks = []
         for fragment_data in all_fragments:
-            task = self.fragment_pipeline.process_fragment(fragment_data, document_id)
-            tasks.append(task)
+            # Проверяем, нужно ли обрабатывать этот фрагмент
+            if self._should_process_fragment(fragment_data, debug_fragment_config):
+                task = self.fragment_pipeline.process_fragment(fragment_data, document_id)
+                tasks.append(task)
+            else:
+                logger.info(f"Пропускаем фрагмент {fragment_data.get('fragment_number', 'unknown')} (не в зоне отладки)")
         
         # Запускаем параллельную обработку
         logger.info("Запуск параллельной обработки фрагментов...")
@@ -252,7 +304,7 @@ class ParallelFragmentProcessor:
             logger.info(f"Параллельная обработка завершена за {processing_time:.2f} секунд")
             logger.info(f"Обработано: {len(processed_fragments)}, с ошибками: {failed_count}")
             
-            return FragmentProcessingResult(
+            result = FragmentProcessingResult(
                 document_id=document_id,
                 fragments=processed_fragments,
                 total_fragments=len(all_fragments),
@@ -261,6 +313,13 @@ class ParallelFragmentProcessor:
                 processing_time=processing_time,
                 errors=errors
             )
+            
+            # Сохраняем в кэш
+            from cache.manager import cache_manager
+            cache_manager.set(document_id, "fragment_processing", result)
+            logger.info("Результаты обработки фрагментов сохранены в кэш")
+            
+            return result
             
         except Exception as e:
             logger.exception(f"Критическая ошибка параллельной обработки фрагментов: {e}")
@@ -273,18 +332,98 @@ class ParallelFragmentProcessor:
                 errors=[f"Критическая ошибка: {str(e)}"]
             )
     
+    def _should_use_fragment_cache(self, cached_result, force_restart_from_stage, debug_fragment_config):
+        """Проверяет, нужно ли использовать кэш фрагментов"""
+        # Если включена отладка конкретного фрагмента - не используем кэш
+        if debug_fragment_config.get("enabled", False):
+            logger.info("Отладка конкретного фрагмента включена - не используем кэш")
+            return False
+        
+        # Если указан принудительный перезапуск с этапа - не используем кэш
+        if force_restart_from_stage:
+            logger.info(f"Принудительный перезапуск с этапа {force_restart_from_stage} - не используем кэш")
+            return False
+        
+        # Проверяем тип cached_result и обрабатываем соответственно
+        if isinstance(cached_result, dict):
+            # Если это словарь из кэша
+            processed_fragments = cached_result.get('processed_fragments', 0)
+            total_fragments = cached_result.get('total_fragments', 0)
+            errors = cached_result.get('errors', [])
+        else:
+            # Если это объект FragmentProcessingResult
+            processed_fragments = cached_result.processed_fragments
+            total_fragments = cached_result.total_fragments
+            errors = cached_result.errors
+        
+        # Проверяем, что есть фрагменты для обработки
+        if total_fragments == 0:
+            logger.info("В кэше нет фрагментов для обработки - не используем кэш")
+            return False
+        
+        # Проверяем, что все фрагменты обработаны
+        if processed_fragments != total_fragments:
+            logger.info(f"Не все фрагменты обработаны ({processed_fragments}/{total_fragments}) - не используем кэш")
+            return False
+        
+        # Проверяем, что нет ошибок
+        if errors:
+            logger.info("В кэше есть ошибки - не используем кэш")
+            return False
+        
+        logger.info("Все условия для использования кэша выполнены")
+        return True
+    
+    def _should_process_fragment(self, fragment_data, debug_fragment_config):
+        """Проверяет, нужно ли обрабатывать конкретный фрагмент"""
+        if not debug_fragment_config.get("enabled", False):
+            return True  # Обрабатываем все фрагменты
+        
+        # Проверяем соответствие номерам в конфигурации
+        fragment_number = fragment_data.get("fragment_number")
+        section_number = fragment_data.get("section_number")
+        subsection_number = fragment_data.get("subsection_number")
+        subsubsection_number = fragment_data.get("subsubsection_number")
+        
+        # Проверяем каждый уровень
+        if debug_fragment_config.get("fragment_number") is not None:
+            if fragment_number != debug_fragment_config.get("fragment_number"):
+                return False
+        
+        if debug_fragment_config.get("section_number") is not None:
+            if section_number != debug_fragment_config.get("section_number"):
+                return False
+        
+        if debug_fragment_config.get("subsection_number") is not None:
+            if subsection_number != debug_fragment_config.get("subsection_number"):
+                return False
+        
+        if debug_fragment_config.get("subsubsection_number") is not None:
+            if subsubsection_number != debug_fragment_config.get("subsubsection_number"):
+                return False
+        
+        logger.info(f"Фрагмент {fragment_number} соответствует критериям отладки")
+        return True
+    
     def _extract_fragments(self, data: Any, fragments: List[Dict[str, Any]], path: str = ""):
         """Рекурсивно извлекает все фрагменты из структуры документа"""
         if isinstance(data, dict):
+            # Проверяем, есть ли фрагменты в текущем уровне
             if "fragments" in data and isinstance(data["fragments"], list):
                 # Найден массив фрагментов
                 for fragment in data["fragments"]:
                     if isinstance(fragment, dict) and "content" in fragment:
+                        # Добавляем информацию о секции, если есть
+                        if "section_number" in data:
+                            fragment["section_number"] = data["section_number"]
+                        if "section_title" in data:
+                            fragment["section_title"] = data["section_title"]
                         fragments.append(fragment)
-            else:
-                # Рекурсивно обрабатываем все значения
-                for key, value in data.items():
-                    self._extract_fragments(value, fragments, f"{path}.{key}" if path else key)
+                        logger.debug(f"Найден фрагмент {fragment.get('fragment_number', 'unknown')} в {path}")
+            
+            # Рекурсивно обрабатываем все значения
+            for key, value in data.items():
+                self._extract_fragments(value, fragments, f"{path}.{key}" if path else key)
         elif isinstance(data, list):
             # Обрабатываем каждый элемент списка
             for i, item in enumerate(data):

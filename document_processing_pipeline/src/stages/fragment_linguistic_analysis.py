@@ -50,14 +50,8 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             return state
         
         try:
-            # Проверяем кэш
-            cache_key = f"linguistic_analysis:{state.fragment_id}"
-            cached_result = self._load_from_cache(state, cache_key)
-            if cached_result:
-                state.linguistic_analysis = LinguisticAnalysisResult(**cached_result)
-                state.current_stage = self.stage_name
-                self._log_stage_end(state)
-                return state
+            # НЕ проверяем кэш - это создает слишком много записей
+            # Вместо этого полагаемся на общий результат обработки фрагментов
             
             # Выполняем лингвистический анализ
             doc = self.nlp(state.content)
@@ -115,8 +109,8 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             state.linguistic_analysis = result
             state.current_stage = self.stage_name
             
-            # Сохраняем в кэш
-            self._save_to_cache(state, cache_key, result.dict())
+            # НЕ сохраняем в кэш - это создает слишком много записей
+            # Вместо этого сохраняем только общий результат обработки фрагментов
             
             self._log_stage_end(state)
             logger.info(f"Лингвистический анализ завершен: {len(tokens)} токенов, {len(sentences)} предложений")

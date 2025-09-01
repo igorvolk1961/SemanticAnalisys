@@ -34,7 +34,7 @@ backends:
     
     # SSH tunnel configuration
     remote_host: "85.143.167.10"  # Remote server address
-    remote_port: 41730  # SSH port
+    remote_port: 40264  # SSH port
     ssh_user: "user"
     ssh_password: "wbRQ58ZB" 
     vllm_port: 8000  # vLLM server port to forward
@@ -65,9 +65,22 @@ pipeline:
     cache_check: true
     structure_extraction: true
     topic_fragmentation: true
+    structure_enrichment: true
+  
+  # Этапы обработки фрагментов
+  fragment_stages:
     linguistic_analysis: true
-    semantic_roles: false       # ОТКЛЮЧЕНО - заглушка  
-    llm_processing: false       # ОТКЛЮЧЕНО - заглушка
+    simple_coreference: true
+    llm_coreference: false      # ОТКЛЮЧЕНО - не нужен LLM
+    simple_ellipsis: false      # ОТКЛЮЧЕНО - заглушка
+    llm_ellipsis: false         # ОТКЛЮЧЕНО - заглушка
+    ner_spacy: false            # ОТКЛЮЧЕНО - заглушка
+    zeroshot_classification: false  # ОТКЛЮЧЕНО - заглушка
+    rule_based_actions: false   # ОТКЛЮЧЕНО - заглушка
+    llm_actions: false          # ОТКЛЮЧЕНО - заглушка
+    syntactic_parsing: false    # ОТКЛЮЧЕНО - заглушка
+    rule_based_roles: false     # ОТКЛЮЧЕНО - заглушка
+    llm_roles: false            # ОТКЛЮЧЕНО - заглушка
   
   # Параметры обработки
   batch_size: 10
@@ -98,6 +111,22 @@ manual_mode:
   input_file: "data/input/plan_dsu.txt"
   
   # Путь к файлу результата
+  output_file: "data/output/plan_dsu.json"
+
+# Настройки отладки и принудительного перезапуска
+debug:
+  force_restart_from_stage: null  # null = использовать кэш, или название этапа для принудительного перезапуска
+  force_restart_fragments: false  # Принудительно перезапустить обработку фрагментов
+  skip_fragment_cache: false      # Пропустить кэш фрагментов
+  verbose_logging: true           # Подробное логирование
+  
+  # Отладка конкретного фрагмента
+  debug_fragment:
+    enabled: false                # Включить отладку конкретного фрагмента
+    section_number: null          # Номер раздела (null = любой)
+    subsection_number: null       # Номер подраздела (null = любой)
+    subsubsection_number: null    # Номер подподраздела (null = любой)
+    fragment_number: null         # Номер фрагмента (null = любой)
   output_file: "data/output/plan_dsu.json"
 #  output_file: "data/output/result.json"
   

@@ -121,6 +121,7 @@ class CacheConfig(BaseModel):
 class PipelineConfig(BaseModel):
     """Конфигурация пайплайна"""
     stages: Dict[str, bool] = Field(..., description="Включенные этапы")
+    fragment_stages: Dict[str, bool] = Field(default_factory=dict, description="Этапы обработки фрагментов")
     batch_size: int = Field(10, description="Размер батча")
     max_workers: int = Field(4, description="Максимальное количество воркеров")
     timeout: int = Field(300, description="Таймаут обработки в секундах") 
