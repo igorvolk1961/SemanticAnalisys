@@ -57,6 +57,12 @@ class FragmentSimpleCoreferenceStage(BaseFragmentStage):
         """Простое разрешение кореференций"""
         self._log_stage_start(state)
         
+        # Проверяем, нужно ли пропустить этот этап
+        if "simple_coreference" in state.stages_to_skip:
+            logger.info(f"Пропускаем simple_coreference для фрагмента {state.fragment_id}")
+            state.current_stage = self.stage_name
+            return state
+        
         try:
             # НЕ проверяем кэш - это создает слишком много записей
             # Вместо этого полагаемся на общий результат обработки фрагментов

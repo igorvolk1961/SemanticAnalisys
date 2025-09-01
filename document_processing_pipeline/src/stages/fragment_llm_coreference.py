@@ -23,7 +23,8 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
     def __init__(self):
         super().__init__(FragmentProcessingStage.LLM_COREFERENCE)
         self.llm_processor = None
-        self._init_llm_processor()
+        # Убираем вызов _init_llm_processor() из конструктора
+        # Инициализация будет происходить лениво при необходимости
     
     def _init_llm_processor(self):
         """Инициализация LLM процессора"""
@@ -39,6 +40,16 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
         """LLM разрешение кореференций"""
         self._log_stage_start(state)
         
+        # Проверяем, нужно ли пропустить этот этап
+        if "llm_coreference" in state.stages_to_skip:
+            logger.info(f"Пропускаем llm_coreference для фрагмента {state.fragment_id}")
+            state.current_stage = self.stage_name
+            return state
+        
+        if not self.llm_processor:
+            # Ленивая инициализация LLM процессора только при необходимости
+            self._init_llm_processor()
+            
         if not self.llm_processor:
             self._handle_error(state, Exception("LLM процессор не инициализирован"))
             return state

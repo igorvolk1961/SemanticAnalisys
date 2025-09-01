@@ -26,6 +26,37 @@ class TopicFragmentationStage(BaseStage):
         logger.info(f"Деление на тематические фрагменты для документа {state.document_id}")
         
         try:
+            # Проверяем кэш
+            try:
+                from cache.manager import cache_manager
+                cached_result = cache_manager.get(state.text, "topic_fragmentation")
+                if cached_result:
+                    logger.info("✅ Найдены тематические фрагменты в кэше")
+                    state.topic_fragments = cached_result
+                    
+                    # Обновляем структуру документа фрагментами из кэша
+                    if "fragments" in cached_result:
+                        from processing.fragment_parent_extractor import extract_fragment_parents
+                        import yaml
+                        with open("config/topic_fragmentation.yaml", 'r', encoding='utf-8') as f:
+                            config = yaml.safe_load(f)
+                        fragment_parents = extract_fragment_parents(state.structure, config)
+                        
+                        # Обновляем структуру фрагментами из кэша
+                        for i, (parent, fragment_data) in enumerate(zip(fragment_parents, cached_result["fragments"])):
+                            if "fragments" in fragment_data:
+                                parent["fragments"] = fragment_data["fragments"]
+                            else:
+                                parent["fragments"] = []
+                        
+                        logger.info(f"Структура документа обновлена фрагментами из кэша: {len(cached_result['fragments'])} фрагментов")
+                    
+                    state.processing_stage = ProcessingStage.TOPIC_FRAGMENTATION
+                    logger.info(f"✅ ВЫХОД из этапа {self.stage_name} для документа {state.document_id} (из кэша)")
+                    return state
+            except Exception as e:
+                logger.warning(f"Не удалось проверить кэш: {e}")
+            
             # Загружаем конфигурацию
             import yaml
             with open("config/topic_fragmentation.yaml", 'r', encoding='utf-8') as f:

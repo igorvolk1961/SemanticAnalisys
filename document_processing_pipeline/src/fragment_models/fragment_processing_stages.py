@@ -24,19 +24,19 @@ class FragmentProcessingStage(str, Enum):
 
 
 class LinguisticAnalysisResult(BaseModel):
-    """Результат лингвистического анализа SpaCy"""
+    """Результат лингвистического анализа с использованием SpaCy и Slovnet"""
     tokens: List[Dict[str, Any]] = Field(default_factory=list, description="Токены с полной морфологической и синтаксической информацией")
     sentences: List[Dict[str, Any]] = Field(default_factory=list, description="Предложения с границами")
-    # Убираем дублирующие поля - информация уже есть в tokens
-    # pos_tags: List[Dict[str, Any]] = Field(default_factory=list, description="Части речи")
-    # lemmas: List[str] = Field(default_factory=list, description="Леммы")
-    # dependencies: List[Dict[str, Any]] = Field(default_factory=list, description="Синтаксические зависимости")
     
-    # Добавляем агрегированную статистику
+    # Агрегированная статистика
     token_count: int = Field(0, description="Общее количество токенов")
     sentence_count: int = Field(0, description="Общее количество предложений")
     pos_distribution: Dict[str, int] = Field(default_factory=dict, description="Распределение частей речи")
     lemma_count: int = Field(0, description="Количество уникальных лемм")
+    
+    # Результаты отдельных анализаторов
+    spacy_analysis: Optional[Dict[str, Any]] = Field(None, description="Результаты анализа SpaCy")
+    slovnet_analysis: Optional[Dict[str, Any]] = Field(None, description="Результаты анализа Slovnet")
 
 
 class CoreferenceResult(BaseModel):
@@ -117,6 +117,9 @@ class FragmentProcessingState(BaseModel):
     current_stage: Optional[FragmentProcessingStage] = Field(None, description="Текущий этап")
     errors: List[str] = Field(default_factory=list, description="Ошибки обработки")
     is_completed: bool = Field(default=False, description="Завершен ли фрагмент")
+    
+    # Управление пропуском этапов
+    stages_to_skip: List[str] = Field(default_factory=list, description="Этапы, которые нужно пропустить")
     
     # Кэш
     cache_key: Optional[str] = Field(None, description="Ключ кэша для фрагмента")

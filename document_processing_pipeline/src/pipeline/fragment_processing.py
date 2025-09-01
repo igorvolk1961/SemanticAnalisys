@@ -131,6 +131,39 @@ class FragmentProcessingPipeline:
         
         logger.info("Все связи между узлами фрагмента добавлены")
     
+    def _get_stages_to_skip(self, force_restart_from_stage: str) -> list:
+        """Определяет, какие этапы обработки фрагментов нужно пропустить на основе force_restart_from_stage"""
+        
+        # Маппинг этапов основного пайплайна на этапы фрагментов
+        stage_mapping = {
+            # Основные этапы пайплайна
+            "cache_check": [],
+            "structure_extraction": [],
+            "topic_fragmentation": [],
+            "structure_enrichment": [],
+            
+            # Этапы обработки фрагментов (эквивалент structure_enrichment)
+            "linguistic_analysis": [],
+            "simple_coreference": ["linguistic_analysis"],
+            "llm_coreference": ["linguistic_analysis", "simple_coreference"],
+            "simple_ellipsis": ["linguistic_analysis", "simple_coreference", "llm_coreference"],
+            "llm_ellipsis": ["linguistic_analysis", "simple_coreference", "llm_coreference", "simple_ellipsis"],
+            "ner_spacy": ["linguistic_analysis", "simple_coreference", "llm_coreference", "simple_ellipsis", "llm_ellipsis"],
+            "zeroshot_classification": ["linguistic_analysis", "simple_coreference", "llm_coreference", "simple_ellipsis", "llm_ellipsis", "ner_spacy"],
+            "rule_based_actions": ["linguistic_analysis", "simple_coreference", "llm_coreference", "simple_ellipsis", "llm_ellipsis", "ner_spacy", "zeroshot_classification"],
+            "llm_actions": ["linguistic_analysis", "simple_coreference", "llm_coreference", "simple_ellipsis", "llm_ellipsis", "ner_spacy", "zeroshot_classification", "rule_based_actions"],
+            "syntactic_parsing": ["linguistic_analysis", "simple_coreference", "llm_coreference", "simple_ellipsis", "llm_ellipsis", "ner_spacy", "zeroshot_classification", "rule_based_actions", "llm_actions"],
+            "rule_based_roles": ["linguistic_analysis", "simple_coreference", "llm_coreference", "simple_ellipsis", "llm_ellipsis", "ner_spacy", "zeroshot_classification", "rule_based_actions", "llm_actions", "syntactic_parsing"],
+            "llm_roles": ["linguistic_analysis", "simple_coreference", "llm_coreference", "simple_ellipsis", "llm_ellipsis", "ner_spacy", "zeroshot_classification", "rule_based_actions", "llm_actions", "syntactic_parsing", "rule_based_roles"]
+        }
+        
+        # Если это этап основного пайплайна, не пропускаем никакие этапы фрагментов
+        if force_restart_from_stage in ["cache_check", "structure_extraction", "topic_fragmentation", "structure_enrichment"]:
+            return []
+        
+        # Если это этап обработки фрагментов, возвращаем список этапов для пропуска
+        return stage_mapping.get(force_restart_from_stage, [])
+    
     def _get_next_enabled_stage(self, start_stage: str) -> str:
         """Находит следующий включенный этап после указанного"""
         stage_order = ["simple_coreference", "llm_coreference"]
@@ -145,8 +178,11 @@ class FragmentProcessingPipeline:
         
         return None
     
-    async def process_fragment(self, fragment_data: Dict[str, Any], document_id: str) -> FragmentProcessingState:
+    async def process_fragment(self, fragment_data: Dict[str, Any], document_id: str, stages_to_skip: list = None) -> FragmentProcessingState:
         """Обработка одного фрагмента"""
+        if stages_to_skip is None:
+            stages_to_skip = []
+            
         fragment_id = str(uuid.uuid4())
         
         # Создание начального состояния фрагмента
@@ -158,8 +194,13 @@ class FragmentProcessingPipeline:
             content=fragment_data.get("content", "")
         )
         
+        # Добавляем информацию о пропускаемых этапах в состояние
+        initial_state.stages_to_skip = stages_to_skip
+        
         logger.info(f"Начало обработки фрагмента {fragment_id} (документ {document_id})")
         logger.info(f"Тема: {initial_state.topic}")
+        if stages_to_skip:
+            logger.info(f"Пропускаемые этапы: {', '.join(stages_to_skip)}")
         
         try:
             # Запуск пайплайна фрагмента
@@ -231,7 +272,6 @@ class ParallelFragmentProcessor:
         config = config_manager.get_config()
         debug_config = config.get("debug", {})
         force_restart_from_stage = debug_config.get("force_restart_from_stage", None)
-        force_restart_fragments = debug_config.get("force_restart_fragments", False)
         debug_fragment_config = debug_config.get("debug_fragment", {})
         
         # Извлекаем все фрагменты из структуры
@@ -242,7 +282,17 @@ class ParallelFragmentProcessor:
         
         # Проверяем кэш результатов обработки фрагментов
         cached_result = None
-        if not force_restart_fragments and not force_restart_from_stage:
+        should_use_cache = False
+        
+        # Если указан force_restart_from_stage, то не используем кэш фрагментов
+        if force_restart_from_stage:
+            logger.info(f"Принудительный перезапуск с этапа {force_restart_from_stage} - не используем кэш фрагментов")
+            
+            # Определяем, какие этапы обработки фрагментов нужно пропустить
+            stages_to_skip = self.fragment_pipeline._get_stages_to_skip(force_restart_from_stage)
+            if stages_to_skip:
+                logger.info(f"Пропускаем этапы обработки фрагментов: {', '.join(stages_to_skip)}")
+        else:
             from cache.manager import cache_manager
             cached_result = cache_manager.get(document_id, "fragment_processing")
             
@@ -250,7 +300,6 @@ class ParallelFragmentProcessor:
                 # Проверяем логику кэширования
                 should_use_cache = self._should_use_fragment_cache(
                     cached_result, 
-                    force_restart_from_stage, 
                     debug_fragment_config
                 )
                 
@@ -270,10 +319,15 @@ class ParallelFragmentProcessor:
         
         # Создаем задачи для параллельной обработки
         tasks = []
+        stages_to_skip = []
+        if force_restart_from_stage:
+            stages_to_skip = self.fragment_pipeline._get_stages_to_skip(force_restart_from_stage)
+        
         for fragment_data in all_fragments:
             # Проверяем, нужно ли обрабатывать этот фрагмент
             if self._should_process_fragment(fragment_data, debug_fragment_config):
-                task = self.fragment_pipeline.process_fragment(fragment_data, document_id)
+                # Передаем информацию о пропускаемых этапах
+                task = self.fragment_pipeline.process_fragment(fragment_data, document_id, stages_to_skip)
                 tasks.append(task)
             else:
                 logger.info(f"Пропускаем фрагмент {fragment_data.get('fragment_number', 'unknown')} (не в зоне отладки)")
@@ -332,16 +386,11 @@ class ParallelFragmentProcessor:
                 errors=[f"Критическая ошибка: {str(e)}"]
             )
     
-    def _should_use_fragment_cache(self, cached_result, force_restart_from_stage, debug_fragment_config):
+    def _should_use_fragment_cache(self, cached_result, debug_fragment_config):
         """Проверяет, нужно ли использовать кэш фрагментов"""
         # Если включена отладка конкретного фрагмента - не используем кэш
         if debug_fragment_config.get("enabled", False):
             logger.info("Отладка конкретного фрагмента включена - не используем кэш")
-            return False
-        
-        # Если указан принудительный перезапуск с этапа - не используем кэш
-        if force_restart_from_stage:
-            logger.info(f"Принудительный перезапуск с этапа {force_restart_from_stage} - не используем кэш")
             return False
         
         # Проверяем тип cached_result и обрабатываем соответственно

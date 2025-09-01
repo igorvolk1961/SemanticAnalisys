@@ -70,7 +70,7 @@ pipeline:
   # Этапы обработки фрагментов
   fragment_stages:
     linguistic_analysis: true
-    simple_coreference: true
+    simple_coreference: false
     llm_coreference: false      # ОТКЛЮЧЕНО - не нужен LLM
     simple_ellipsis: false      # ОТКЛЮЧЕНО - заглушка
     llm_ellipsis: false         # ОТКЛЮЧЕНО - заглушка
@@ -81,6 +81,13 @@ pipeline:
     syntactic_parsing: false    # ОТКЛЮЧЕНО - заглушка
     rule_based_roles: false     # ОТКЛЮЧЕНО - заглушка
     llm_roles: false            # ОТКЛЮЧЕНО - заглушка
+  
+  # Конфигурация лингвистического анализа
+  linguistic_analysis:
+    use_spacy: true             # Использовать SpaCy (лучше синтаксический парсинг)
+    use_slovnet: true           # Использовать Slovnet (лучше для русского языка)
+    slovnet_config: "config/model/slovnet_http.yaml"  # Путь к конфигурации Slovnet
+    combine_results: true       # Объединять результаты обеих библиотек
   
   # Параметры обработки
   batch_size: 10
@@ -115,9 +122,7 @@ manual_mode:
 
 # Настройки отладки и принудительного перезапуска
 debug:
-  force_restart_from_stage: null  # null = использовать кэш, или название этапа для принудительного перезапуска
-  force_restart_fragments: false  # Принудительно перезапустить обработку фрагментов
-  skip_fragment_cache: false      # Пропустить кэш фрагментов
+  force_restart_from_stage: "structure_enrichment"  # Принудительно перезапустить с этапа structure_enrichment
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента
