@@ -1,0 +1,164 @@
+"""
+Модели для этапов обработки фрагмента
+"""
+
+from typing import Dict, Any, Optional, List
+from pydantic import BaseModel, Field
+from enum import Enum
+
+
+class FragmentProcessingStage(str, Enum):
+    """Этапы обработки фрагмента"""
+    LINGUISTIC_ANALYSIS = "linguistic_analysis"  # 1. SpaCy лингвистический анализ
+    SIMPLE_COREFERENCE = "simple_coreference"     # 2. Простое разрешение кореференций
+    LLM_COREFERENCE = "llm_coreference"           # 3. LLM разрешение кореференций
+    SIMPLE_ELLIPSIS = "simple_ellipsis"           # 4. Простое разрешение эллипсисов
+    LLM_ELLIPSIS = "llm_ellipsis"                 # 5. LLM разрешение эллипсисов
+    NER_SPACY = "ner_spacy"                       # 6. NER SpaCy
+    ZEROSHOT_CLASSIFICATION = "zeroshot_classification"  # 7. Zero-shot классификация
+    RULE_BASED_ACTIONS = "rule_based_actions"     # 8. Правила для действий-существительных
+    LLM_ACTIONS = "llm_actions"                   # 9. LLM для действий-существительных
+    SYNTACTIC_PARSING = "syntactic_parsing"       # 10. Синтаксический парсинг SpaCy
+    RULE_BASED_ROLES = "rule_based_roles"         # 11. Правила для ролей участников
+    LLM_ROLES = "llm_roles"                       # 12. LLM для ролей участников
+
+
+class LinguisticAnalysisResult(BaseModel):
+    """Результат лингвистического анализа SpaCy"""
+    tokens: List[Dict[str, Any]] = Field(default_factory=list, description="Токены с полной морфологической и синтаксической информацией")
+    sentences: List[Dict[str, Any]] = Field(default_factory=list, description="Предложения с границами")
+    # Убираем дублирующие поля - информация уже есть в tokens
+    # pos_tags: List[Dict[str, Any]] = Field(default_factory=list, description="Части речи")
+    # lemmas: List[str] = Field(default_factory=list, description="Леммы")
+    # dependencies: List[Dict[str, Any]] = Field(default_factory=list, description="Синтаксические зависимости")
+    
+    # Добавляем агрегированную статистику
+    token_count: int = Field(0, description="Общее количество токенов")
+    sentence_count: int = Field(0, description="Общее количество предложений")
+    pos_distribution: Dict[str, int] = Field(default_factory=dict, description="Распределение частей речи")
+    lemma_count: int = Field(0, description="Количество уникальных лемм")
+
+
+class CoreferenceResult(BaseModel):
+    """Результат разрешения кореференций"""
+    resolved_text: str = Field(..., description="Текст с разрешенными кореференциями")
+    coreference_chains: List[Dict[str, Any]] = Field(default_factory=list, description="Цепочки кореференций")
+    confidence: float = Field(0.0, description="Уверенность в разрешении")
+    method: str = Field(..., description="Метод разрешения (simple/llm)")
+
+
+class EllipsisResult(BaseModel):
+    """Результат разрешения эллипсисов"""
+    resolved_text: str = Field(..., description="Текст с разрешенными эллипсисами")
+    ellipsis_markers: List[Dict[str, Any]] = Field(default_factory=list, description="Маркеры эллипсисов")
+    confidence: float = Field(0.0, description="Уверенность в разрешении")
+    method: str = Field(..., description="Метод разрешения (simple/llm)")
+
+
+class EntityRecognitionResult(BaseModel):
+    """Результат распознавания именованных сущностей"""
+    entities: List[Dict[str, Any]] = Field(default_factory=list, description="Найденные сущности")
+    entity_categories: Dict[str, List[str]] = Field(default_factory=dict, description="Категории сущностей")
+    confidence: float = Field(0.0, description="Общая уверенность")
+    method: str = Field(..., description="Метод распознавания (spacy/zeroshot)")
+
+
+class ActionExtractionResult(BaseModel):
+    """Результат извлечения действий"""
+    actions: List[Dict[str, Any]] = Field(default_factory=list, description="Найденные действия")
+    action_types: Dict[str, List[str]] = Field(default_factory=dict, description="Типы действий")
+    confidence: float = Field(0.0, description="Общая уверенность")
+    method: str = Field(..., description="Метод извлечения (rules/llm)")
+
+
+class SyntacticParsingResult(BaseModel):
+    """Результат синтаксического парсинга"""
+    parse_tree: Dict[str, Any] = Field(default_factory=dict, description="Синтаксическое дерево")
+    dependencies: List[Dict[str, Any]] = Field(default_factory=list, description="Зависимости")
+    constituents: List[Dict[str, Any]] = Field(default_factory=list, description="Составляющие")
+    confidence: float = Field(0.0, description="Уверенность в парсинге")
+
+
+class RoleAssignmentResult(BaseModel):
+    """Результат назначения ролей участников"""
+    roles: List[Dict[str, Any]] = Field(default_factory=list, description="Назначенные роли")
+    role_mappings: Dict[str, str] = Field(default_factory=dict, description="Соответствие ролей")
+    confidence: float = Field(0.0, description="Общая уверенность")
+    method: str = Field(..., description="Метод назначения (rules/llm)")
+
+
+class FragmentProcessingState(BaseModel):
+    """Расширенное состояние фрагмента с результатами всех этапов"""
+    
+    # Идентификаторы
+    fragment_id: str = Field(..., description="Уникальный идентификатор фрагмента")
+    document_id: str = Field(..., description="Идентификатор документа")
+    fragment_number: int = Field(..., description="Номер фрагмента")
+    
+    # Содержимое фрагмента
+    topic: str = Field(..., description="Тема фрагмента")
+    content: str = Field(..., description="Содержимое фрагмента")
+    
+    # Результаты этапов обработки
+    linguistic_analysis: Optional[LinguisticAnalysisResult] = Field(None, description="Лингвистический анализ")
+    simple_coreference: Optional[CoreferenceResult] = Field(None, description="Простое разрешение кореференций")
+    llm_coreference: Optional[CoreferenceResult] = Field(None, description="LLM разрешение кореференций")
+    simple_ellipsis: Optional[EllipsisResult] = Field(None, description="Простое разрешение эллипсисов")
+    llm_ellipsis: Optional[EllipsisResult] = Field(None, description="LLM разрешение эллипсисов")
+    ner_spacy: Optional[EntityRecognitionResult] = Field(None, description="NER SpaCy")
+    zeroshot_classification: Optional[EntityRecognitionResult] = Field(None, description="Zero-shot классификация")
+    rule_based_actions: Optional[ActionExtractionResult] = Field(None, description="Правила для действий")
+    llm_actions: Optional[ActionExtractionResult] = Field(None, description="LLM для действий")
+    syntactic_parsing: Optional[SyntacticParsingResult] = Field(None, description="Синтаксический парсинг")
+    rule_based_roles: Optional[RoleAssignmentResult] = Field(None, description="Правила для ролей")
+    llm_roles: Optional[RoleAssignmentResult] = Field(None, description="LLM для ролей")
+    
+    # Метаданные
+    current_stage: Optional[FragmentProcessingStage] = Field(None, description="Текущий этап")
+    errors: List[str] = Field(default_factory=list, description="Ошибки обработки")
+    is_completed: bool = Field(default=False, description="Завершен ли фрагмент")
+    
+    # Кэш
+    cache_key: Optional[str] = Field(None, description="Ключ кэша для фрагмента")
+    
+    # Обратная совместимость (deprecated)
+    linguistic_analysis_old: Optional[Dict[str, Any]] = Field(None, description="Старый формат (deprecated)")
+    semantic_roles_old: Optional[Dict[str, Any]] = Field(None, description="Старый формат (deprecated)")
+    llm_results_old: Optional[Dict[str, Any]] = Field(None, description="Старый формат (deprecated)")
+
+
+class FragmentProcessingConfig(BaseModel):
+    """Конфигурация обработки фрагментов"""
+    
+    # Включение/отключение этапов
+    enable_linguistic_analysis: bool = Field(True, description="Включить лингвистический анализ")
+    enable_simple_coreference: bool = Field(True, description="Включить простое разрешение кореференций")
+    enable_llm_coreference: bool = Field(True, description="Включить LLM разрешение кореференций")
+    enable_simple_ellipsis: bool = Field(True, description="Включить простое разрешение эллипсисов")
+    enable_llm_ellipsis: bool = Field(True, description="Включить LLM разрешение эллипсисов")
+    enable_ner_spacy: bool = Field(True, description="Включить NER SpaCy")
+    enable_zeroshot_classification: bool = Field(True, description="Включить zero-shot классификацию")
+    enable_rule_based_actions: bool = Field(True, description="Включить правила для действий")
+    enable_llm_actions: bool = Field(True, description="Включить LLM для действий")
+    enable_syntactic_parsing: bool = Field(True, description="Включить синтаксический парсинг")
+    enable_rule_based_roles: bool = Field(True, description="Включить правила для ролей")
+    enable_llm_roles: bool = Field(True, description="Включить LLM для ролей")
+    
+    # Пороги уверенности
+    coreference_confidence_threshold: float = Field(0.7, description="Порог уверенности для кореференций")
+    ellipsis_confidence_threshold: float = Field(0.7, description="Порог уверенности для эллипсисов")
+    entity_confidence_threshold: float = Field(0.6, description="Порог уверенности для сущностей")
+    action_confidence_threshold: float = Field(0.6, description="Порог уверенности для действий")
+    role_confidence_threshold: float = Field(0.6, description="Порог уверенности для ролей")
+    
+    # Настройки LLM
+    llm_model: str = Field("gpt-4", description="Модель LLM для обработки")
+    llm_temperature: float = Field(0.1, description="Температура LLM")
+    llm_max_tokens: int = Field(1000, description="Максимальное количество токенов")
+    
+    # Настройки SpaCy
+    spacy_model: str = Field("ru_core_news_sm", description="Модель SpaCy")
+    
+    # Настройки кэширования
+    enable_caching: bool = Field(True, description="Включить кэширование")
+    cache_ttl: int = Field(3600, description="Время жизни кэша в секундах")

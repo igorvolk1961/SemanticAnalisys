@@ -1,0 +1,91 @@
+classDiagram
+    class FragmentProcessingState {
+        +String fragment_id
+        +String document_id
+        +int fragment_number
+        +String topic
+        +String content
+        +LinguisticAnalysisResult linguistic_analysis
+        +CoreferenceResult simple_coreference
+        +CoreferenceResult llm_coreference
+        +EllipsisResult simple_ellipsis
+        +EllipsisResult llm_ellipsis
+        +EntityRecognitionResult ner_spacy
+        +EntityRecognitionResult zeroshot_classification
+        +ActionExtractionResult rule_based_actions
+        +ActionExtractionResult llm_actions
+        +SyntacticParsingResult syntactic_parsing
+        +RoleAssignmentResult rule_based_roles
+        +RoleAssignmentResult llm_roles
+        +List~String~ errors
+        +bool is_completed
+    }
+    
+    class LinguisticAnalysisResult {
+        +List~Dict~ tokens
+        +List~Dict~ sentences
+        +List~Dict~ pos_tags
+        +List~String~ lemmas
+        +List~Dict~ dependencies
+    }
+    
+    class CoreferenceResult {
+        +String resolved_text
+        +List~Dict~ coreference_chains
+        +float confidence
+        +String method
+    }
+    
+    class EllipsisResult {
+        +String resolved_text
+        +List~Dict~ ellipsis_markers
+        +float confidence
+        +String method
+    }
+    
+    class EntityRecognitionResult {
+        +List~Dict~ entities
+        +Dict~String,List~String~~ entity_categories
+        +float confidence
+        +String method
+    }
+    
+    class ActionExtractionResult {
+        +List~Dict~ actions
+        +Dict~String,List~String~~ action_types
+        +float confidence
+        +String method
+    }
+    
+    class SyntacticParsingResult {
+        +Dict~String,Any~ parse_tree
+        +List~Dict~ dependencies
+        +List~Dict~ constituents
+        +float confidence
+    }
+    
+    class RoleAssignmentResult {
+        +List~Dict~ roles
+        +Dict~String,String~ role_mappings
+        +float confidence
+        +String method
+    }
+    
+    class FragmentProcessingResult {
+        +String document_id
+        +List~FragmentProcessingState~ fragments
+        +int total_fragments
+        +int processed_fragments
+        +int failed_fragments
+        +float processing_time
+        +List~String~ errors
+    }
+    
+    FragmentProcessingState --> LinguisticAnalysisResult
+    FragmentProcessingState --> CoreferenceResult
+    FragmentProcessingState --> EllipsisResult
+    FragmentProcessingState --> EntityRecognitionResult
+    FragmentProcessingState --> ActionExtractionResult
+    FragmentProcessingState --> SyntacticParsingResult
+    FragmentProcessingState --> RoleAssignmentResult
+    FragmentProcessingResult --> FragmentProcessingState

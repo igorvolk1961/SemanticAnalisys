@@ -1,0 +1,24 @@
+graph TD
+    A[DocumentState] --> B[LinguisticAnalysisStage]
+    B --> C{Есть тематические фрагменты?}
+    
+    C -->|Да| D[ParallelFragmentProcessor]
+    C -->|Нет| E[Ошибка: нет фрагментов]
+    
+    D --> F[process_all_fragments]
+    F --> G[FragmentProcessingPipeline]
+    
+    G --> H[12 этапов обработки]
+    H --> I[FragmentProcessingResult]
+    
+    I --> J[Обновление DocumentState]
+    J --> K[fragment_processing_result]
+    J --> L[linguistic_analysis - агрегированные данные]
+    
+    K --> M[Следующий этап пайплайна]
+    
+    style A fill:#e1f5fe
+    style D fill:#f3e5f5
+    style G fill:#fff3e0
+    style I fill:#e8f5e8
+    style M fill:#fce4ec

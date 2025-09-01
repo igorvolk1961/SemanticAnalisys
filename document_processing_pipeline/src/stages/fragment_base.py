@@ -1,0 +1,82 @@
+"""
+Базовый класс для этапов обработки фрагментов
+"""
+
+import sys
+from pathlib import Path
+from abc import ABC, abstractmethod
+from typing import Optional
+from loguru import logger
+
+# Добавляем путь к модулям
+sys.path.append(str(Path(__file__).parent.parent))
+
+from fragment_models.fragment_processing_stages import FragmentProcessingState, FragmentProcessingStage
+
+
+class BaseFragmentStage(ABC):
+    """Базовый класс для этапов обработки фрагментов"""
+    
+    def __init__(self, stage_name: FragmentProcessingStage):
+        self.stage_name = stage_name
+        self.enabled = True
+        logger.info(f"Инициализирован этап фрагмента: {stage_name}")
+    
+    def set_enabled(self, enabled: bool):
+        """Включить/отключить этап"""
+        self.enabled = enabled
+        logger.info(f"Этап фрагмента {self.stage_name} {'включен' if enabled else 'отключен'}")
+    
+    def is_enabled(self) -> bool:
+        """Проверить, включен ли этап"""
+        return self.enabled
+    
+    @abstractmethod
+    async def process(self, state: FragmentProcessingState) -> FragmentProcessingState:
+        """Обработать фрагмент"""
+        pass
+    
+    def _log_stage_start(self, state: FragmentProcessingState):
+        """Логирование начала этапа"""
+        logger.info(f"🚀 ВХОД в этап {self.stage_name} для фрагмента {state.fragment_id}")
+        logger.info(f"Тема фрагмента: {state.topic}")
+        logger.info(f"Длина контента: {len(state.content)} символов")
+    
+    def _log_stage_end(self, state: FragmentProcessingState, success: bool = True):
+        """Логирование завершения этапа"""
+        status = "✅ УСПЕШНО" if success else "❌ С ОШИБКОЙ"
+        logger.info(f"{status} ВЫХОД из этапа {self.stage_name} для фрагмента {state.fragment_id}")
+    
+    def _handle_error(self, state: FragmentProcessingState, error: Exception, error_msg: str = None):
+        """Обработка ошибки этапа"""
+        if error_msg is None:
+            error_msg = f"Ошибка в этапе {self.stage_name}: {str(error)}"
+        
+        logger.exception(error_msg)
+        state.errors.append(error_msg)
+        state.is_completed = False
+        self._log_stage_end(state, success=False)
+    
+    def _save_to_cache(self, state: FragmentProcessingState, cache_key: str, data: any):
+        """Сохранение результата в кэш"""
+        try:
+            from cache.manager import cache_manager
+            cache_manager.set(state.content, cache_key, data)
+            state.cache_key = cache_key
+            logger.info(f"Результат этапа {self.stage_name} сохранен в кэш")
+        except Exception as e:
+            error_msg = f"Ошибка сохранения в кэш для этапа {self.stage_name}: {e}"
+            logger.exception(error_msg)
+            state.errors.append(error_msg)
+    
+    def _load_from_cache(self, state: FragmentProcessingState, cache_key: str) -> Optional[any]:
+        """Загрузка результата из кэша"""
+        try:
+            from cache.manager import cache_manager
+            cached_data = cache_manager.get(state.content, cache_key)
+            if cached_data:
+                logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
+                return cached_data
+        except Exception as e:
+            logger.warning(f"Ошибка загрузки из кэша для этапа {self.stage_name}: {e}")
+        return None

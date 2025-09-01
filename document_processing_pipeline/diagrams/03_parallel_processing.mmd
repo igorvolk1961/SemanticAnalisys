@@ -1,0 +1,28 @@
+graph TD
+    A[Документ с тематическими фрагментами] --> B[ParallelFragmentProcessor]
+    
+    B --> C[Извлечение фрагментов]
+    C --> D[Создание задач]
+    
+    D --> E1[Task 1: Фрагмент 1]
+    D --> E2[Task 2: Фрагмент 2]
+    D --> E3[Task 3: Фрагмент 3]
+    D --> E4[Task N: Фрагмент N]
+    
+    E1 --> F1[FragmentProcessingPipeline 1]
+    E2 --> F2[FragmentProcessingPipeline 2]
+    E3 --> F3[FragmentProcessingPipeline 3]
+    E4 --> F4[FragmentProcessingPipeline N]
+    
+    F1 --> G[asyncio.gather]
+    F2 --> G
+    F3 --> G
+    F4 --> G
+    
+    G --> H[Агрегированные результаты]
+    H --> I[FragmentProcessingResult]
+    
+    style A fill:#e1f5fe
+    style B fill:#f3e5f5
+    style G fill:#fff3e0
+    style I fill:#e8f5e8

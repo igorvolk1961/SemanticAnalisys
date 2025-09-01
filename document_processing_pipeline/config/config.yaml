@@ -65,7 +65,7 @@ pipeline:
     cache_check: true
     structure_extraction: true
     topic_fragmentation: true
-    linguistic_analysis: false  # ОТКЛЮЧЕНО - заглушка
+    linguistic_analysis: true
     semantic_roles: false       # ОТКЛЮЧЕНО - заглушка  
     llm_processing: false       # ОТКЛЮЧЕНО - заглушка
   

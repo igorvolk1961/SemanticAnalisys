@@ -1,0 +1,25 @@
+graph TD
+    A[Фрагмент] --> B{Проверка кэша}
+    B -->|Найден| C[Загрузка из кэша]
+    B -->|Не найден| D[Выполнение этапа]
+    
+    D --> E[Обработка]
+    E --> F[Сохранение в кэш]
+    F --> G[Возврат результата]
+    
+    C --> G
+    
+    subgraph "Кэш ключи"
+        H[fragment_id:stage_name]
+        I[content_hash:stage_name]
+        J[document_id:fragment_id:stage_name]
+    end
+    
+    B -.-> H
+    B -.-> I
+    B -.-> J
+    
+    style A fill:#e1f5fe
+    style C fill:#e8f5e8
+    style D fill:#fff3e0
+    style G fill:#f3e5f5

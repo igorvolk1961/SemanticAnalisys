@@ -1,0 +1,74 @@
+classDiagram
+    class BaseFragmentStage {
+        +FragmentProcessingStage stage_name
+        +bool enabled
+        +set_enabled(bool)
+        +is_enabled() bool
+        +process(FragmentProcessingState) FragmentProcessingState*
+        +_log_stage_start(FragmentProcessingState)
+        +_log_stage_end(FragmentProcessingState, bool)
+        +_handle_error(FragmentProcessingState, Exception)
+        +_save_to_cache(FragmentProcessingState, str, any)
+        +_load_from_cache(FragmentProcessingState, str) any
+    }
+    
+    class FragmentLinguisticAnalysisStage {
+        +spacy.Language nlp
+        +_init_spacy()
+        +process(FragmentProcessingState) FragmentProcessingState
+    }
+    
+    class FragmentSimpleCoreferenceStage {
+        +Dict coreference_patterns
+        +List context_words
+        +process(FragmentProcessingState) FragmentProcessingState
+        +_resolve_coreferences(str) tuple
+        +_find_antecedent(str, int, list) dict
+        +_calculate_confidence(list) float
+    }
+    
+    class FragmentLLMCoreferenceStage {
+        +LLMBatchProcessor llm_processor
+        +_init_llm_processor()
+        +process(FragmentProcessingState) FragmentProcessingState
+        +_identify_complex_cases(str) list
+        +_resolve_with_llm(str, list) tuple
+        +_create_coreference_prompt(str, list) str
+        +_parse_llm_response(str) tuple
+    }
+    
+    class FragmentProcessingPipeline {
+        +StateGraph graph
+        +Dict stages
+        +_init_stages()
+        +_build_graph()
+        +_add_edges()
+        +_get_next_enabled_stage(str) str
+        +process_fragment(Dict, str) FragmentProcessingState
+    }
+    
+    class ParallelFragmentProcessor {
+        +FragmentProcessingPipeline fragment_pipeline
+        +process_all_fragments(Dict, str) FragmentProcessingResult
+        +_extract_fragments(any, list, str)
+    }
+    
+    class LLMBatchProcessor {
+        +BaseBackend backend
+        +process_batch(List~str~) List~str~
+    }
+    
+    class BaseBackend {
+        +BackendConfig config
+        +_init_backend()
+        +_send_request(str) str
+    }
+    
+    BaseFragmentStage <|-- FragmentLinguisticAnalysisStage
+    BaseFragmentStage <|-- FragmentSimpleCoreferenceStage
+    BaseFragmentStage <|-- FragmentLLMCoreferenceStage
+    
+    FragmentProcessingPipeline --> BaseFragmentStage
+    ParallelFragmentProcessor --> FragmentProcessingPipeline
+    FragmentLLMCoreferenceStage --> LLMBatchProcessor
+    LLMBatchProcessor --> BaseBackend

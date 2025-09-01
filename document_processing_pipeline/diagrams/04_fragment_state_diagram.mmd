@@ -1,0 +1,32 @@
+stateDiagram-v2
+    [*] --> FragmentProcessingState
+    
+    FragmentProcessingState --> LinguisticAnalysis: "1 SpaCy анализ"
+    LinguisticAnalysis --> SimpleCoreference: "2 Простые кореференции"
+    SimpleCoreference --> LLMCoreference: "3 LLM кореференции"
+    LLMCoreference --> SimpleEllipsis: "4 Простые эллипсисы"
+    SimpleEllipsis --> LLMEllipsis: "5 LLM эллипсисы"
+    LLMEllipsis --> NERSpacy: "6 NER SpaCy"
+    NERSpacy --> ZeroShotClassification: "7 Zero-shot классификация"
+    ZeroShotClassification --> RuleBasedActions: "8 Правила действий"
+    RuleBasedActions --> LLMActions: "9 LLM действия"
+    LLMActions --> SyntacticParsing: "10 Синтаксический парсинг"
+    SyntacticParsing --> RuleBasedRoles: "11 Правила ролей"
+    RuleBasedRoles --> LLMRoles: "12 LLM роли"
+    LLMRoles --> [*]
+    
+    note right of FragmentProcessingState
+        Содержит результаты всех этапов:
+        - linguistic_analysis
+        - simple_coreference
+        - llm_coreference
+        - simple_ellipsis
+        - llm_ellipsis
+        - ner_spacy
+        - zeroshot_classification
+        - rule_based_actions
+        - llm_actions
+        - syntactic_parsing
+        - rule_based_roles
+        - llm_roles
+    end note

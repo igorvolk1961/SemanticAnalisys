@@ -6,6 +6,12 @@ from typing import Dict, List, Optional, Any
 from pydantic import BaseModel, Field
 from datetime import datetime
 from enum import Enum
+import sys
+from pathlib import Path
+
+# Импортируем модели фрагментов
+from fragment_models.fragment_state import FragmentState, FragmentProcessingResult
+from fragment_models.fragment_processing_stages import FragmentProcessingState
 
 
 class ProcessingStage(str, Enum):
@@ -37,10 +43,15 @@ class DocumentState(BaseModel):
     
     # Результаты этапов обработки
     structure: Optional[Dict[str, Any]] = Field(None, description="Структурированные данные")
-    linguistic_analysis: Optional[Dict[str, Any]] = Field(None, description="Лингвистический анализ")
-    semantic_roles: Optional[Dict[str, Any]] = Field(None, description="Семантические роли")
     topic_fragments: Optional[Dict[str, Any]] = Field(None, description="Тематические фрагменты")
-    llm_results: Optional[Dict[str, Any]] = Field(None, description="Результаты LLM обработки")
+    
+    # Результаты обработки фрагментов
+    fragment_processing_result: Optional[FragmentProcessingResult] = Field(None, description="Результат обработки всех фрагментов")
+    
+    # Обратная совместимость (deprecated)
+    linguistic_analysis: Optional[Dict[str, Any]] = Field(None, description="Лингвистический анализ (deprecated, используйте fragment_processing_result)")
+    semantic_roles: Optional[Dict[str, Any]] = Field(None, description="Семантические роли (deprecated, используйте fragment_processing_result)")
+    llm_results: Optional[Dict[str, Any]] = Field(None, description="Результаты LLM обработки (deprecated, используйте fragment_processing_result)")
     
     # Метаданные
     processing_stage: ProcessingStage = Field(ProcessingStage.STARTED, description="Текущий этап обработки")
