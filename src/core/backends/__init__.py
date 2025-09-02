@@ -26,7 +26,7 @@ def create_backend(backend_config, app_config):
             logging_config=app_config.logging.dict(),
             model_config=backend_config.deepseek.dict())
     elif backend_config.type == BackendType.SLOVNET:
-        from core.backends.slovnet_backend import SlovnetBackend
+        from document_processing_pipeline.src.backends.slovnet_backend import SlovnetBackend
         return SlovnetBackend(
             logging_config=app_config.logging.dict(),
             model_config=backend_config.slovnet.dict())

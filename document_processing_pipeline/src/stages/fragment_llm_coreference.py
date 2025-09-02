@@ -55,14 +55,25 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
             return state
         
         try:
-            # Проверяем кэш
-            cache_key = f"llm_coreference:{state.fragment_id}"
-            cached_result = self._load_from_cache(state, cache_key)
-            if cached_result:
-                state.llm_coreference = CoreferenceResult(**cached_result)
-                state.current_stage = self.stage_name
-                self._log_stage_end(state)
-                return state
+            # Проверяем конфигурацию отладки
+            from config import ConfigManager
+            config_manager = ConfigManager()
+            config = config_manager.get_config()
+            debug_config = config.get("debug", {})
+            force_restart_from_stage = debug_config.get("force_restart_from_stage", None)
+            
+            # Если указан принудительный перезапуск с этого этапа, не используем кэш
+            if force_restart_from_stage == "llm_coreference":
+                logger.info("Принудительный перезапуск с этапа llm_coreference - игнорируем кэш")
+            else:
+                # Проверяем кэш только если нет принудительного перезапуска
+                cache_key = f"llm_coreference:{state.fragment_id}"
+                cached_result = self._load_from_cache(state, cache_key)
+                if cached_result:
+                    state.llm_coreference = CoreferenceResult(**cached_result)
+                    state.current_stage = self.stage_name
+                    self._log_stage_end(state)
+                    return state
             
             # Получаем текст для обработки
             text = state.content

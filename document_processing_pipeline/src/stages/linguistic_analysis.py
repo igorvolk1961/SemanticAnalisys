@@ -9,15 +9,16 @@ from loguru import logger
 # Добавляем путь к модулям
 sys.path.append(str(Path(__file__).parent.parent))
 
-from models import DocumentState, ProcessingStage, FragmentState
+from models import DocumentState, ProcessingStage, FragmentState, FragmentProcessingStage
 from .base import BaseStage
 
 
-class StructureEnrichmentStage(BaseStage):
+class LinguisticAnalysisStage(BaseStage):
     """Этап обогащения структуры документа результатами анализа фрагментов"""
     
     def __init__(self):
-        super().__init__("structure_enrichment")
+        from constants import LINGUISTIC_ANALYSIS
+        super().__init__(LINGUISTIC_ANALYSIS)
     
     async def process_fragment(self, state: FragmentState) -> FragmentState:
         """Лингвистический анализ фрагмента"""
@@ -47,7 +48,7 @@ class StructureEnrichmentStage(BaseStage):
         logger.info(f"🚀 ВХОД в этап linguistic_analysis для документа {state.document_id}")
         logger.info(f"Обогащение структуры документа результатами анализа")
         
-        # Проверяем, есть ли структура с фрагментами
+        # Проверяем, есть ли структура документа
         if not state.structure:
             error_msg = "Структура документа не найдена для лингвистического анализа"
             logger.error(error_msg)
@@ -56,86 +57,88 @@ class StructureEnrichmentStage(BaseStage):
             logger.info(f"✅ ВЫХОД из этапа linguistic_analysis с ошибкой для документа {state.document_id}")
             return state
         
+        # Проверяем, есть ли тематические фрагменты
+        if hasattr(state, 'topic_fragments') and state.topic_fragments:
+            logger.info("Используем фрагменты, загруженные из кэша в cache_check")
+            fragments = state.topic_fragments
+            logger.info(f"Найдено {len(fragments)} фрагментов, загруженных из кэша")
+        else:
+            # Если фрагменты не загружены, ищем их в кэше
+            from cache.manager import cache_manager
+            logger.info("Фрагменты не загружены из кэша, ищем в кэше...")
+            
+            from constants import TOPIC_FRAGMENTATION
+            topic_fragments_cache = cache_manager.get(state.text, TOPIC_FRAGMENTATION)
+            if not topic_fragments_cache:
+                error_msg = "Тематические фрагменты не найдены в кэше для лингвистического анализа"
+                logger.error(error_msg)
+                state.errors.append(error_msg)
+                state.processing_stage = ProcessingStage.ERROR
+                logger.info(f"✅ ВЫХОД из этапа linguistic_analysis с ошибкой для документа {state.document_id}")
+                return state
+            
+            # Извлекаем фрагменты из кэша topic_fragmentation
+            if isinstance(topic_fragments_cache, dict):
+                fragments = topic_fragments_cache.get('fragments', [])
+            else:
+                fragments = getattr(topic_fragments_cache, 'fragments', [])
+            
+            if not fragments:
+                error_msg = "Массив фрагментов пуст в кэше topic_fragmentation"
+                logger.error(error_msg)
+                state.errors.append(error_msg)
+                state.processing_stage = ProcessingStage.ERROR
+                logger.info(f"✅ ВЫХОД из этапа linguistic_analysis с ошибкой для документа {state.document_id}")
+                return state
+            
+            logger.info(f"Найдено {len(fragments)} фрагментов в кэше topic_fragmentation")
+        
         try:
             # Проверяем конфигурацию отладки
             from config import ConfigManager
             config_manager = ConfigManager()
             config = config_manager.get_config()
             debug_config = config.get("debug", {})
-            force_restart_fragments = debug_config.get("force_restart_fragments", False)
-            skip_fragment_cache = debug_config.get("skip_fragment_cache", False)
+            force_restart_from_stage = debug_config.get("force_restart_from_stage", None)
+            debug_fragment_config = debug_config.get("debug_fragment", {})
             
-            # Проверяем кэш результатов обработки фрагментов
-            fragment_cache_key = f"fragment_processing:{state.document_id}"
-            cached_fragment_result = None
+            # Проверяем, нужно ли использовать кэш или запускать обработку заново
+            should_use_cache = True
             
-            if not force_restart_fragments and not skip_fragment_cache:
-                from cache.manager import cache_manager
-                cached_fragment_result = cache_manager.get(state.text, "fragment_processing")
-                if cached_fragment_result:
-                    # Проверяем, что результат содержит реальные данные
-                    if isinstance(cached_fragment_result, dict):
-                        total_fragments = cached_fragment_result.get('total_fragments', 0)
-                        processed_fragments = cached_fragment_result.get('processed_fragments', 0)
-                    else:
-                        total_fragments = getattr(cached_fragment_result, 'total_fragments', 0)
-                        processed_fragments = getattr(cached_fragment_result, 'processed_fragments', 0)
-                    
-                    # Подсчитываем общее количество фрагментов в документе
-                    total_document_fragments = self._count_fragments_in_structure(state.structure)
-                    
-                    # Проверяем, что результат содержит данные и все фрагменты обработаны
-                    if (total_fragments > 0 and 
-                        processed_fragments > 0 and 
-                        total_fragments == total_document_fragments and
-                        processed_fragments == total_document_fragments):
-                        
-                        logger.info(f"Найдены кэшированные результаты обработки фрагментов: {processed_fragments}/{total_fragments}")
-                        
-                        # Обогащаем структуру документа результатами анализа
-                        enriched_structure = self._enrich_structure_with_analysis(
-                            state.structure, 
-                            cached_fragment_result
-                        )
-                        
-                        # Заменяем структуру на обогащенную
-                        state.structure = enriched_structure
-                        
-                        # Сохраняем результат обработки фрагментов для статистики
-                        state.fragment_processing_result = cached_fragment_result
-                        
-                        # Создаем обобщенную статистику для обратной совместимости
-                        state.linguistic_analysis = self._create_summary_statistics(cached_fragment_result, enriched_structure)
-                        
-                        state.processing_stage = ProcessingStage.LINGUISTIC_ANALYSIS
-                        
-                        logger.info(f"✅ ВЫХОД из этапа linguistic_analysis для документа {state.document_id}")
-                        
-                        # Безопасно получаем статистику для логирования
-                        if isinstance(cached_fragment_result, dict):
-                            processed = cached_fragment_result.get('processed_fragments', 0)
-                            total = cached_fragment_result.get('total_fragments', 0)
-                        else:
-                            processed = cached_fragment_result.processed_fragments
-                            total = cached_fragment_result.total_fragments
-                        
-                        logger.info(f"Использованы кэшированные результаты: {processed}/{total}")
-                        
-                        return state
-                    else:
-                        logger.warning(f"Найден неполный результат обработки фрагментов в кэше: обработано {processed_fragments}/{total_fragments}, в документе {total_document_fragments} фрагментов, запускаем обработку заново")
-                else:
-                    logger.info("Результаты обработки фрагментов не найдены в кэше, запускаем обработку")
+            # Если включена отладка конкретного фрагмента, не используем кэш
+            if debug_fragment_config.get("enabled", False):
+                logger.info("Отладка конкретного фрагмента включена - запускаем обработку заново")
+                should_use_cache = False
+            elif force_restart_from_stage:
+                # Если указан принудительный перезапуск, не используем кэш
+                logger.info(f"Принудительный перезапуск с этапа {force_restart_from_stage} - запускаем обработку заново")
+                should_use_cache = False
             
-            # Импортируем процессор фрагментов
-            from pipeline.fragment_processing import fragment_processor
-            
-            # Запускаем параллельную обработку всех фрагментов
-            logger.info("Запуск параллельной обработки фрагментов...")
-            fragment_result = await fragment_processor.process_all_fragments(
-                state.structure, 
-                state.document_id
-            )
+            if should_use_cache:
+                logger.info("Используем фрагменты из кэша topic_fragmentation")
+                
+                # Создаем результат обработки фрагментов в нужном формате
+                fragment_result = {
+                    'fragments': fragments,
+                    'total_fragments': len(fragments),
+                    'processed_fragments': len(fragments),
+                    'failed_fragments': 0,
+                    'processing_time': 0.0,
+                    'errors': []
+                }
+            else:
+                logger.info("Запускаем обработку фрагментов заново")
+                
+                # Импортируем процессор фрагментов для повторной обработки
+                from pipeline.fragment_processing import fragment_processor
+                
+                # Запускаем параллельную обработку всех фрагментов
+                logger.info("Запуск параллельной обработки фрагментов...")
+                fragment_result = await fragment_processor.process_all_fragments(
+                    state.structure, 
+                    state.document_id,
+                    state.text  # Передаем текст документа для правильного поиска в кэше
+                )
             
             # Обогащаем структуру документа результатами анализа
             enriched_structure = self._enrich_structure_with_analysis(
@@ -152,12 +155,13 @@ class StructureEnrichmentStage(BaseStage):
             # Создаем обобщенную статистику для обратной совместимости
             state.linguistic_analysis = self._create_summary_statistics(fragment_result, enriched_structure)
             
-            state.processing_stage = ProcessingStage.LINGUISTIC_ANALYSIS
+            state.processing_stage = FragmentProcessingStage.LINGUISTIC_ANALYSIS
             
             # Сохраняем в кэш только общий результат обработки фрагментов
             from cache.manager import cache_manager
             try:
-                cache_manager.set(state.text, "fragment_processing", fragment_result)
+                from constants import FRAGMENT_PROCESSING
+                cache_manager.set(state.text, FRAGMENT_PROCESSING, fragment_result)
                 logger.info("Результат обработки фрагментов сохранен в кэш")
             except Exception as e:
                 error_msg = f"Ошибка сохранения в кэш: {e}"

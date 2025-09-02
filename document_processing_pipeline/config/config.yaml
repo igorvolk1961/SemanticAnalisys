@@ -12,7 +12,7 @@ cache:
   redis_host: "localhost"
   redis_port: 6379
   redis_db: 0
-  ttl: 3600  # секунды
+  ttl: 360000  # секунды
 
 # Настройки бэкендов
 backends:
@@ -34,7 +34,7 @@ backends:
     
     # SSH tunnel configuration
     remote_host: "85.143.167.10"  # Remote server address
-    remote_port: 40264  # SSH port
+    remote_port: 46276  # SSH port
     ssh_user: "user"
     ssh_password: "wbRQ58ZB" 
     vllm_port: 8000  # vLLM server port to forward
@@ -86,7 +86,7 @@ pipeline:
   linguistic_analysis:
     use_spacy: true             # Использовать SpaCy (лучше синтаксический парсинг)
     use_slovnet: true           # Использовать Slovnet (лучше для русского языка)
-    slovnet_config: "config/model/slovnet_http.yaml"  # Путь к конфигурации Slovnet
+    slovnet_config: "config/model/slovnet.yaml"  # Путь к конфигурации Slovnet
     combine_results: true       # Объединять результаты обеих библиотек
   
   # Параметры обработки
@@ -122,16 +122,13 @@ manual_mode:
 
 # Настройки отладки и принудительного перезапуска
 debug:
-  force_restart_from_stage: "structure_enrichment"  # Принудительно перезапустить с этапа structure_enrichment
+  force_restart_from_stage: "linguistic_analysis"  # Принудительно перезапустить с указанного этапа (или null)
+#  force_restart_from_stage: "topic_fragmentation"  # Принудительно перезапустить с указанного этапа (или null)
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента
   debug_fragment:
-    enabled: false                # Включить отладку конкретного фрагмента
-    section_number: null          # Номер раздела (null = любой)
-    subsection_number: null       # Номер подраздела (null = любой)
-    subsubsection_number: null    # Номер подподраздела (null = любой)
-    fragment_number: null         # Номер фрагмента (null = любой)
+    global_fragment_number: 11    # Сквозной номер фрагмента (работаем только с фрагментом, заданным глобальным номером) либо null
   output_file: "data/output/plan_dsu.json"
 #  output_file: "data/output/result.json"
   

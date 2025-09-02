@@ -21,8 +21,6 @@ class FragmentState(BaseModel):
     
     # Результаты обработки
     linguistic_analysis: Optional[Dict[str, Any]] = Field(None, description="Лингвистический анализ")
-    semantic_roles: Optional[Dict[str, Any]] = Field(None, description="Семантические роли")
-    llm_results: Optional[Dict[str, Any]] = Field(None, description="LLM результаты")
     
     # Метаданные
     created_at: datetime = Field(default_factory=datetime.now)

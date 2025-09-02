@@ -86,9 +86,8 @@ class ConfigManager:
                 "stages": {
                     "cache_check": True,
                     "structure_extraction": True,
-                    "linguistic_analysis": True,
-                    "semantic_roles": True,
-                    "llm_processing": True
+                    "topic_fragmentation": True,
+                    "structure_enrichment": True
                 },
                 "batch_size": 10,
                 "max_workers": 4,

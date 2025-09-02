@@ -20,7 +20,7 @@ from models import DocumentState, ProcessingStage
 from stages.cache_check import CacheCheckStage
 from stages.structure_extraction import StructureExtractionStage
 from stages.topic_fragmentation import TopicFragmentationStage
-from stages.linguistic_analysis import StructureEnrichmentStage
+from stages.linguistic_analysis import LinguisticAnalysisStage
 
 from config import config
 
@@ -40,7 +40,9 @@ class DocumentProcessingPipeline:
             "cache_check": CacheCheckStage(),
             "structure_extraction": StructureExtractionStage(),
             "topic_fragmentation": TopicFragmentationStage(),
-            "structure_enrichment": StructureEnrichmentStage()
+            "structure_enrichment": LinguisticAnalysisStage() # На первом подэтапе этапа structure_enrichment 
+                                                              # структура обогащается результатами 
+                                                              # лингвистического анализа фрагментов  
         }
         
         # Настройка этапов из конфигурации
@@ -73,9 +75,13 @@ class DocumentProcessingPipeline:
     def _add_edges(self):
         """Добавление связей между узлами"""
         
+        from constants import (
+            CACHE_CHECK, STRUCTURE_EXTRACTION, TOPIC_FRAGMENTATION, STRUCTURE_ENRICHMENT
+        )
+        
         # Определяем первый узел для entrypoint
         first_node = None
-        for stage_name in ["cache_check", "structure_extraction", "topic_fragmentation", "structure_enrichment"]:
+        for stage_name in [CACHE_CHECK, STRUCTURE_EXTRACTION, TOPIC_FRAGMENTATION, STRUCTURE_ENRICHMENT]:
             if stage_name in self.stages and self.stages[stage_name].is_enabled():
                 first_node = stage_name
                 break
@@ -89,74 +95,75 @@ class DocumentProcessingPipeline:
         logger.info(f"Установлен entrypoint: {first_node}")
         
         # Условные переходы после cache_check
-        if "cache_check" in self.stages and self.stages["cache_check"].is_enabled():
+        if CACHE_CHECK in self.stages and self.stages[CACHE_CHECK].is_enabled():
             # Создаем словарь переходов только для включенных этапов
             cache_check_edges = {"end": END}
             
-            if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
-                cache_check_edges["structure_extraction"] = "structure_extraction"
-            if "topic_fragmentation" in self.stages and self.stages["topic_fragmentation"].is_enabled():
-                cache_check_edges["topic_fragmentation"] = "topic_fragmentation"
-            if "structure_enrichment" in self.stages and self.stages["structure_enrichment"].is_enabled():
-                cache_check_edges["structure_enrichment"] = "structure_enrichment"
+            if STRUCTURE_EXTRACTION in self.stages and self.stages[STRUCTURE_EXTRACTION].is_enabled():
+                cache_check_edges[STRUCTURE_EXTRACTION] = STRUCTURE_EXTRACTION
+            if TOPIC_FRAGMENTATION in self.stages and self.stages[TOPIC_FRAGMENTATION].is_enabled():
+                cache_check_edges[TOPIC_FRAGMENTATION] = TOPIC_FRAGMENTATION
+            if STRUCTURE_ENRICHMENT in self.stages and self.stages[STRUCTURE_ENRICHMENT].is_enabled():
+                cache_check_edges[STRUCTURE_ENRICHMENT] = STRUCTURE_ENRICHMENT
 
             
             self.graph.add_conditional_edges(
-                "cache_check",
+                CACHE_CHECK,
                 self._should_run_structure_extraction,
                 cache_check_edges
             )
             enabled_stages = [k for k in cache_check_edges.keys() if k != "end"]
-            logger.info(f"Добавлена условная связь: cache_check -> ({' | '.join(enabled_stages)} | end)")
+            logger.info(f"Добавлена условная связь: {CACHE_CHECK} -> ({' | '.join(enabled_stages)} | end)")
             
             # Добавляем переходы ТОЛЬКО между этапами, которые могут выполняться после cache_check
-            if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
+            if STRUCTURE_EXTRACTION in self.stages and self.stages[STRUCTURE_EXTRACTION].is_enabled():
                 # structure_extraction -> следующий включенный этап
-                next_stage = self._get_next_enabled_stage("topic_fragmentation")
+                next_stage = self._get_next_enabled_stage(TOPIC_FRAGMENTATION)
                 if next_stage:
-                    self.graph.add_edge("structure_extraction", next_stage)
-                    logger.info(f"Добавлена связь: structure_extraction -> {next_stage}")
+                    self.graph.add_edge(STRUCTURE_EXTRACTION, next_stage)
+                    logger.info(f"Добавлена связь: {STRUCTURE_EXTRACTION} -> {next_stage}")
                 else:
-                    self.graph.add_edge("structure_extraction", END)
-                    logger.info("Добавлена связь: structure_extraction -> end")
+                    self.graph.add_edge(STRUCTURE_EXTRACTION, END)
+                    logger.info(f"Добавлена связь: {STRUCTURE_EXTRACTION} -> end")
             
-            if "topic_fragmentation" in self.stages and self.stages["topic_fragmentation"].is_enabled():
+            if TOPIC_FRAGMENTATION in self.stages and self.stages[TOPIC_FRAGMENTATION].is_enabled():
                 # Создаем словарь переходов только для включенных этапов
                 topic_fragmentation_edges = {"end": END}
                 
-                if "structure_enrichment" in self.stages and self.stages["structure_enrichment"].is_enabled():
-                    topic_fragmentation_edges["structure_enrichment"] = "structure_enrichment"
+                if STRUCTURE_ENRICHMENT in self.stages and self.stages[STRUCTURE_ENRICHMENT].is_enabled():
+                    topic_fragmentation_edges[STRUCTURE_ENRICHMENT] = STRUCTURE_ENRICHMENT
 
                 
                 self.graph.add_conditional_edges(
-                    "topic_fragmentation",
+                    TOPIC_FRAGMENTATION,
                     self._should_run_structure_enrichment,
                     topic_fragmentation_edges
                 )
                 enabled_stages = [k for k in topic_fragmentation_edges.keys() if k != "end"]
-                logger.info(f"Добавлена условная связь: topic_fragmentation -> ({' | '.join(enabled_stages)} | end)")
+                logger.info(f"Добавлена условная связь: {TOPIC_FRAGMENTATION} -> ({' | '.join(enabled_stages)} | end)")
             
-            if "structure_enrichment" in self.stages and self.stages["structure_enrichment"].is_enabled():
+            if STRUCTURE_ENRICHMENT in self.stages and self.stages[STRUCTURE_ENRICHMENT].is_enabled():
                 # structure_enrichment -> конец пайплайна
-                self.graph.add_edge("structure_enrichment", END)
-                logger.info("Добавлена связь: structure_enrichment -> end")
+                self.graph.add_edge(STRUCTURE_ENRICHMENT, END)
+                logger.info(f"Добавлена связь: {STRUCTURE_ENRICHMENT} -> end")
             
 
         else:
             # Если cache_check отключен, добавляем обычные связи
-            if "structure_extraction" in self.stages and self.stages["structure_extraction"].is_enabled():
-                self.graph.add_edge("structure_extraction", "structure_enrichment")
-                logger.info("Добавлена связь: structure_extraction -> structure_enrichment")
+            if STRUCTURE_EXTRACTION in self.stages and self.stages[STRUCTURE_EXTRACTION].is_enabled():
+                self.graph.add_edge(STRUCTURE_EXTRACTION, STRUCTURE_ENRICHMENT)
+                logger.info(f"Добавлена связь: {STRUCTURE_EXTRACTION} -> {STRUCTURE_ENRICHMENT}")
             
-            if "structure_enrichment" in self.stages and self.stages["structure_enrichment"].is_enabled():
-                self.graph.add_edge("structure_enrichment", END)
-                logger.info("Добавлена связь: structure_enrichment -> end")
+            if STRUCTURE_ENRICHMENT in self.stages and self.stages[STRUCTURE_ENRICHMENT].is_enabled():
+                self.graph.add_edge(STRUCTURE_ENRICHMENT, END)
+                logger.info(f"Добавлена связь: {STRUCTURE_ENRICHMENT} -> end")
         
         logger.info("Все связи между узлами добавлены")
     
     def _get_next_enabled_stage(self, start_stage: str) -> str:
         """Находит следующий включенный этап после указанного"""
-        stage_order = ["topic_fragmentation", "structure_enrichment"]
+        from constants import TOPIC_FRAGMENTATION, STRUCTURE_ENRICHMENT
+        stage_order = [TOPIC_FRAGMENTATION, STRUCTURE_ENRICHMENT]
         
         try:
             start_index = stage_order.index(start_stage)
@@ -173,6 +180,44 @@ class DocumentProcessingPipeline:
         logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ cache_check вызвана. Этап: {state.processing_stage}")
         logger.info(f"  Структура: {bool(state.structure)}, тематические фрагменты: {bool(state.topic_fragments)}")
         
+        # Проверяем force_restart_from_stage
+        from config import ConfigManager
+        config_manager = ConfigManager()
+        config = config_manager.get_config()
+        debug_config = config.get("debug", {})
+        force_restart_from_stage = debug_config.get("force_restart_from_stage", None)
+        
+        if force_restart_from_stage:
+            from constants import (
+                STRUCTURE_EXTRACTION, TOPIC_FRAGMENTATION, STRUCTURE_ENRICHMENT,
+                FRAGMENT_STAGES
+            )
+            main_stages_order = [STRUCTURE_EXTRACTION, TOPIC_FRAGMENTATION, STRUCTURE_ENRICHMENT]
+            
+            if force_restart_from_stage in main_stages_order:
+                start_index = main_stages_order.index(force_restart_from_stage)
+                stages_to_skip = main_stages_order[:start_index]
+                
+                if STRUCTURE_EXTRACTION in stages_to_skip:
+                    logger.info(f"Пропускаем {STRUCTURE_EXTRACTION} (force_restart_from_stage: {force_restart_from_stage})")
+                    if TOPIC_FRAGMENTATION in stages_to_skip:
+                        logger.info(f"Пропускаем {TOPIC_FRAGMENTATION} (force_restart_from_stage: {force_restart_from_stage})")
+                        return STRUCTURE_ENRICHMENT if STRUCTURE_ENRICHMENT in self.stages and self.stages[STRUCTURE_ENRICHMENT].is_enabled() else "end"
+                    else:
+                        return TOPIC_FRAGMENTATION if TOPIC_FRAGMENTATION in self.stages and self.stages[TOPIC_FRAGMENTATION].is_enabled() else "end"
+            
+            elif force_restart_from_stage in FRAGMENT_STAGES:
+                # Если указан этап обработки фрагментов, проверяем, можно ли пропустить предыдущие этапы
+                logger.info(f"Проверяем возможность пропуска {STRUCTURE_EXTRACTION} и {TOPIC_FRAGMENTATION} (force_restart_from_stage: {force_restart_from_stage})")
+                
+                # Пропускаем этапы ТОЛЬКО если они уже выполнены и загружены в state
+                if state.structure and state.topic_fragments:
+                    logger.info(f"Предыдущие этапы выполнены, пропускаем {STRUCTURE_EXTRACTION} и {TOPIC_FRAGMENTATION}")
+                    return STRUCTURE_ENRICHMENT if STRUCTURE_ENRICHMENT in self.stages and self.stages[STRUCTURE_ENRICHMENT].is_enabled() else "end"
+                else:
+                    logger.info(f"Предыдущие этапы не выполнены, начинаем с {STRUCTURE_EXTRACTION}")
+                    return STRUCTURE_EXTRACTION
+        
         # Если структура есть в кэше, пропускаем structure_extraction
         if state.structure:
             logger.info("Структура найдена в кэше, пропускаем structure_extraction")
@@ -180,13 +225,13 @@ class DocumentProcessingPipeline:
             # Если тематические фрагменты тоже есть в кэше, пропускаем и их
             if state.topic_fragments:
                 logger.info("Тематические фрагменты тоже найдены в кэше, пропускаем topic_fragmentation")
-                return self._get_next_enabled_stage("structure_enrichment") or "end"
+                return self._get_next_enabled_stage(STRUCTURE_ENRICHMENT) or "end"
             else:
                 logger.info("Тематические фрагменты не найдены, переход к topic_fragmentation")
-                return "topic_fragmentation"
+                return TOPIC_FRAGMENTATION
         else:
             logger.info("Структура не найдена, переход к structure_extraction")
-            return "structure_extraction"
+            return STRUCTURE_EXTRACTION
 
     def _should_run_topic_fragmentation(self, state: DocumentState) -> str:
         """Определяет следующий этап после topic_fragmentation на основе уже загруженных данных"""
@@ -202,10 +247,10 @@ class DocumentProcessingPipeline:
         # Простая логика: если тематические фрагменты есть в кэше, пропускаем topic_fragmentation
         if state.topic_fragments:
             logger.info("Тематические фрагменты найдены в кэше, пропускаем topic_fragmentation")
-            return self._get_next_enabled_stage("structure_enrichment") or "end"
+            return self._get_next_enabled_stage(STRUCTURE_ENRICHMENT) or "end"
         else:
             logger.info("Тематические фрагменты не найдены, переход к topic_fragmentation")
-            return "topic_fragmentation"
+            return TOPIC_FRAGMENTATION
 
     def _should_run_structure_enrichment(self, state: DocumentState) -> str:
         """Определяет следующий этап после structure_enrichment на основе уже загруженных данных"""
@@ -223,7 +268,7 @@ class DocumentProcessingPipeline:
             return "end"
         else:
             logger.info("Обогащение структуры не найдено, переход к structure_enrichment")
-            return "structure_enrichment"
+            return LINGUISTIC_ANALYSIS
     
     async def process_document(self, text: str, document_id: str = None) -> DocumentState:
         """Обработка документа"""
@@ -275,9 +320,6 @@ class DocumentProcessingPipeline:
                     structure=result.get("structure"),
                     topic_fragments=result.get("topic_fragments"),
                     fragment_processing_result=result.get("fragment_processing_result"),
-                    linguistic_analysis=result.get("linguistic_analysis"),
-                    semantic_roles=result.get("semantic_roles"),
-                    llm_results=result.get("llm_results"),
                     errors=result.get("errors", []),
                     cache_key=result.get("cache_key"),
                     needs_llm=result.get("needs_llm", False),

@@ -72,9 +72,8 @@ class CacheManager:
                 with open(self.cache_file, 'r', encoding='utf-8') as f:
                     cached_data = json.load(f)
                 
-                # Фильтруем просроченные записи при загрузке
-                current_time = datetime.now()
-                valid_entries = {}
+                # Загружаем все записи без проверки просроченности
+                self.memory_cache = {}
                 
                 for key, entry in cached_data.items():
                     try:
@@ -86,20 +85,17 @@ class CacheManager:
                             logger.warning(f"Некорректный тип expires_at для ключа {key}: {type(expires_at)}")
                             continue
                         
-                        if current_time < expires_at:
-                            # Сохраняем как datetime объект
-                            valid_entries[key] = {
-                                "data": entry["data"],
-                                "expires_at": expires_at
-                            }
-                        else:
-                            logger.debug(f"Удалена просроченная запись кэша: {key}")
+                        # Загружаем все записи независимо от даты
+                        self.memory_cache[key] = {
+                            "data": entry["data"],
+                            "expires_at": expires_at,
+                            "stage": entry.get("stage", "unknown")  # Загружаем имя этапа
+                        }
                     except Exception as e:
                         logger.warning(f"Ошибка обработки записи кэша {key}: {e}")
                         continue
                 
-                self.memory_cache = valid_entries
-                logger.info(f"Загружено {len(valid_entries)} записей из persistent кэша")
+                logger.info(f"Загружено {len(self.memory_cache)} записей из persistent кэша")
             else:
                 logger.info("Persistent кэш не найден, создается новый")
                 
@@ -128,7 +124,8 @@ class CacheManager:
                     
                     cache_data[key] = {
                         "data": entry["data"],
-                        "expires_at": expires_at_str
+                        "expires_at": expires_at_str,
+                        "stage": entry.get("stage", "unknown")  # Сохраняем имя этапа
                     }
                 except Exception as e:
                     logger.warning(f"Ошибка подготовки записи кэша {key} для сохранения: {e}")
@@ -158,8 +155,8 @@ class CacheManager:
                     expired_keys.append(key)  # Удаляем некорректные записи
                     continue
                 
-                if current_time >= expires_at:
-                    expired_keys.append(key)
+                # Не проверяем дату - не удаляем записи как просроченные
+                pass
             except Exception as e:
                 logger.warning(f"Ошибка проверки expires_at для ключа {key}: {e}")
                 expired_keys.append(key)  # Удаляем проблемные записи
@@ -183,9 +180,8 @@ class CacheManager:
             return None
         
         try:
-            # Периодически очищаем просроченные записи
-            if len(self.memory_cache) > 100:  # Очищаем каждые 100 записей
-                self._cleanup_expired_entries()
+            # Не очищаем просроченные записи
+            pass
             
             cache_key = self._generate_cache_key(text, stage)
             
@@ -194,7 +190,9 @@ class CacheManager:
                 cached_data = self.redis_client.get(cache_key)
                 if cached_data:
                     logger.info(f"Redis кэш-попадание для этапа {stage}")
-                    return json.loads(cached_data)
+                    redis_data = json.loads(cached_data)
+                    # Возвращаем только данные, без метаданных
+                    return redis_data.get("data", redis_data)
             
             # Fallback на persistent in-memory кэш
             if cache_key in self.memory_cache:
@@ -208,13 +206,9 @@ class CacheManager:
                         del self.memory_cache[cache_key]
                         return None
                     
-                    if datetime.now() < expires_at:
-                        logger.info(f"Persistent кэш-попадание для этапа {stage}")
-                        return cache_entry["data"]
-                    else:
-                        # Удаляем просроченную запись
-                        del self.memory_cache[cache_key]
-                        self._save_persistent_cache()
+                    # Возвращаем данные без проверки даты
+                    logger.info(f"Persistent кэш-попадание для этапа {stage}")
+                    return cache_entry["data"]
                 except Exception as e:
                     logger.warning(f"Ошибка проверки expires_at для ключа {cache_key}: {e}")
                     del self.memory_cache[cache_key]
@@ -249,10 +243,17 @@ class CacheManager:
             
             # Сначала пробуем Redis
             if self.redis_client:
+                # Создаем расширенные данные с именем этапа для Redis
+                redis_data = {
+                    "data": serialized_data,
+                    "stage": stage
+                }
+                redis_json = json.dumps(redis_data, ensure_ascii=False, cls=DateTimeEncoder)
+                
                 self.redis_client.setex(
                     cache_key,
                     self.cache_config.ttl,
-                    json_data
+                    redis_json
                 )
                 logger.info(f"Данные сохранены в Redis кэш для этапа {stage}")
             
@@ -260,7 +261,8 @@ class CacheManager:
             expires_at = datetime.now() + timedelta(seconds=self.cache_config.ttl)
             self.memory_cache[cache_key] = {
                 "data": serialized_data,
-                "expires_at": expires_at
+                "expires_at": expires_at,
+                "stage": stage  # Добавляем имя этапа для удобства чтения
             }
             logger.info(f"Данные сохранены в persistent кэш для этапа {stage}")
             
@@ -426,6 +428,8 @@ class CacheManager:
         
         return False
 
+
+    
     def _remove_from_memory(self, cache_key: str):
         """Удаление записи из memory кэша"""
         if cache_key in self.memory_cache:

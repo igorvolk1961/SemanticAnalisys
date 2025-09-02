@@ -2,7 +2,7 @@
 Модели данных для Document Processing Pipeline
 """
 
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Union
 from pydantic import BaseModel, Field
 from datetime import datetime
 from enum import Enum
@@ -11,7 +11,7 @@ from pathlib import Path
 
 # Импортируем модели фрагментов
 from fragment_models.fragment_state import FragmentState, FragmentProcessingResult
-from fragment_models.fragment_processing_stages import FragmentProcessingState
+from fragment_models.fragment_processing_stages import FragmentProcessingState, FragmentProcessingStage
 
 
 class ProcessingStage(str, Enum):
@@ -19,10 +19,8 @@ class ProcessingStage(str, Enum):
     STARTED = "started"
     CACHE_CHECK = "cache_check"
     STRUCTURE_EXTRACTION = "structure_extraction"
-    LINGUISTIC_ANALYSIS = "linguistic_analysis"
-    SEMANTIC_ROLES = "semantic_roles"
     TOPIC_FRAGMENTATION = "topic_fragmentation"
-    LLM_PROCESSING = "llm_processing"
+    STRUCTURE_ENRICHMENT = "structure_enrichment"
     COMPLETED = "completed"
     ERROR = "error"
 
@@ -44,17 +42,13 @@ class DocumentState(BaseModel):
     # Результаты этапов обработки
     structure: Optional[Dict[str, Any]] = Field(None, description="Структурированные данные")
     topic_fragments: Optional[Dict[str, Any]] = Field(None, description="Тематические фрагменты")
+    linguistic_analysis: Optional[Dict[str, Any]] = Field(None, description="Результаты лингвистического анализа")
     
     # Результаты обработки фрагментов
     fragment_processing_result: Optional[FragmentProcessingResult] = Field(None, description="Результат обработки всех фрагментов")
     
-    # Обратная совместимость (deprecated)
-    linguistic_analysis: Optional[Dict[str, Any]] = Field(None, description="Лингвистический анализ (deprecated, используйте fragment_processing_result)")
-    semantic_roles: Optional[Dict[str, Any]] = Field(None, description="Семантические роли (deprecated, используйте fragment_processing_result)")
-    llm_results: Optional[Dict[str, Any]] = Field(None, description="Результаты LLM обработки (deprecated, используйте fragment_processing_result)")
-    
     # Метаданные
-    processing_stage: ProcessingStage = Field(ProcessingStage.STARTED, description="Текущий этап обработки")
+    processing_stage: Union[ProcessingStage, FragmentProcessingStage] = Field(ProcessingStage.STARTED, description="Текущий этап обработки")
     errors: List[str] = Field(default_factory=list, description="Ошибки обработки")
     cache_key: Optional[str] = Field(None, description="Ключ кэша")
     cached_result: Optional[Dict[str, Any]] = Field(None, description="Кэшированный результат")

@@ -101,9 +101,8 @@ async def process_document(request: ProcessingRequest):
         if result_state.is_completed:
             response.result = {
                 "structure": result_state.structure,
-                "linguistic_analysis": result_state.linguistic_analysis,
-                "semantic_roles": result_state.semantic_roles,
-                "llm_results": result_state.llm_results
+                "topic_fragments": result_state.topic_fragments,
+                "fragment_processing_result": result_state.fragment_processing_result
             }
         
         logger.info(f"Документ {result_state.document_id} обработан за {processing_time:.2f}с")
@@ -281,9 +280,8 @@ if __name__ == "__main__":
                                 "is_completed": result.is_completed,
                                 "errors": result.errors,
                                 "structure": result.structure,
-                                "linguistic_analysis": result.linguistic_analysis,
-                                "semantic_roles": result.semantic_roles,
-                                "llm_results": result.llm_results,
+                                "topic_fragments": result.topic_fragments,
+                                "fragment_processing_result": result.fragment_processing_result,
                                 "cached_result": result.cached_result
                             }, f, ensure_ascii=False, indent=2)
                     
@@ -296,9 +294,8 @@ if __name__ == "__main__":
                                 "is_completed": result.is_completed,
                                 "errors": result.errors,
                                 "structure": result.structure,
-                                "linguistic_analysis": result.linguistic_analysis,
-                                "semantic_roles": result.semantic_roles,
-                                "llm_results": result.llm_results,
+                                "topic_fragments": result.topic_fragments,
+                                "fragment_processing_result": result.fragment_processing_result,
                                 "cached_result": result.cached_result
                             }, f, default_flow_style=False, allow_unicode=True)
                     
@@ -309,9 +306,8 @@ if __name__ == "__main__":
                             f.write(f"Completed: {result.is_completed}\n")
                             f.write(f"Errors: {result.errors}\n\n")
                             f.write(f"Structure: {result.structure}\n\n")
-                            f.write(f"Linguistic Analysis: {result.linguistic_analysis}\n\n")
-                            f.write(f"Semantic Roles: {result.semantic_roles}\n\n")
-                            f.write(f"LLM Results: {result.llm_results}\n")
+                            f.write(f"Topic Fragments: {result.topic_fragments}\n\n")
+                            f.write(f"Fragment Processing Result: {result.fragment_processing_result}\n")
                     
                     print(f"💾 Результат сохранен в: {output_file}")
                     

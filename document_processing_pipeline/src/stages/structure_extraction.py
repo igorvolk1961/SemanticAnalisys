@@ -71,7 +71,8 @@ class StructureExtractionStage(BaseStage):
             # Сохраняем в кэш
             try:
                 from cache.manager import cache_manager
-                cache_manager.set(state.text, "structure_extraction", state.structure)
+                from constants import STRUCTURE_EXTRACTION
+                cache_manager.set(state.text, STRUCTURE_EXTRACTION, state.structure)
                 logger.info("Структура успешно сохранена в кэш")
             except Exception as e:
                 error_msg = f"Критическая ошибка сохранения структуры в кэш: {e}"

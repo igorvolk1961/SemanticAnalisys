@@ -9,7 +9,7 @@ from enum import Enum
 
 class FragmentProcessingStage(str, Enum):
     """Этапы обработки фрагмента"""
-    LINGUISTIC_ANALYSIS = "linguistic_analysis"  # 1. SpaCy лингвистический анализ
+    LINGUISTIC_ANALYSIS = "linguistic_analysis"   # 1. SpaCy лингвистический анализ
     SIMPLE_COREFERENCE = "simple_coreference"     # 2. Простое разрешение кореференций
     LLM_COREFERENCE = "llm_coreference"           # 3. LLM разрешение кореференций
     SIMPLE_ELLIPSIS = "simple_ellipsis"           # 4. Простое разрешение эллипсисов
@@ -126,8 +126,6 @@ class FragmentProcessingState(BaseModel):
     
     # Обратная совместимость (deprecated)
     linguistic_analysis_old: Optional[Dict[str, Any]] = Field(None, description="Старый формат (deprecated)")
-    semantic_roles_old: Optional[Dict[str, Any]] = Field(None, description="Старый формат (deprecated)")
-    llm_results_old: Optional[Dict[str, Any]] = Field(None, description="Старый формат (deprecated)")
 
 
 class FragmentProcessingConfig(BaseModel):

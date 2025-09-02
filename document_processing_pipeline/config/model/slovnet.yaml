@@ -1,0 +1,10 @@
+name: slovnet
+backend:
+  type: slovnet
+  # Пути к локальным моделям Slovnet
+  navec_path: "models/slovnet/navec_news_v1_1B_250K_300d_100q.tar"
+  syntax_path: "models/slovnet/slovnet_syntax_news_v1.tar"
+  morph_path:  "models/slovnet/slovnet_morph_news_v1.tar"
+  # Параметры модели
+  device: "cpu"     # Использовать CPU
+  batch_size: 32 
