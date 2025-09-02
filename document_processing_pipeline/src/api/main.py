@@ -281,7 +281,6 @@ if __name__ == "__main__":
                                 "errors": result.errors,
                                 "structure": result.structure,
                                 "topic_fragments": result.topic_fragments,
-                                "fragment_processing_result": result.fragment_processing_result,
                                 "cached_result": result.cached_result
                             }, f, ensure_ascii=False, indent=2)
                     
@@ -295,7 +294,6 @@ if __name__ == "__main__":
                                 "errors": result.errors,
                                 "structure": result.structure,
                                 "topic_fragments": result.topic_fragments,
-                                "fragment_processing_result": result.fragment_processing_result,
                                 "cached_result": result.cached_result
                             }, f, default_flow_style=False, allow_unicode=True)
                     
@@ -306,8 +304,7 @@ if __name__ == "__main__":
                             f.write(f"Completed: {result.is_completed}\n")
                             f.write(f"Errors: {result.errors}\n\n")
                             f.write(f"Structure: {result.structure}\n\n")
-                            f.write(f"Topic Fragments: {result.topic_fragments}\n\n")
-                            f.write(f"Fragment Processing Result: {result.fragment_processing_result}\n")
+                            f.write(f"Topic Fragments: {result.topic_fragments}\n")
                     
                     print(f"💾 Результат сохранен в: {output_file}")
                     

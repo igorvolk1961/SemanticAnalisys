@@ -217,6 +217,10 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             state.linguistic_analysis = result
             state.current_stage = self.stage_name
             
+            # Сохраняем в кэш
+            cache_key = f"linguistic_analysis:{state.fragment_id}"
+            self._save_to_cache(state, cache_key, result.dict())
+            
             self._log_stage_end(state)
             logger.info(f"Лингвистический анализ завершен: {len(combined_result['tokens'])} токенов, {len(combined_result['sentences'])} предложений")
             

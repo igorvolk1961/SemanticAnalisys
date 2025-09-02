@@ -70,7 +70,7 @@ pipeline:
   # Этапы обработки фрагментов
   fragment_stages:
     linguistic_analysis: true
-    simple_coreference: false
+    simple_coreference: true
     llm_coreference: false      # ОТКЛЮЧЕНО - не нужен LLM
     simple_ellipsis: false      # ОТКЛЮЧЕНО - заглушка
     llm_ellipsis: false         # ОТКЛЮЧЕНО - заглушка
@@ -123,7 +123,8 @@ manual_mode:
 # Настройки отладки и принудительного перезапуска
 debug:
   force_restart_from_stage: "linguistic_analysis"  # Принудительно перезапустить с указанного этапа (или null)
-#  force_restart_from_stage: "topic_fragmentation"  # Принудительно перезапустить с указанного этапа (или null)
+#  force_restart_from_stage: "linguistic_analysis" 
+#  force_restart_from_stage: "topic_fragmentation" 
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента

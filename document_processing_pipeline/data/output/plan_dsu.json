@@ -6132,7 +6132,55 @@
                       "method": "slovnet"
                     }
                   },
-                  "simple_coreference": null,
+                  "simple_coreference": {
+                    "resolved_text": "",
+                    "coreference_chains": [],
+                    "confidence": 0.0,
+                    "method": "simple_rules",
+                    "needs_llm_resolution": true,
+                    "unresolved_pronouns": [
+                      {
+                        "pronoun_token_id": "39",
+                        "pronoun_text": "них",
+                        "referent_token_id": "0",
+                        "candidates": [
+                          {
+                            "token_id": "2",
+                            "text": "сторонами",
+                            "pos": "NOUN",
+                            "feats": {
+                              "Animacy": "Inan",
+                              "Case": "Ins",
+                              "Gender": "Fem",
+                              "Number": "Plur"
+                            }
+                          },
+                          {
+                            "token_id": "15",
+                            "text": "работами",
+                            "pos": "NOUN",
+                            "feats": {
+                              "Animacy": "Inan",
+                              "Case": "Ins",
+                              "Gender": "Fem",
+                              "Number": "Plur"
+                            }
+                          },
+                          {
+                            "token_id": "29",
+                            "text": "возможности",
+                            "pos": "NOUN",
+                            "feats": {
+                              "Animacy": "Inan",
+                              "Case": "Acc",
+                              "Gender": "Fem",
+                              "Number": "Plur"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
                   "llm_coreference": null
                 }
               }
@@ -12370,7 +12418,55 @@
                   "method": "slovnet"
                 }
               },
-              "simple_coreference": null,
+              "simple_coreference": {
+                "resolved_text": "",
+                "coreference_chains": [],
+                "confidence": 0.0,
+                "method": "simple_rules",
+                "needs_llm_resolution": true,
+                "unresolved_pronouns": [
+                  {
+                    "pronoun_token_id": "39",
+                    "pronoun_text": "них",
+                    "referent_token_id": "0",
+                    "candidates": [
+                      {
+                        "token_id": "2",
+                        "text": "сторонами",
+                        "pos": "NOUN",
+                        "feats": {
+                          "Animacy": "Inan",
+                          "Case": "Ins",
+                          "Gender": "Fem",
+                          "Number": "Plur"
+                        }
+                      },
+                      {
+                        "token_id": "15",
+                        "text": "работами",
+                        "pos": "NOUN",
+                        "feats": {
+                          "Animacy": "Inan",
+                          "Case": "Ins",
+                          "Gender": "Fem",
+                          "Number": "Plur"
+                        }
+                      },
+                      {
+                        "token_id": "29",
+                        "text": "возможности",
+                        "pos": "NOUN",
+                        "feats": {
+                          "Animacy": "Inan",
+                          "Case": "Acc",
+                          "Gender": "Fem",
+                          "Number": "Plur"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
               "llm_coreference": null
             }
           },
@@ -12493,7 +12589,7 @@
       "total_fragments": 43,
       "processed_fragments": 1,
       "failed_fragments": 1,
-      "processing_time": 0.17199999978765845,
+      "processing_time": 0.29699999978765845,
       "errors": []
     }
   },
@@ -12770,4 +12866,5 @@
     "failed_fragments": 0,
     "success_rate": 1.0
   },
-  "fragment_processing_result": 
+  "cached_result": null
+}

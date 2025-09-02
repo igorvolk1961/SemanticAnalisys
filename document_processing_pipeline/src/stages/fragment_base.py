@@ -61,7 +61,22 @@ class BaseFragmentStage(ABC):
         """Сохранение результата в кэш"""
         try:
             from cache.manager import cache_manager
-            cache_manager.set(state.content, cache_key, data)
+            # cache_key содержит полный ключ вида "stage_name:fragment_id"
+            # Разделяем его на stage_name и fragment_id
+            if ":" in cache_key:
+                stage_name, fragment_id = cache_key.split(":", 1)
+                # Используем fragment_id как уникальный идентификатор для генерации ключа
+                # Добавляем global_fragment_number для удобства разработчика
+                cache_data = {
+                    **data,
+                    "global_fragment_number": getattr(state, 'global_fragment_number', state.fragment_number),
+                    "document_id": state.document_id,
+                    "fragment_number": state.fragment_number
+                }
+                cache_manager.set(f"fragment_{fragment_id}", stage_name, cache_data)
+            else:
+                # Fallback для старых ключей
+                cache_manager.set(state.content, cache_key, data)
             state.cache_key = cache_key
             logger.info(f"Результат этапа {self.stage_name} сохранен в кэш")
         except Exception as e:
@@ -73,10 +88,25 @@ class BaseFragmentStage(ABC):
         """Загрузка результата из кэша"""
         try:
             from cache.manager import cache_manager
-            cached_data = cache_manager.get(state.content, cache_key)
-            if cached_data:
-                logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
-                return cached_data
+            # cache_key содержит полный ключ вида "stage_name:fragment_id"
+            # Разделяем его на stage_name и fragment_id
+            if ":" in cache_key:
+                stage_name, fragment_id = cache_key.split(":", 1)
+                # Используем fragment_id как уникальный идентификатор для поиска
+                cached_data = cache_manager.get(f"fragment_{fragment_id}", stage_name)
+                
+                if cached_data:
+                    # Удаляем служебные поля, которые мы добавили для удобства разработчика
+                    result_data = {k: v for k, v in cached_data.items() 
+                                 if k not in ['global_fragment_number', 'document_id', 'fragment_number']}
+                    logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
+                    return result_data
+            else:
+                # Fallback для старых ключей
+                cached_data = cache_manager.get(state.content, cache_key)
+                if cached_data:
+                    logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
+                    return cached_data
         except Exception as e:
             logger.warning(f"Ошибка загрузки из кэша для этапа {self.stage_name}: {e}")
         return None

@@ -45,6 +45,8 @@ class CoreferenceResult(BaseModel):
     coreference_chains: List[Dict[str, Any]] = Field(default_factory=list, description="Цепочки кореференций")
     confidence: float = Field(0.0, description="Уверенность в разрешении")
     method: str = Field(..., description="Метод разрешения (simple/llm)")
+    needs_llm_resolution: bool = Field(False, description="Нужна ли обработка LLM")
+    unresolved_pronouns: List[Dict[str, Any]] = Field(default_factory=list, description="Неразрешенные местоимения")
 
 
 class EllipsisResult(BaseModel):
@@ -94,6 +96,7 @@ class FragmentProcessingState(BaseModel):
     fragment_id: str = Field(..., description="Уникальный идентификатор фрагмента")
     document_id: str = Field(..., description="Идентификатор документа")
     fragment_number: int = Field(..., description="Номер фрагмента")
+    global_fragment_number: int = Field(..., description="Глобальный номер фрагмента в документе")
     
     # Содержимое фрагмента
     topic: str = Field(..., description="Тема фрагмента")

@@ -157,17 +157,8 @@ class StructureEnrichmentStage(BaseStage):
             
             state.processing_stage = FragmentProcessingStage.LINGUISTIC_ANALYSIS
             
-            # Сохраняем в кэш только общий результат обработки фрагментов
-            from cache.manager import cache_manager
-            try:
-                from constants import FRAGMENT_PROCESSING
-                cache_manager.set(state.text, FRAGMENT_PROCESSING, fragment_result)
-                logger.info("Результат обработки фрагментов сохранен в кэш")
-            except Exception as e:
-                error_msg = f"Ошибка сохранения в кэш: {e}"
-                logger.error(error_msg)
-                state.errors.append(error_msg)
-                # Не прерываем выполнение, так как основная обработка завершена успешно
+            # Кэширование происходит на уровне отдельных этапов фрагментов
+            # Общий результат не сохраняем в кэш
             
             logger.info(f"✅ ВЫХОД из этапа structure_enrichment для документа {state.document_id}")
             # Безопасно получаем статистику для логирования

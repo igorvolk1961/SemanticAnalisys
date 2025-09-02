@@ -182,6 +182,7 @@ class FragmentProcessingPipeline:
             fragment_id=fragment_id,
             document_id=document_id,
             fragment_number=fragment_data.get("fragment_number", 0),
+            global_fragment_number=fragment_data.get("global_fragment_number", 0),
             topic=fragment_data.get("topic", ""),
             content=fragment_data.get("content", "")
         )
@@ -218,6 +219,7 @@ class FragmentProcessingPipeline:
                     fragment_id=result.get("fragment_id", fragment_id),
                     document_id=result.get("document_id", document_id),
                     fragment_number=result.get("fragment_number", 0),
+                    global_fragment_number=result.get("global_fragment_number", 0),
                     topic=result.get("topic", ""),
                     content=result.get("content", ""),
                     linguistic_analysis=result.get(LINGUISTIC_ANALYSIS),
@@ -291,60 +293,9 @@ class ParallelFragmentProcessor:
             # Извлекаем фрагменты без использования кэшированных номеров
             self._extract_fragments(topic_fragments, all_fragments)
         else:
-            from cache.manager import cache_manager
-            # Используем document_text для поиска в кэше, если он передан
-            cache_key = document_text if document_text else document_id
-            cached_result = cache_manager.get(cache_key, "fragment_processing")
-            
-            if cached_result:
-                # Проверяем логику кэширования
-                should_use_cache = self._should_use_fragment_cache(
-                    cached_result, 
-                    debug_fragment_config
-                )
-                
-                if should_use_cache:
-                    logger.info("Используем кэшированные результаты обработки фрагментов")
-                    # Безопасно получаем статистику для логирования
-                    if isinstance(cached_result, dict):
-                        processed = cached_result.get('processed_fragments', 0)
-                        total = cached_result.get('total_fragments', 0)
-                    else:
-                        processed = cached_result.processed_fragments
-                        total = cached_result.total_fragments
-                    logger.info(f"Кэшировано: {processed}/{total} фрагментов")
-                    
-                    # Если это словарь из кэша, преобразуем его в FragmentProcessingResult
-                    if isinstance(cached_result, dict):
-                        # Извлекаем фрагменты из кэшированного результата
-                        cached_fragments = cached_result.get('fragments', [])
-                        
-                        # Создаем FragmentProcessingResult с оригинальными номерами фрагментов
-                        result = FragmentProcessingResult(
-                            document_id=document_id,
-                            fragments=cached_fragments,
-                            total_fragments=cached_result.get('total_fragments', 0),
-                            processed_fragments=cached_result.get('processed_fragments', 0),
-                            failed_fragments=cached_result.get('failed_fragments', 0),
-                            processing_time=cached_result.get('processing_time', 0.0),
-                            errors=cached_result.get('errors', [])
-                        )
-                        return result
-                    else:
-                        return cached_result
-                else:
-                    logger.info("Кэш найден, но не используется (требуется перезапуск)")
-                    # Извлекаем фрагменты с использованием кэшированных номеров
-                    cached_fragments = []
-                    if isinstance(cached_result, dict):
-                        cached_fragments = cached_result.get('fragments', [])
-                    else:
-                        cached_fragments = cached_result.fragments if hasattr(cached_result, 'fragments') else []
-                    
-                    self._extract_fragments(topic_fragments, all_fragments, use_cached_numbers=True, cached_fragments=cached_fragments)
-            else:
-                # Кэш не найден, извлекаем фрагменты без использования кэшированных номеров
-                self._extract_fragments(topic_fragments, all_fragments)
+            # Кэширование происходит на уровне отдельных этапов фрагментов
+            # Здесь просто извлекаем фрагменты для обработки
+            self._extract_fragments(topic_fragments, all_fragments)
         
         logger.info(f"Найдено {len(all_fragments)} фрагментов для обработки")
         
@@ -401,12 +352,8 @@ class ParallelFragmentProcessor:
                 errors=errors
             )
             
-            # Сохраняем в кэш
-            from cache.manager import cache_manager
-            # Используем document_text для сохранения в кэш, если он передан
-            cache_key = document_text if document_text else document_id
-            cache_manager.set(cache_key, "fragment_processing", result)
-            logger.info("Результаты обработки фрагментов сохранены в кэш")
+            # Кэширование происходит на уровне отдельных этапов фрагментов
+            # Общий результат не сохраняем в кэш
             
             return result
             
