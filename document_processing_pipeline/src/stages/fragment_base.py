@@ -61,19 +61,32 @@ class BaseFragmentStage(ABC):
         """Сохранение результата в кэш"""
         try:
             from cache.manager import cache_manager
-            # cache_key содержит полный ключ вида "stage_name:fragment_id"
-            # Разделяем его на stage_name и fragment_id
+            # cache_key содержит полный ключ вида "stage_name:document_id:global_fragment_number"
+            # Разделяем его на stage_name и остальную часть
             if ":" in cache_key:
-                stage_name, fragment_id = cache_key.split(":", 1)
-                # Используем fragment_id как уникальный идентификатор для генерации ключа
-                # Добавляем global_fragment_number для удобства разработчика
-                cache_data = {
-                    **data,
-                    "global_fragment_number": getattr(state, 'global_fragment_number', state.fragment_number),
-                    "document_id": state.document_id,
-                    "fragment_number": state.fragment_number
-                }
-                cache_manager.set(f"fragment_{fragment_id}", stage_name, cache_data)
+                parts = cache_key.split(":", 2)
+                if len(parts) >= 3:
+                    stage_name, document_id, global_fragment_number = parts
+                    # Создаем стабильный ключ из document_id и global_fragment_number
+                    stable_key = f"doc_{document_id}_frag_{global_fragment_number}"
+                    # Добавляем global_fragment_number для удобства разработчика
+                    cache_data = {
+                        **data,
+                        "global_fragment_number": getattr(state, 'global_fragment_number', state.fragment_number),
+                        "document_id": state.document_id,
+                        "fragment_number": state.fragment_number
+                    }
+                    cache_manager.set(stable_key, stage_name, cache_data)
+                else:
+                    # Fallback для старых ключей
+                    stage_name, fragment_id = parts
+                    cache_data = {
+                        **data,
+                        "global_fragment_number": getattr(state, 'global_fragment_number', state.fragment_number),
+                        "document_id": state.document_id,
+                        "fragment_number": state.fragment_number
+                    }
+                    cache_manager.set(f"fragment_{fragment_id}", stage_name, cache_data)
             else:
                 # Fallback для старых ключей
                 cache_manager.set(state.content, cache_key, data)
@@ -88,19 +101,32 @@ class BaseFragmentStage(ABC):
         """Загрузка результата из кэша"""
         try:
             from cache.manager import cache_manager
-            # cache_key содержит полный ключ вида "stage_name:fragment_id"
-            # Разделяем его на stage_name и fragment_id
+            # cache_key содержит полный ключ вида "stage_name:document_id:global_fragment_number"
+            # Разделяем его на stage_name и остальную часть
             if ":" in cache_key:
-                stage_name, fragment_id = cache_key.split(":", 1)
-                # Используем fragment_id как уникальный идентификатор для поиска
-                cached_data = cache_manager.get(f"fragment_{fragment_id}", stage_name)
-                
-                if cached_data:
-                    # Удаляем служебные поля, которые мы добавили для удобства разработчика
-                    result_data = {k: v for k, v in cached_data.items() 
-                                 if k not in ['global_fragment_number', 'document_id', 'fragment_number']}
-                    logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
-                    return result_data
+                parts = cache_key.split(":", 2)
+                if len(parts) >= 3:
+                    stage_name, document_id, global_fragment_number = parts
+                    # Создаем стабильный ключ из document_id и global_fragment_number
+                    stable_key = f"doc_{document_id}_frag_{global_fragment_number}"
+                    # Используем стабильный ключ для поиска
+                    cached_data = cache_manager.get(stable_key, stage_name)
+                    
+                    if cached_data:
+                        # Удаляем служебные поля, которые мы добавили для удобства разработчика
+                        result_data = {k: v for k, v in cached_data.items() 
+                                     if k not in ['global_fragment_number', 'document_id', 'fragment_number']}
+                        logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
+                        return result_data
+                else:
+                    # Fallback для старых ключей
+                    stage_name, fragment_id = parts
+                    cached_data = cache_manager.get(f"fragment_{fragment_id}", stage_name)
+                    if cached_data:
+                        result_data = {k: v for k, v in cached_data.items() 
+                                     if k not in ['global_fragment_number', 'document_id', 'fragment_number']}
+                        logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
+                        return result_data
             else:
                 # Fallback для старых ключей
                 cached_data = cache_manager.get(state.content, cache_key)

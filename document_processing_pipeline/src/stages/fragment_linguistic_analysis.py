@@ -218,7 +218,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             state.current_stage = self.stage_name
             
             # Сохраняем в кэш
-            cache_key = f"linguistic_analysis:{state.fragment_id}"
+            cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
             self._save_to_cache(state, cache_key, result.dict())
             
             self._log_stage_end(state)

@@ -68,7 +68,7 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
                 logger.info("Принудительный перезапуск с этапа llm_coreference - игнорируем кэш")
             else:
                 # Проверяем кэш только если нет принудительного перезапуска
-                cache_key = f"llm_coreference:{state.fragment_id}"
+                cache_key = f"llm_coreference:{state.document_id}:{state.global_fragment_number}"
                 cached_result = self._load_from_cache(state, cache_key)
                 if cached_result:
                     state.llm_coreference = CoreferenceResult(**cached_result)
@@ -122,6 +122,7 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
             state.current_stage = self.stage_name
             
             # Сохраняем в кэш
+            cache_key = f"llm_coreference:{state.document_id}:{state.global_fragment_number}"
             self._save_to_cache(state, cache_key, state.llm_coreference.dict())
             
             self._log_stage_end(state)

@@ -74,7 +74,7 @@ class FragmentSimpleCoreferenceStage(BaseFragmentStage):
             logger.warning("Отсутствуют результаты лингвистического анализа, пытаемся загрузить из кэша")
             
             # Пытаемся загрузить из кэша
-            cache_key = f"linguistic_analysis:{state.fragment_id}"
+            cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
             cached_result = self._load_from_cache(state, cache_key)
             
             if cached_result:
@@ -122,7 +122,7 @@ class FragmentSimpleCoreferenceStage(BaseFragmentStage):
             state.current_stage = self.stage_name
             
             # Сохраняем в кэш
-            cache_key = f"simple_coreference:{state.fragment_id}"
+            cache_key = f"simple_coreference:{state.document_id}:{state.global_fragment_number}"
             self._save_to_cache(state, cache_key, result.dict())
             
             self._log_stage_end(state)
