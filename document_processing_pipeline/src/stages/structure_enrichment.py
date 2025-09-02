@@ -1,5 +1,5 @@
 """
-Этап лингвистического анализа
+Этап обогащения структуры документа
 """
 
 import sys
@@ -13,20 +13,20 @@ from models import DocumentState, ProcessingStage, FragmentState, FragmentProces
 from .base import BaseStage
 
 
-class LinguisticAnalysisStage(BaseStage):
-    """Этап обогащения структуры документа результатами анализа фрагментов"""
+class StructureEnrichmentStage(BaseStage):
+    """Этап обогащения структуры документа результатами анализа всех фрагментов"""
     
     def __init__(self):
-        from constants import LINGUISTIC_ANALYSIS
-        super().__init__(LINGUISTIC_ANALYSIS)
+        from constants import STRUCTURE_ENRICHMENT
+        super().__init__(STRUCTURE_ENRICHMENT)
     
     async def process_fragment(self, state: FragmentState) -> FragmentState:
-        """Лингвистический анализ фрагмента"""
-        logger.info(f"🚀 ВХОД в этап linguistic_analysis для фрагмента {state.fragment_id}")
-        logger.info(f"Лингвистический анализ фрагмента: {state.topic}")
+        """Обогащение структуры фрагментов"""
+        logger.info(f"🚀 ВХОД в этап structure_enrichment для фрагментов {state.fragment_id}")
+        logger.info(f"Обогащение структуры фрагмента: {state.topic}")
         
-        # TODO: Интегрировать slovnet для анализа фрагмента
-        state.linguistic_analysis = {
+        # TODO: Интегрировать slovnet для анализа фрагментов
+        state.structure_enrichment = {
             "tokens": [],
             "morphology": {},
             "syntax": {},
@@ -37,16 +37,16 @@ class LinguisticAnalysisStage(BaseStage):
         
         # НЕ сохраняем каждый фрагмент в кэш - это создает слишком много записей
         # Вместо этого сохраняем только общий результат обработки фрагментов
-        logger.info("Лингвистический анализ фрагмента выполнен (без сохранения в кэш)")
+        logger.info("Обогащение структуры фрагмента выполнено (без сохранения в кэш)")
         
         state.is_completed = True
-        logger.info(f"✅ ВЫХОД из этапа linguistic_analysis для фрагмента {state.fragment_id}")
+        logger.info(f"✅ ВЫХОД из этапа structure_enrichment для фрагмента {state.fragment_id}")
         return state
 
     async def process(self, state: DocumentState) -> DocumentState:
-        """Лингвистический анализ текста - обогащает структуру документа результатами анализа"""
-        logger.info(f"🚀 ВХОД в этап linguistic_analysis для документа {state.document_id}")
-        logger.info(f"Обогащение структуры документа результатами анализа")
+        """Обогащение структуры документа результатами анализа всех фрагментов"""
+        logger.info(f"🚀 ВХОД в этап structure_enrichment для документа {state.document_id}")
+        logger.info(f"Обогащение структуры документа результатами анализа всех фрагментов")
         
         # Проверяем, есть ли структура документа
         if not state.structure:
@@ -54,7 +54,7 @@ class LinguisticAnalysisStage(BaseStage):
             logger.error(error_msg)
             state.errors.append(error_msg)
             state.processing_stage = ProcessingStage.ERROR
-            logger.info(f"✅ ВЫХОД из этапа linguistic_analysis с ошибкой для документа {state.document_id}")
+            logger.info(f"✅ ВЫХОД из этапа structure_enrichment с ошибкой для документа {state.document_id}")
             return state
         
         # Проверяем, есть ли тематические фрагменты
@@ -74,7 +74,7 @@ class LinguisticAnalysisStage(BaseStage):
                 logger.error(error_msg)
                 state.errors.append(error_msg)
                 state.processing_stage = ProcessingStage.ERROR
-                logger.info(f"✅ ВЫХОД из этапа linguistic_analysis с ошибкой для документа {state.document_id}")
+                logger.info(f"✅ ВЫХОД из этапа structure_enrichment с ошибкой для документа {state.document_id}")
                 return state
             
             # Извлекаем фрагменты из кэша topic_fragmentation
@@ -88,7 +88,7 @@ class LinguisticAnalysisStage(BaseStage):
                 logger.error(error_msg)
                 state.errors.append(error_msg)
                 state.processing_stage = ProcessingStage.ERROR
-                logger.info(f"✅ ВЫХОД из этапа linguistic_analysis с ошибкой для документа {state.document_id}")
+                logger.info(f"✅ ВЫХОД из этапа structure_enrichment с ошибкой для документа {state.document_id}")
                 return state
             
             logger.info(f"Найдено {len(fragments)} фрагментов в кэше topic_fragmentation")
@@ -153,7 +153,7 @@ class LinguisticAnalysisStage(BaseStage):
             state.fragment_processing_result = fragment_result
             
             # Создаем обобщенную статистику для обратной совместимости
-            state.linguistic_analysis = self._create_summary_statistics(fragment_result, enriched_structure)
+            state.structure_enrichment = self._create_summary_statistics(fragment_result, enriched_structure)
             
             state.processing_stage = FragmentProcessingStage.LINGUISTIC_ANALYSIS
             
@@ -169,7 +169,7 @@ class LinguisticAnalysisStage(BaseStage):
                 state.errors.append(error_msg)
                 # Не прерываем выполнение, так как основная обработка завершена успешно
             
-            logger.info(f"✅ ВЫХОД из этапа linguistic_analysis для документа {state.document_id}")
+            logger.info(f"✅ ВЫХОД из этапа structure_enrichment для документа {state.document_id}")
             # Безопасно получаем статистику для логирования
             if isinstance(fragment_result, dict):
                 processed = fragment_result.get('processed_fragments', 0)
@@ -184,14 +184,14 @@ class LinguisticAnalysisStage(BaseStage):
             logger.exception(error_msg)
             state.errors.append(error_msg)
             state.processing_stage = ProcessingStage.ERROR
-            logger.info(f"✅ ВЫХОД из этапа linguistic_analysis с ошибкой для документа {state.document_id}")
+            logger.info(f"✅ ВЫХОД из этапа structure_enrichment с ошибкой для документа {state.document_id}")
             return state
         
         return state
     
     def _enrich_structure_with_analysis(self, structure: dict, fragment_result) -> dict:
-        """Обогащает структуру документа результатами анализа фрагментов"""
-        logger.info("Обогащение структуры документа результатами анализа...")
+        """Обогащает структуру документа результатами анализа всех фрагментов"""
+        logger.info("Обогащение структуры документа результатами анализа всех фрагментов...")
         
         # Проверяем тип fragment_result и обрабатываем соответственно
         if isinstance(fragment_result, dict):

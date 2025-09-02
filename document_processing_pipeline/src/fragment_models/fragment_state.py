@@ -20,7 +20,7 @@ class FragmentState(BaseModel):
     content: str = Field(..., description="Содержимое фрагмента")
     
     # Результаты обработки
-    linguistic_analysis: Optional[Dict[str, Any]] = Field(None, description="Лингвистический анализ")
+    structure_enrichment: Optional[Dict[str, Any]] = Field(None, description="Обогащение структуры фрагмента")
     
     # Метаданные
     created_at: datetime = Field(default_factory=datetime.now)

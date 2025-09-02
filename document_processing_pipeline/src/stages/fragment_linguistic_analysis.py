@@ -71,7 +71,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     slovnet_config = yaml.safe_load(f)
                 
                 logger.info(f"Конфигурация Slovnet загружена из {config_path}")
-                logger.info(f"Slovnet конфигурация: {slovnet_config}")
                 
                 # Создаем простую реализацию SlovnetBackend прямо здесь
                 class SimpleSlovnetBackend:
@@ -92,27 +91,15 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                             morph_path = self.model_config.get('morph_path')
                             syntax_path = self.model_config.get('syntax_path')
                             
-                            logger.info(f"Slovnet конфигурация: navec_path='{navec_path}', morph_path='{morph_path}', syntax_path='{syntax_path}'")
-                            
                             try:
-                                logger.info(f"Загружаем Navec модель из {navec_path}")
                                 navec_model = Navec.load(navec_path)
-                                logger.info("Navec модель загружена успешно")
-                                
-                                logger.info(f"Загружаем морфологическую модель из {morph_path}")
                                 self.morph_model = Morph.load(morph_path)
                                 self.morph_model.navec(navec_model)
-                                logger.info("Морфологическая модель загружена успешно")
-                                
-                                logger.info(f"Загружаем синтаксическую модель из {syntax_path}")
                                 self.syntax_model = Syntax.load(syntax_path)
                                 self.syntax_model.navec(navec_model)
-                                logger.info("Синтаксическая модель загружена успешно")
-                                
                                 logger.info("Все Slovnet модели загружены успешно")
                             except Exception as e:
                                 logger.warning(f"Не удалось загрузить встроенные модели Slovnet: {e}")
-                                logger.exception("Детали ошибки:")
                                 self.syntax_model = None
                                 self.morph_model = None
                         except ImportError as e:
@@ -127,26 +114,17 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                             logger.error(error_msg)
                             raise RuntimeError(error_msg)
                         
-                        logger.info(f"Начинаем анализ текста длиной {len(text)} символов")
-                        
                         try:
                             # Анализируем текст
-                            logger.debug("Разбиваем текст на предложения и токены")
                             chunk = []
                             from razdel import sentenize, tokenize
                             for sent in sentenize(text):
                                 tokens = [_.text for _ in tokenize(sent.text)]
                                 chunk.append(tokens)
                             
-                            logger.debug(f"Создан chunk с {len(chunk)} предложениями")
-                            
-                            logger.debug("Выполняем синтаксический анализ")
+                            # Выполняем синтаксический и морфологический анализ
                             syntax_markup = next(self.syntax_model.map(chunk))
-                            logger.debug(f"Синтаксический анализ завершен: {type(syntax_markup)}")
-                            
-                            logger.debug("Выполняем морфологический анализ")
                             morph_markup = next(self.morph_model.map(chunk))
-                            logger.debug(f"Морфологический анализ завершен: {type(morph_markup)}")
                             
                             # Проверяем, что объекты имеют атрибут tokens
                             if not hasattr(morph_markup, 'tokens'):
@@ -157,10 +135,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                                 logger.error(f"syntax_markup не имеет атрибута tokens: {type(syntax_markup)}")
                                 raise RuntimeError("syntax_markup не имеет атрибута tokens")
                             
-                            logger.info(f"Slovnet анализ завершен: {len(morph_markup.tokens)} морфологических токенов, {len(syntax_markup.tokens)} синтаксических токенов")
-                            
                             # Возвращаем объект с морфологическим и синтаксическим анализом
-                            # Это позволит основному коду правильно обработать структуру Slovnet
                             class SlovnetResponse:
                                 def __init__(self, morph_markup, syntax_markup):
                                     self.morph_markup = morph_markup
@@ -168,7 +143,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                             
                             # Создаем и возвращаем объект ответа
                             response = SlovnetResponse(morph_markup, syntax_markup)
-                            logger.debug(f"Создан объект SlovnetResponse: {response}")
                             return response
                             
                         except Exception as e:
@@ -178,7 +152,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
 
                 SlovnetBackend = SimpleSlovnetBackend
                 backend_config = slovnet_config.get('backend', {})
-                logger.info(f"Slovnet backend конфигурация: {backend_config}")
                 
                 self.slovnet_backend = SlovnetBackend(
                     logging_config={},
@@ -207,9 +180,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             return state
         
         try:
-            # НЕ проверяем кэш - это создает слишком много записей
-            # Вместо этого полагаемся на общий результат обработки фрагментов
-            
             # Выполняем анализ с помощью SpaCy
             spacy_result = None
             if self.nlp:
@@ -246,9 +216,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             # Сохраняем результат
             state.linguistic_analysis = result
             state.current_stage = self.stage_name
-            
-            # НЕ сохраняем в кэш - это создает слишком много записей
-            # Вместо этого сохраняем только общий результат обработки фрагментов
             
             self._log_stage_end(state)
             logger.info(f"Лингвистический анализ завершен: {len(combined_result['tokens'])} токенов, {len(combined_result['sentences'])} предложений")
@@ -312,9 +279,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
     async def _analyze_with_slovnet(self, text: str) -> dict:
         """Анализ с помощью Slovnet"""
         try:
-            logger.info(f"Отправляем запрос к Slovnet для текста длиной {len(text)} символов")
-            logger.debug(f"Текст для Slovnet: {text[:200]}...")
-            
             # Отправляем запрос к Slovnet серверу
             response = await self.slovnet_backend.process_text(text)
             
@@ -342,9 +306,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     "error": f"Неожиданный тип ответа: {type(response)}"
                 }
             
-            logger.info(f"Получен ответ от Slovnet типа {type(response)}")
-            logger.debug(f"Сырой ответ Slovnet: {response}")
-            
             # Парсим результат
             tokens = []
             pos_distribution = {}
@@ -368,24 +329,15 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                         "error": "Объекты анализа не имеют атрибута tokens"
                     }
                 
-                logger.info(f"Получены объекты анализа: morph_tokens={len(morph_markup.tokens)}, syntax_tokens={len(syntax_markup.tokens)}")
-                logger.debug(f"Тип response: {type(response)}")
-                logger.debug(f"Тип morph_markup: {type(morph_markup)}")
-                logger.debug(f"Тип syntax_markup: {type(syntax_markup)}")
-                
                 # Создаем словарь синтаксических токенов для быстрого поиска
                 syntax_dict = {}
-                logger.debug(f"Обрабатываем {len(syntax_markup.tokens)} синтаксических токенов")
                 
                 for i, syntax_token in enumerate(syntax_markup.tokens):
-                    logger.debug(f"Синтаксический токен {i}: {syntax_token} (тип: {type(syntax_token)})")
-                    
                     # syntax_token имеет структуру: [('id', '1'), ('text', 'Слабыми'), ('head_id', '2'), ('rel', 'amod')]
                     if isinstance(syntax_token, (list, tuple)):
                         syntax_data = dict(syntax_token)
                         token_id = syntax_data.get('id', '0')
                         syntax_dict[token_id] = syntax_data
-                        logger.debug(f"  Извлечено из кортежа: id={token_id}, text='{syntax_data.get('text', '')}', head_id='{syntax_data.get('head_id', '')}', rel='{syntax_data.get('rel', '')}'")
                     else:
                         # Если это объект с атрибутами
                         syntax_data = {
@@ -395,29 +347,20 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                             'rel': getattr(syntax_token, 'rel', '')
                         }
                         syntax_dict[syntax_data['id']] = syntax_data
-                        logger.debug(f"  Извлечено из объекта: id={syntax_data['id']}, text='{syntax_data['text']}', head_id='{syntax_data['head_id']}', rel='{syntax_data['rel']}'")
-                
-                logger.debug(f"Создан словарь синтаксических токенов: {syntax_dict}")
                 
                 # Обрабатываем морфологические токены
-                logger.debug(f"Обрабатываем {len(morph_markup.tokens)} морфологических токенов")
-                
                 for i, morph_token in enumerate(morph_markup.tokens):
-                    logger.debug(f"Морфологический токен {i}: {morph_token} (тип: {type(morph_token)})")
-                    
                     # morph_token имеет структуру: [('text', 'Слабыми'), ('pos', 'ADJ'), ('feats', {'Case': 'Ins', 'Degree': 'Pos', 'Number': 'Plur'})]
                     if isinstance(morph_token, (list, tuple)):
                         morph_data = dict(morph_token)
                         token_text = morph_data.get('text', '')
                         pos = morph_data.get('pos', '')
                         feats = morph_data.get('feats', {})
-                        logger.debug(f"  Извлечено из кортежа: text='{token_text}', pos='{pos}', feats={feats}")
                     else:
                         # Если это объект с атрибутами
                         token_text = getattr(morph_token, 'text', '')
                         pos = getattr(morph_token, 'pos', '')
                         feats = getattr(morph_token, 'feats', {})
-                        logger.debug(f"  Извлечено из объекта: text='{token_text}', pos='{pos}', feats={feats}")
                     
                     # Ищем соответствующий синтаксический токен
                     syntax_data = syntax_dict.get(str(i + 1), {})
@@ -453,15 +396,9 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                         token["voice"] = feats.get('Voice', '')
                     
                     tokens.append(token)
-                    
-                    logger.debug(f"Токен {i+1}: '{token_text}' -> pos='{pos}', feats={feats}, dep='{token['dep']}', head='{token['head']}'")
-                
-                logger.info(f"Извлечено {len(tokens)} токенов из Slovnet")
-                logger.info(f"Распределение частей речи Slovnet: {pos_distribution}")
                 
                 # Разбиваем на предложения (упрощенно)
                 sentences = self._split_into_sentences_simple(text, tokens)
-                logger.info(f"Разбито на {len(sentences)} предложений")
                 
                 result = {
                     "tokens": tokens,
@@ -471,7 +408,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     "method": "slovnet"
                 }
                 
-                logger.info(f"Slovnet анализ завершен: {len(tokens)} токенов, {len(sentences)} предложений, {len(unique_lemmas)} уникальных лемм")
                 return result
             
             else:
@@ -491,11 +427,9 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             unique_lemmas = set()
             
             lines = response.strip().split('\n')
-            logger.info(f"Fallback: разобрано {len(lines)} строк из ответа Slovnet")
             
             for line_num, line in enumerate(lines):
                 if line.startswith('#') or not line.strip():
-                    logger.debug(f"Fallback: пропускаем строку {line_num}: {line}")
                     continue
                 
                 parts = line.split('\t')
@@ -508,8 +442,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     feats = parts[5]  # Морфологические признаки
                     dep = parts[7]
                     head = parts[6]
-                    
-                    logger.debug(f"Fallback токен {token_id}: '{token_text}' -> lemma='{lemma}', pos='{pos}', feats='{feats}', dep='{dep}', head='{head}'")
                     
                     # Подсчитываем распределение частей речи
                     pos_distribution[pos] = pos_distribution.get(pos, 0) + 1
@@ -536,10 +468,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                         "head": head if head != '0' else None,
                         "method": "slovnet_fallback"
                     })
-                else:
-                    logger.warning(f"Fallback: неожиданный формат строки {line_num}: {line} (частей: {len(parts)})")
-            
-            logger.info(f"Fallback: извлечено {len(tokens)} токенов из Slovnet")
             
             # Разбиваем на предложения (упрощенно)
             sentences = self._split_into_sentences_simple("", tokens)  # Пустой текст для fallback
@@ -724,10 +652,8 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     'spacy_start': spacy_token.get('start'),
                     'spacy_end': spacy_token.get('end')
                 })
-                
-                logger.debug(f"Обогащен токен '{slovnet_token['text']}' информацией от SpaCy")
             else:
-                logger.debug(f"Токен '{slovnet_token['text']}' не найден в SpaCy")
+                pass  # Токен не найден в SpaCy
             
             enriched_tokens.append(enriched_token)
         

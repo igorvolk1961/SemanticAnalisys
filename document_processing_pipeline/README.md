@@ -27,9 +27,7 @@ python src/api/main.py --direct
 1. **cache_check** - проверка кэша
 2. **structure_extraction** - извлечение структуры документа
 3. **topic_fragmentation** - деление на тематические фрагменты с использованием LLM
-4. **linguistic_analysis** - лингвистический анализ
-5. **semantic_roles** - анализ семантических ролей
-6. **llm_processing** - LLM обработка
+4. **structure_enrichment** - обогащение структуры документа
 
 ### Кэширование
 - **Redis** (основной) - для продакшена

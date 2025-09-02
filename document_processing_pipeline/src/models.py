@@ -42,7 +42,7 @@ class DocumentState(BaseModel):
     # Результаты этапов обработки
     structure: Optional[Dict[str, Any]] = Field(None, description="Структурированные данные")
     topic_fragments: Optional[Dict[str, Any]] = Field(None, description="Тематические фрагменты")
-    linguistic_analysis: Optional[Dict[str, Any]] = Field(None, description="Результаты лингвистического анализа")
+    structure_enrichment: Optional[Dict[str, Any]] = Field(None, description="Результаты обогащения структуры")
     
     # Результаты обработки фрагментов
     fragment_processing_result: Optional[FragmentProcessingResult] = Field(None, description="Результат обработки всех фрагментов")

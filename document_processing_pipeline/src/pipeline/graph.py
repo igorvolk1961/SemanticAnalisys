@@ -20,9 +20,12 @@ from models import DocumentState, ProcessingStage
 from stages.cache_check import CacheCheckStage
 from stages.structure_extraction import StructureExtractionStage
 from stages.topic_fragmentation import TopicFragmentationStage
-from stages.linguistic_analysis import LinguisticAnalysisStage
+from stages.structure_enrichment import StructureEnrichmentStage
 
 from config import config
+from constants import (
+    CACHE_CHECK, STRUCTURE_EXTRACTION, TOPIC_FRAGMENTATION, STRUCTURE_ENRICHMENT
+)
 
 
 class DocumentProcessingPipeline:
@@ -40,9 +43,7 @@ class DocumentProcessingPipeline:
             "cache_check": CacheCheckStage(),
             "structure_extraction": StructureExtractionStage(),
             "topic_fragmentation": TopicFragmentationStage(),
-            "structure_enrichment": LinguisticAnalysisStage() # На первом подэтапе этапа structure_enrichment 
-                                                              # структура обогащается результатами 
-                                                              # лингвистического анализа фрагментов  
+            "structure_enrichment": StructureEnrichmentStage()
         }
         
         # Настройка этапов из конфигурации
@@ -255,7 +256,7 @@ class DocumentProcessingPipeline:
     def _should_run_structure_enrichment(self, state: DocumentState) -> str:
         """Определяет следующий этап после structure_enrichment на основе уже загруженных данных"""
         logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ structure_enrichment вызвана. Этап: {state.processing_stage}")
-        logger.info(f"  Обогащение структуры: {bool(state.linguistic_analysis)}")
+        logger.info(f"  Обогащение структуры: {bool(state.structure_enrichment)}")
         
         # Проверяем, есть ли ошибки в предыдущих этапах
         if state.errors:
@@ -263,12 +264,12 @@ class DocumentProcessingPipeline:
             logger.info("Продолжаем выполнение пайплайна несмотря на ошибки")
         
         # Простая логика: если обогащение структуры есть в кэше, пропускаем structure_enrichment
-        if state.linguistic_analysis:
+        if state.structure_enrichment:
             logger.info("Обогащение структуры найдено в кэше, пропускаем structure_enrichment")
             return "end"
         else:
             logger.info("Обогащение структуры не найдено, переход к structure_enrichment")
-            return LINGUISTIC_ANALYSIS
+            return STRUCTURE_ENRICHMENT
     
     async def process_document(self, text: str, document_id: str = None) -> DocumentState:
         """Обработка документа"""

@@ -53,9 +53,8 @@ pipeline:
     cache_check: true
     structure_extraction: true
     topic_fragmentation: true
-    linguistic_analysis: true
-    semantic_roles: true
-    llm_processing: true
+    structure_enrichment: true
+
   
   # Параметры обработки
   batch_size: 10
