@@ -278,7 +278,12 @@ class FragmentSimpleCoreferenceStage(BaseFragmentStage):
             
             # Проверяем число
             token_number = self._extract_number(token)
-            if token_number != required_number:
+            # Местоимение в единственном числе может ссылаться только на слово в единственном числе
+            # Местоимение во множественном числе может ссылаться как на слово во множественном числе, 
+            # так и на группу слов в единственном числе, а также на pluralia tantum (Ptan)
+            if required_number == "Sing" and token_number != "Sing":
+                continue
+            elif required_number == "Plur" and token_number not in ["Plur", "Sing", "Ptan"]:
                 continue
             
             # Проверяем род (только для единственного числа)

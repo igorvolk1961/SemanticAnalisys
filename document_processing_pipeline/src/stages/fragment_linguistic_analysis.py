@@ -501,28 +501,33 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
         """Простое разбиение на предложения"""
         sentences = []
         current_sentence = []
-        sentence_start = 0
+        current_sentence_tokens = []
         
         for i, token in enumerate(tokens):
             current_sentence.append(i)
+            current_sentence_tokens.append(token)
             
             # Проверяем, является ли токен концом предложения
-            if token['text'] in ['.', '!', '?', '...']:
+            if token['text'] in ['.', '!', '?', '...', ";"]:
+                # Восстанавливаем текст предложения из токенов
+                sentence_text = ' '.join([t['text'] for t in current_sentence_tokens])
+                
                 sentences.append({
-                    "text": text[sentence_start:],
-                    "start": sentence_start,
-                    "end": len(text),
+                    "text": sentence_text,
+                    "start": 0,  # Упрощенно, так как у нас нет точных позиций
+                    "end": len(sentence_text),
                     "tokens": current_sentence
                 })
                 current_sentence = []
-                sentence_start = len(text)  # Упрощенно
+                current_sentence_tokens = []
         
         # Добавляем последнее предложение
         if current_sentence:
+            sentence_text = ' '.join([t['text'] for t in current_sentence_tokens])
             sentences.append({
-                "text": text[sentence_start:],
-                "start": sentence_start,
-                "end": len(text),
+                "text": sentence_text,
+                "start": 0,  # Упрощенно, так как у нас нет точных позиций
+                "end": len(sentence_text),
                 "tokens": current_sentence
             })
         
@@ -560,7 +565,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             slovnet_tokens = slovnet_result.get('tokens', [])
             
             # Используем предложения от SpaCy (лучше синтаксический парсинг)
-            spacy_sentences = spacy_result.get('sentences', [])
+            spacy_sentences = slovnet_result.get('sentences', [])
             
             # Объединяем распределение частей речи
             combined_pos_distribution = {}
