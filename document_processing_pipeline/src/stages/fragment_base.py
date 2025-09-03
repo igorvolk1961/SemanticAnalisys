@@ -11,7 +11,7 @@ from loguru import logger
 # Добавляем путь к модулям
 sys.path.append(str(Path(__file__).parent.parent))
 
-from fragment_models.fragment_processing_stages import FragmentProcessingState, FragmentProcessingStage
+from fragment_models.fragment_processing_stages import FragmentProcessingStage, FragmentProcessingState
 
 
 class BaseFragmentStage(ABC):

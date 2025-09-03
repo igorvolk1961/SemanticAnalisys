@@ -111,7 +111,6 @@ class FragmentSimpleCoreferenceStage(BaseFragmentStage):
             result = CoreferenceResult(
                 resolved_text="",  # Не используется в новой логике
                 coreference_chains=coreference_chains,
-                confidence=self._calculate_confidence(coreference_chains),
                 method="simple_rules",
                 needs_llm_resolution=needs_llm_resolution,
                 unresolved_pronouns=unresolved_pronouns
@@ -339,10 +338,4 @@ class FragmentSimpleCoreferenceStage(BaseFragmentStage):
         # Если все местоимения разрешены однозначно, LLM не нужен
         return False
     
-    def _calculate_confidence(self, coreference_chains: List[Dict]) -> float:
-        """Вычисление общей уверенности в разрешении кореференций"""
-        if not coreference_chains:
-            return 0.0
-        
-        total_confidence = sum(chain["confidence"] for chain in coreference_chains)
-        return total_confidence / len(coreference_chains)
+

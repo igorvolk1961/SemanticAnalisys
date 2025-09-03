@@ -43,7 +43,6 @@ class CoreferenceResult(BaseModel):
     """Результат разрешения кореференций"""
     resolved_text: str = Field(..., description="Текст с разрешенными кореференциями")
     coreference_chains: List[Dict[str, Any]] = Field(default_factory=list, description="Цепочки кореференций")
-    confidence: float = Field(0.0, description="Уверенность в разрешении")
     method: str = Field(..., description="Метод разрешения (simple/llm)")
     needs_llm_resolution: bool = Field(False, description="Нужна ли обработка LLM")
     unresolved_pronouns: List[Dict[str, Any]] = Field(default_factory=list, description="Неразрешенные местоимения")
