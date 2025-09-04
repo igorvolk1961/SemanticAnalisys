@@ -70,8 +70,16 @@ class BaseFragmentStage(ABC):
                     # Создаем стабильный ключ из document_id и global_fragment_number
                     stable_key = f"doc_{document_id}_frag_{global_fragment_number}"
                     # Добавляем global_fragment_number для удобства разработчика
+                    # Преобразуем data в словарь, если это Pydantic модель
+                    if hasattr(data, 'dict'):
+                        data_dict = data.dict()
+                    elif hasattr(data, 'model_dump'):
+                        data_dict = data.model_dump()
+                    else:
+                        data_dict = data
+                    
                     cache_data = {
-                        **data,
+                        **data_dict,
                         "global_fragment_number": getattr(state, 'global_fragment_number', state.fragment_number),
                         "document_id": state.document_id,
                         "fragment_number": state.fragment_number
@@ -80,8 +88,16 @@ class BaseFragmentStage(ABC):
                 else:
                     # Fallback для старых ключей
                     stage_name, fragment_id = parts
+                    # Преобразуем data в словарь, если это Pydantic модель
+                    if hasattr(data, 'dict'):
+                        data_dict = data.dict()
+                    elif hasattr(data, 'model_dump'):
+                        data_dict = data.model_dump()
+                    else:
+                        data_dict = data
+                    
                     cache_data = {
-                        **data,
+                        **data_dict,
                         "global_fragment_number": getattr(state, 'global_fragment_number', state.fragment_number),
                         "document_id": state.document_id,
                         "fragment_number": state.fragment_number
@@ -89,7 +105,14 @@ class BaseFragmentStage(ABC):
                     cache_manager.set(f"fragment_{fragment_id}", stage_name, cache_data)
             else:
                 # Fallback для старых ключей
-                cache_manager.set(state.content, cache_key, data)
+                # Преобразуем data в словарь, если это Pydantic модель
+                if hasattr(data, 'dict'):
+                    data_dict = data.dict()
+                elif hasattr(data, 'model_dump'):
+                    data_dict = data.model_dump()
+                else:
+                    data_dict = data
+                cache_manager.set(state.content, cache_key, data_dict)
             state.cache_key = cache_key
             logger.info(f"Результат этапа {self.stage_name} сохранен в кэш")
         except Exception as e:

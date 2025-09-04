@@ -70,7 +70,6 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
             simple_cache_key = f"simple_coreference:{state.document_id}:{state.global_fragment_number}"
             cached_simple_result = self._load_from_cache(state, simple_cache_key)
             if cached_simple_result:
-                from fragment_models.fragment_processing_stages import CoreferenceResult
                 state.simple_coreference = CoreferenceResult(**cached_simple_result)
                 logger.info("simple_coreference загружен из кэша")
             else:

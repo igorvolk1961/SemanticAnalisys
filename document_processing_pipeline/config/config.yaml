@@ -72,7 +72,7 @@ pipeline:
     linguistic_analysis: true
     simple_coreference: true
     llm_coreference: true
-    simple_ellipsis: false      # ОТКЛЮЧЕНО - заглушка
+    simple_ellipsis: true       # ВКЛЮЧЕНО - разрешение эллипсисов
     llm_ellipsis: false         # ОТКЛЮЧЕНО - заглушка
     ner_spacy: false            # ОТКЛЮЧЕНО - заглушка
     zeroshot_classification: false  # ОТКЛЮЧЕНО - заглушка
@@ -122,14 +122,14 @@ manual_mode:
 
 # Настройки отладки и принудительного перезапуска
 debug:
-  force_restart_from_stage: "llm_coreference"  # Принудительно перезапустить с указанного этапа (или null)
-#  force_restart_from_stage: "linguistic_analysis" 
+#  force_restart_from_stage: "simple_ellipsis" # Принудительно перезапустить с указанного этапа (или null)
+  force_restart_from_stage: "linguistic_analysis" 
 #  force_restart_from_stage: "topic_fragmentation" 
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента
   debug_fragment:
-    global_fragment_number: 11    # Сквозной номер фрагмента (работаем только с фрагментом, заданным глобальным номером) либо null
+    global_fragment_number: 1    # Сквозной номер фрагмента (работаем только с фрагментом, заданным глобальным номером) либо null
   output_file: "data/output/plan_dsu.json"
 #  output_file: "data/output/result.json"
   

@@ -52,7 +52,6 @@ class EllipsisResult(BaseModel):
     """Результат разрешения эллипсисов"""
     resolved_text: str = Field(..., description="Текст с разрешенными эллипсисами")
     ellipsis_markers: List[Dict[str, Any]] = Field(default_factory=list, description="Маркеры эллипсисов")
-    confidence: float = Field(0.0, description="Уверенность в разрешении")
     method: str = Field(..., description="Метод разрешения (simple/llm)")
 
 

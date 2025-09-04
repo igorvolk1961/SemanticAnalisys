@@ -20,9 +20,10 @@ from fragment_models.fragment_processing_stages import FragmentProcessingState, 
 from stages.fragment_linguistic_analysis import FragmentLinguisticAnalysisStage
 from stages.fragment_simple_coreference import FragmentSimpleCoreferenceStage
 from stages.fragment_llm_coreference import FragmentLLMCoreferenceStage
+from stages.fragment_simple_ellipsis import FragmentSimpleEllipsisStage
 from config import config
 from constants import (
-    LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE,
+    LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS,
     ALL_STAGES_ORDER, FRAGMENT_STAGES
 )
 
@@ -50,8 +51,8 @@ class FragmentProcessingPipeline:
             LINGUISTIC_ANALYSIS: FragmentLinguisticAnalysisStage,
             SIMPLE_COREFERENCE: FragmentSimpleCoreferenceStage,
             LLM_COREFERENCE: FragmentLLMCoreferenceStage,
+            SIMPLE_ELLIPSIS: FragmentSimpleEllipsisStage,
             # TODO: Добавить остальные этапы
-            # "simple_ellipsis": FragmentSimpleEllipsisStage,
             # "llm_ellipsis": FragmentLLMEllipsisStage,
             # "ner_spacy": FragmentNERSpacyStage,
             # "zeroshot_classification": FragmentZeroShotClassificationStage,
@@ -97,7 +98,7 @@ class FragmentProcessingPipeline:
         
         # Определяем первый узел для entrypoint
         first_node = None
-        for stage_name in [LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE]:
+        for stage_name in [LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS]:
             if stage_name in self.stages:
                 first_node = stage_name
                 break
@@ -130,8 +131,17 @@ class FragmentProcessingPipeline:
                 logger.info(f"Добавлена связь фрагмента: {SIMPLE_COREFERENCE} -> end")
         
         if LLM_COREFERENCE in self.stages:
-            self.graph.add_edge(LLM_COREFERENCE, END)
-            logger.info(f"Добавлена связь фрагмента: {LLM_COREFERENCE} -> end")
+            next_stage = self._get_next_enabled_stage(SIMPLE_ELLIPSIS)
+            if next_stage:
+                self.graph.add_edge(LLM_COREFERENCE, next_stage)
+                logger.info(f"Добавлена связь фрагмента: {LLM_COREFERENCE} -> {next_stage}")
+            else:
+                self.graph.add_edge(LLM_COREFERENCE, END)
+                logger.info(f"Добавлена связь фрагмента: {LLM_COREFERENCE} -> end")
+        
+        if SIMPLE_ELLIPSIS in self.stages:
+            self.graph.add_edge(SIMPLE_ELLIPSIS, END)
+            logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> end")
         
         logger.info("Все связи между узлами фрагмента добавлены")
     
@@ -158,7 +168,7 @@ class FragmentProcessingPipeline:
     
     def _get_next_enabled_stage(self, start_stage: str) -> str:
         """Находит следующий включенный этап после указанного"""
-        stage_order = [SIMPLE_COREFERENCE, LLM_COREFERENCE]
+        stage_order = [SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS]
         
         try:
             start_index = stage_order.index(start_stage)
