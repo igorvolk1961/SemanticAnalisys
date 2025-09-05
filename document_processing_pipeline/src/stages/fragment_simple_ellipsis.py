@@ -92,11 +92,11 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             return ellipsis_markers
         
         # Получаем токены и предложения из лингвистического анализа
-        slovnet_tokens = linguistic_analysis.slovnet_analysis.get('tokens', []) if hasattr(linguistic_analysis, 'slovnet_analysis') else []
-        spacy_tokens = linguistic_analysis.spacy_analysis.get('tokens', []) if hasattr(linguistic_analysis, 'spacy_analysis') else []
+        # Используем объединенные токены вместо исходных slovnet_tokens
+        tokens = linguistic_analysis.tokens if hasattr(linguistic_analysis, 'tokens') else []
         sentences = linguistic_analysis.sentences if hasattr(linguistic_analysis, 'sentences') else []
         
-        if not slovnet_tokens or not spacy_tokens:
+        if not tokens or not spacy_tokens:
             logger.warning("Недостаточно данных лингвистического анализа")
             return ellipsis_markers
         
@@ -105,7 +105,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         
         for dash_token_idx in dash_tokens:
             # Анализируем каждое тире
-            analysis_result = self._analyze_dash_token(dash_token_idx, spacy_tokens, slovnet_tokens, sentences)
+            analysis_result = self._analyze_dash_token(dash_token_idx, spacy_tokens, tokens, sentences)
             
             if analysis_result:
                 ellipsis_markers.append(analysis_result)
@@ -121,15 +121,15 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
                 return i
         return None
     
-    def _is_adjective_singular(self, spacy_token: Dict, slovnet_token: Optional[Dict]) -> bool:
+    def _is_adjective_singular(self, spacy_token: Dict, token: Optional[Dict]) -> bool:
         """Проверить, является ли токен прилагательным в единственном числе"""
         # Проверяем часть речи
         if spacy_token.get('pos') != 'ADJ':
             return False
         
         # Проверяем число
-        if slovnet_token:
-            number = slovnet_token.get('feats', {}).get('Number')
+        if token:
+            number = token.get('feats', {}).get('Number')
             return number == 'Sing'
         
         return False
@@ -155,35 +155,35 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         
         return None
     
-    def _has_plural_noun_before_position(self, spacy_tokens: List[Dict], slovnet_tokens: List[Dict], start_idx: int) -> bool:
+    def _has_plural_noun_before_position(self, spacy_tokens: List[Dict], tokens: List[Dict], start_idx: int) -> bool:
         """Проверить, есть ли существительное во множественном числе от позиции к началу"""
         for i in range(start_idx - 1, -1, -1):
-            if i >= len(spacy_tokens) or i >= len(slovnet_tokens):
+            if i >= len(spacy_tokens) or i >= len(tokens):
                 continue
                 
             spacy_token = spacy_tokens[i]
-            slovnet_token = slovnet_tokens[i]
+            token = tokens[i]
             
             # Проверяем, что это существительное
             if spacy_token.get('pos') != 'NOUN':
                 continue
             
             # Проверяем число
-            number = slovnet_token.get('feats', {}).get('Number')
+            number = token.get('feats', {}).get('Number')
             if number == 'Plur':
                 return True
         
         return False
     
-    def _find_noun_before_dash(self, spacy_tokens: List[Dict], slovnet_tokens: List[Dict], dash_token_idx: int) -> Optional[Dict]:
+    def _find_noun_before_dash(self, spacy_tokens: List[Dict], tokens: List[Dict], dash_token_idx: int) -> Optional[Dict]:
         """Найти существительное непосредственно перед тире"""
         # Ищем от тире к началу
         for i in range(dash_token_idx - 1, -1, -1):
-            if i >= len(spacy_tokens) or i >= len(slovnet_tokens):
+            if i >= len(spacy_tokens) or i >= len(tokens):
                 continue
                 
             spacy_token = spacy_tokens[i]
-            slovnet_token = slovnet_tokens[i]
+            token = tokens[i]
             
             # Пропускаем знаки препинания и пробелы
             if spacy_token.get('pos') in ['PUNCT', 'SPACE']:
@@ -191,7 +191,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             
             # Проверяем, что это существительное
             if spacy_token.get('pos') == 'NOUN':
-                return slovnet_token
+                return token
         
         return None
     
@@ -220,7 +220,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
                 dash_tokens.append(i)
         return dash_tokens
     
-    def _analyze_dash_token(self, dash_token_idx: int, spacy_tokens: List[Dict], slovnet_tokens: List[Dict], sentences: List[Dict]) -> Optional[Dict[str, Any]]:
+    def _analyze_dash_token(self, dash_token_idx: int, spacy_tokens: List[Dict], tokens: List[Dict], sentences: List[Dict]) -> Optional[Dict[str, Any]]:
         """Анализ конкретного токена тире"""
         
         # Получаем токены вокруг тире
@@ -228,10 +228,10 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             return None
         
         token_after_dash = spacy_tokens[dash_token_idx + 1]
-        slovnet_token_after = slovnet_tokens[dash_token_idx + 1] if dash_token_idx + 1 < len(slovnet_tokens) else None
+        token_after = tokens[dash_token_idx + 1] if dash_token_idx + 1 < len(tokens) else None
         
         # Проверяем, что после тире идет прилагательное в единственном числе
-        if not self._is_adjective_singular(token_after_dash, slovnet_token_after):
+        if not self._is_adjective_singular(token_after_dash, token_after):
             return self._create_unresolved_dash_marker(dash_token_idx, spacy_tokens)
         
         # Ищем двоеточие перед тире
@@ -240,12 +240,12 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             return self._create_unresolved_dash_marker(dash_token_idx, spacy_tokens)
         
         # Ищем существительное во множественном числе от двоеточия к началу для проверки контекста
-        has_plural_noun = self._has_plural_noun_before_position(spacy_tokens, slovnet_tokens, colon_token_idx)
+        has_plural_noun = self._has_plural_noun_before_position(spacy_tokens, tokens, colon_token_idx)
         if not has_plural_noun:
             return self._create_unresolved_dash_marker(dash_token_idx, spacy_tokens)
         
         # Находим существительное непосредственно перед тире
-        noun_before_dash = self._find_noun_before_dash(spacy_tokens, slovnet_tokens, dash_token_idx)
+        noun_before_dash = self._find_noun_before_dash(spacy_tokens, tokens, dash_token_idx)
         
         if noun_before_dash:
             # Получаем текст существительного

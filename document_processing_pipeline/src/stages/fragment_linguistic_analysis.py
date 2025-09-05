@@ -136,7 +136,9 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 pos_distribution=combined_result['pos_distribution'],
                 lemma_count=combined_result['lemma_count'],
                 spacy_analysis=spacy_result,
-                slovnet_analysis=slovnet_result
+                slovnet_analysis=slovnet_result,
+                compatibility_issues=combined_result.get('compatibility_issues', []),
+                merge_operations=combined_result.get('merge_operations', [])
             )
             
             # Сохраняем результат
@@ -503,8 +505,10 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             }
             
             # Добавляем информацию о совместимости в результат
+            result["compatibility_issues"] = compatibility_info.get("compatibility_issues", [])
+            result["merge_operations"] = compatibility_info.get("merge_operations", [])
+            
             if not compatibility_info["is_compatible"]:
-                result["compatibility_warnings"] = compatibility_info["compatibility_issues"]
                 logger.info(f"Добавлено {len(compatibility_info['compatibility_issues'])} предупреждений о совместимости в результат")
             
             return result
@@ -652,9 +656,69 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                             raise IndexError(error_msg)
                     
                     # Анализируем возможные причины несовпадения
-                    analysis = self._analyze_token_mismatch(slovnet_texts, spacy_texts)
+                    analysis_result = self._analyze_token_mismatch(slovnet_texts, spacy_texts)
+                    analysis = analysis_result['analysis']
+                    merge_instructions = analysis_result['merge_instructions']
                     
-                    issue = f"Количество токенов в предложении {i} не совпадает: Slovnet={len(slovnet_sent_tokens)}, SpaCy={len(spacy_sent_tokens)}. {analysis}"
+                    # Если есть инструкции для объединения токенов, применяем их
+                    if merge_instructions:
+                        logger.info(f"Найдены инструкции для объединения токенов в предложении {i}: {len(merge_instructions)} операций")
+                        
+                        # Группируем инструкции по библиотекам
+                        spacy_instructions = [inst for inst in merge_instructions if inst['target_library'] == 'spacy']
+                        slovnet_instructions = [inst for inst in merge_instructions if inst['target_library'] == 'slovnet']
+                        
+                        # Применяем инструкции для SpaCy
+                        if spacy_instructions:
+                            logger.info(f"Применяем {len(spacy_instructions)} инструкций для SpaCy")
+                            try:
+                                # Применяем инструкции к исходным данным SpaCy
+                                spacy_tokens, spacy_sentences = self._apply_merge_instructions(
+                                    spacy_tokens, spacy_sentences, spacy_instructions, i
+                                )
+                                
+                                # Используем обновленное предложение напрямую
+                                updated_spacy_sent = spacy_sentences[i]
+                                new_spacy_sent_tokens = updated_spacy_sent.get('tokens', [])
+                                
+                                if len(new_spacy_sent_tokens) == len(slovnet_sent_tokens):
+                                    logger.info(f"Успешно объединили токены SpaCy в предложении {i}: {len(spacy_sent_tokens)} -> {len(new_spacy_sent_tokens)}")
+                                    # Обновляем исходные данные
+                                    spacy_sent['tokens'] = new_spacy_sent_tokens
+                                    issue = f"Количество токенов в предложении {i} исправлено путем объединения SpaCy: {len(spacy_sent_tokens)} -> {len(new_spacy_sent_tokens)}"
+                                else:
+                                    issue = f"Количество токенов в предложении {i} не совпадает: Slovnet={len(slovnet_sent_tokens)}, SpaCy={len(new_spacy_sent_tokens)}. {analysis}. Попытка объединения SpaCy не дала результата."
+                            except Exception as e:
+                                logger.warning(f"Ошибка при применении инструкций SpaCy в предложении {i}: {e}")
+                                issue = f"Количество токенов в предложении {i} не совпадает: Slovnet={len(slovnet_sent_tokens)}, SpaCy={len(spacy_sent_tokens)}. {analysis}. Ошибка объединения SpaCy."
+                        
+                        # Применяем инструкции для Slovnet
+                        elif slovnet_instructions:
+                            logger.info(f"Применяем {len(slovnet_instructions)} инструкций для Slovnet")
+                            try:
+                                # Применяем инструкции к исходным данным Slovnet
+                                slovnet_tokens, slovnet_sentences = self._apply_merge_instructions(
+                                    slovnet_tokens, slovnet_sentences, slovnet_instructions, i
+                                )
+                                
+                                # Используем обновленное предложение напрямую
+                                updated_slovnet_sent = slovnet_sentences[i]
+                                new_slovnet_sent_tokens = updated_slovnet_sent.get('tokens', [])
+                                
+                                if len(new_slovnet_sent_tokens) == len(spacy_sent_tokens):
+                                    logger.info(f"Успешно объединили токены Slovnet в предложении {i}: {len(slovnet_sent_tokens)} -> {len(new_slovnet_sent_tokens)}")
+                                    # Обновляем исходные данные
+                                    slovnet_sent['tokens'] = new_slovnet_sent_tokens
+                                    issue = f"Количество токенов в предложении {i} исправлено путем объединения Slovnet: {len(slovnet_sent_tokens)} -> {len(new_slovnet_sent_tokens)}"
+                                else:
+                                    issue = f"Количество токенов в предложении {i} не совпадает: Slovnet={len(new_slovnet_sent_tokens)}, SpaCy={len(spacy_sent_tokens)}. {analysis}. Попытка объединения Slovnet не дала результата."
+                            except Exception as e:
+                                logger.warning(f"Ошибка при применении инструкций Slovnet в предложении {i}: {e}")
+                                issue = f"Количество токенов в предложении {i} не совпадает: Slovnet={len(slovnet_sent_tokens)}, SpaCy={len(spacy_sent_tokens)}. {analysis}. Ошибка объединения Slovnet."
+                        else:
+                            issue = f"Количество токенов в предложении {i} не совпадает: Slovnet={len(slovnet_sent_tokens)}, SpaCy={len(spacy_sent_tokens)}. {analysis}. Найдены инструкции для объединения: SpaCy={len(spacy_instructions)}, Slovnet={len(slovnet_instructions)}."
+                    else:
+                        issue = f"Количество токенов в предложении {i} не совпадает: Slovnet={len(slovnet_sent_tokens)}, SpaCy={len(spacy_sent_tokens)}. {analysis}"
                     logger.warning(issue)
                     compatibility_issues.append(issue)
             
@@ -668,7 +732,8 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             
             return {
                 "is_compatible": is_compatible,
-                "compatibility_issues": compatibility_issues
+                "compatibility_issues": compatibility_issues,
+                "merge_operations": []  # Пока пустой, можно добавить детали операций объединения
             }
             
         except Exception as e:
@@ -679,7 +744,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 "compatibility_issues": [error_msg]
             }
     
-    def _analyze_token_mismatch(self, slovnet_texts: list, spacy_texts: list) -> str:
+    def _analyze_token_mismatch(self, slovnet_texts: list, spacy_texts: list) -> dict:
         """Анализирует причины несовпадения токенов между Slovnet и SpaCy, ища цепочки совпадающих токенов"""
         try:
             # Объединяем все токены в строки для сравнения
@@ -695,23 +760,100 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             # Ищем цепочки совпадающих токенов
             matched_chains, unmatched_slovnet, unmatched_spacy = self._find_token_chains(slovnet_texts, spacy_texts)
             
+            # Определяем стратегию объединения токенов
+            merge_instructions = []
             analysis_parts = []
             
-            # Добавляем несовпадающие токены Slovnet (конкатенированные)
+            # Определяем, какая библиотека разделила токены
+            if len(slovnet_texts) < len(spacy_texts) and unmatched_spacy:
+                # SpaCy разделил токены, нужно объединить токены SpaCy
+                target_library = 'spacy'
+                source_library = 'slovnet'
+                source_texts = slovnet_texts
+                target_texts = spacy_texts
+                unmatched_source = unmatched_slovnet
+                unmatched_target = unmatched_spacy
+            elif len(spacy_texts) < len(slovnet_texts) and unmatched_slovnet:
+                # Slovnet разделил токены, нужно объединить токены Slovnet
+                target_library = 'slovnet'
+                source_library = 'spacy'
+                source_texts = spacy_texts
+                target_texts = slovnet_texts
+                unmatched_source = unmatched_spacy
+                unmatched_target = unmatched_slovnet
+            else:
+                # Неопределенная ситуация
+                target_library = None
+                source_library = None
+                source_texts = []
+                target_texts = []
+                unmatched_source = []
+                unmatched_target = []
+            
+            if target_library and unmatched_target:
+                # Создаем инструкции для объединения токенов
+                target_idx = 0
+                source_idx = 0
+                
+                for source_token in source_texts:
+                    if source_token in matched_chains:
+                        # Токен совпадает, пропускаем
+                        target_idx += 1
+                        source_idx += 1
+                        continue
+                    
+                    # Ищем соответствующие токены target для объединения
+                    if source_idx < len(unmatched_source) and target_idx < len(unmatched_target):
+                        target_source = unmatched_source[source_idx]
+                        target_tokens_to_merge = []
+                        combined_text = ""
+                        
+                        # Собираем токены target, пока не получим текст, похожий на source токен
+                        while (target_idx < len(unmatched_target) and 
+                               len(combined_text + unmatched_target[target_idx]) <= len(target_source) + 2):
+                            target_tokens_to_merge.append(target_idx)
+                            combined_text += unmatched_target[target_idx]
+                            target_idx += 1
+                        
+                        if len(target_tokens_to_merge) > 1:
+                            # Найдем индексы в исходном списке
+                            start_idx = self._find_token_start_index(target_texts, unmatched_target[target_tokens_to_merge[0]])
+                            if start_idx is not None:
+                                merge_instructions.append({
+                                    'action': 'merge',
+                                    'target_library': target_library,
+                                    'source_library': source_library,
+                                    'start_index': start_idx,
+                                    'count': len(target_tokens_to_merge),
+                                    'target_text': target_source,
+                                    'source_tokens': [unmatched_target[i] for i in target_tokens_to_merge]
+                                })
+                        
+                        source_idx += 1
+            
+            # Добавляем несовпадающие токены в анализ
             if unmatched_slovnet:
                 analysis_parts.append(f"Несовпадающие Slovnet токены: '{unmatched_slovnet}'")
             
-            # Добавляем несовпадающие токены SpaCy (конкатенированные)
             if unmatched_spacy:
                 analysis_parts.append(f"Несовпадающие SpaCy токены: '{unmatched_spacy}'")
             
-            if analysis_parts:
-                return "Анализ: " + "; ".join(analysis_parts)
-            else:
-                return "Причины несовпадения не выявлены"
+            analysis_text = "Анализ: " + "; ".join(analysis_parts) if analysis_parts else "Причины несовпадения не выявлены"
+            
+            return {
+                'analysis': analysis_text,
+                'merge_instructions': merge_instructions,
+                'unmatched_slovnet': unmatched_slovnet,
+                'unmatched_spacy': unmatched_spacy
+            }
                 
         except Exception as e:
-            return f"Ошибка анализа: {e}"
+            return {
+                'analysis': f"Ошибка анализа: {e}",
+                'merge_instructions': [],
+                'unmatched_slovnet': [],
+                'unmatched_spacy': []
+            }
     
     def _find_token_chains(self, slovnet_texts: list, spacy_texts: list) -> tuple:
         """Находит цепочки совпадающих токенов между Slovnet и SpaCy"""
@@ -764,3 +906,129 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 i += 1
         
         return matched_chains, unmatched_slovnet, unmatched_spacy
+    
+    def _find_token_start_index(self, token_list: list, target_token: str) -> int:
+        """Находит начальный индекс токена в списке"""
+        for i, token in enumerate(token_list):
+            if token == target_token:
+                return i
+        return None
+    
+    def _apply_merge_instructions(self, tokens: list, sentences: list, merge_instructions: list, sentence_index: int = 0) -> tuple:
+        """Применяет инструкции по объединению токенов и исправляет ссылки head"""
+        try:
+            if not merge_instructions:
+                return tokens, sentences, {}
+            
+            # Создаем маппинг старых индексов на новые
+            old_to_new_mapping = {}
+            new_tokens = tokens.copy()
+            original_length = len(tokens)  # Сохраняем исходную длину
+            
+            # Применяем инструкции в обратном порядке (от большего к меньшему)
+            sorted_instructions = sorted(merge_instructions, key=lambda x: x['start_index'], reverse=True)
+            
+            for instruction in sorted_instructions:
+                start_idx = instruction['start_index']
+                count = instruction['count']
+                target_text = instruction['target_text']
+                
+                # start_idx - это индекс от начала предложения, нужно найти глобальный индекс
+                # Используем переданный sentence_index для определения нужного предложения
+                if sentence_index >= len(sentences):
+                    logger.warning(f"Индекс предложения {sentence_index} выходит за границы списка предложений")
+                    continue
+                
+                sent = sentences[sentence_index]
+                sent_tokens = sent.get('tokens', [])
+                
+                if start_idx >= len(sent_tokens):
+                    logger.warning(f"start_idx={start_idx} выходит за границы токенов предложения {sentence_index}")
+                    continue
+                
+                # Найдем глобальный индекс первого токена предложения
+                if sent_tokens:
+                    global_start_idx = sent_tokens[0] + start_idx
+                else:
+                    logger.warning(f"Предложение {sentence_index} не содержит токенов")
+                    continue
+                
+                if global_start_idx + count > original_length:
+                    logger.warning(f"Инструкция выходит за границы списка токенов: global_start={global_start_idx}, count={count}, len={original_length}")
+                    continue
+                
+                # Объединяем токены
+                tokens_to_merge = new_tokens[global_start_idx:global_start_idx + count]
+                
+                # Создаем объединенный токен
+                merged_token = tokens_to_merge[0].copy() if isinstance(tokens_to_merge[0], dict) else {'text': str(tokens_to_merge[0])}
+                merged_token['text'] = target_text
+                
+                # Собираем номера объединенных токенов
+                merged_from = []
+                for token in tokens_to_merge:
+                    if isinstance(token, dict) and 'token_id' in token:
+                        merged_from.append(token['token_id'])
+                    else:
+                        # Если токен не словарь, используем его индекс в списке
+                        merged_from.append(global_start_idx + tokens_to_merge.index(token))
+                
+                merged_token['merged_from'] = merged_from
+                
+                # Заменяем группу токенов на объединенный
+                new_tokens = new_tokens[:global_start_idx] + [merged_token] + new_tokens[global_start_idx + count:]
+                
+                # Обновляем маппинг для всех объединенных токенов
+                new_index = global_start_idx
+                for i in range(count):
+                    old_to_new_mapping[global_start_idx + i] = new_index
+                
+                # Обновляем маппинг для всех токенов после объединения
+                for old_idx in range(global_start_idx + count, original_length):
+                    # old_idx гарантированно НЕ входит в old_to_new_mapping
+                    old_to_new_mapping[old_idx] = old_idx - (count - 1)
+            
+            # Обновляем ссылки head в токенах
+            for token in new_tokens:
+                if isinstance(token, dict) and 'head' in token:
+                    old_head = token['head']
+                    if old_head in old_to_new_mapping:
+                        token['head'] = old_to_new_mapping[old_head]
+                    # Если head не найден в маппинге, оставляем без изменений
+            
+            # Обновляем предложения с новыми индексами токенов
+            updated_sentences = []
+            for sent in sentences:
+                updated_sent = sent.copy()
+                updated_tokens = []
+                
+                for token_id in sent.get('tokens', []):
+                    if token_id in old_to_new_mapping:
+                        new_token_id = old_to_new_mapping[token_id]
+                        if new_token_id < len(new_tokens):
+                            # Проверяем, является ли этот токен первым в группе объединения
+                            merged_token = new_tokens[new_token_id]
+                            if isinstance(merged_token, dict) and 'merged_from' in merged_token:
+                                # Если это объединенный токен, добавляем только если token_id первый в merged_from
+                                if token_id == merged_token['merged_from'][0]:
+                                    updated_tokens.append(new_token_id)
+                            else:
+                                # Если это обычный токен, добавляем
+                                updated_tokens.append(new_token_id)
+                        else:
+                            error_msg = f"Новый индекс токена {new_token_id} выходит за границы списка (длина: {len(new_tokens)})"
+                            logger.error(error_msg)
+                            raise IndexError(error_msg)
+                    else:
+                        # Если токен не найден в маппинге, оставляем без изменений
+                        updated_tokens.append(token_id)
+                
+                updated_sent['tokens'] = updated_tokens
+                updated_sentences.append(updated_sent)
+            
+            logger.info(f"Применено {len(merge_instructions)} инструкций по объединению токенов")
+            return new_tokens, updated_sentences
+            
+        except Exception as e:
+            logger.error(f"Ошибка при применении инструкций объединения: {e}")
+            return tokens, sentences, {}

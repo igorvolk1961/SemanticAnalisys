@@ -86,15 +86,23 @@ class SimpleSlovnetBackend:
             syntax_results = list(self.syntax_model.map(chunk))
             morph_results = list(self.morph_model.map(chunk))
             
-            # Объединяем результаты всех предложений
+            # Объединяем результаты всех предложений и добавляем номера токенов
             all_syntax_tokens = []
             all_morph_tokens = []
+            token_counter = 0
             
             for syntax_result, morph_result in zip(syntax_results, morph_results):
                 if hasattr(syntax_result, 'tokens'):
-                    all_syntax_tokens.extend(syntax_result.tokens)
+                    for token in syntax_result.tokens:
+                        if isinstance(token, dict):
+                            token['token_id'] = token_counter
+                        all_syntax_tokens.append(token)
                 if hasattr(morph_result, 'tokens'):
-                    all_morph_tokens.extend(morph_result.tokens)
+                    for token in morph_result.tokens:
+                        if isinstance(token, dict):
+                            token['token_id'] = token_counter
+                        all_morph_tokens.append(token)
+                        token_counter += 1
             
             # Передаем списки токенов напрямую
             syntax_markup = all_syntax_tokens

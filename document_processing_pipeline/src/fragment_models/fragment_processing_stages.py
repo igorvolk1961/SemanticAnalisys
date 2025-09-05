@@ -34,9 +34,13 @@ class LinguisticAnalysisResult(BaseModel):
     pos_distribution: Dict[str, int] = Field(default_factory=dict, description="Распределение частей речи")
     lemma_count: int = Field(0, description="Количество уникальных лемм")
     
-    # Результаты отдельных анализаторов
-    spacy_analysis: Optional[Dict[str, Any]] = Field(None, description="Результаты анализа SpaCy")
-    slovnet_analysis: Optional[Dict[str, Any]] = Field(None, description="Результаты анализа Slovnet")
+    # Результаты отдельных анализаторов (только для отладки, не сохраняются в кэш)
+    spacy_analysis: Optional[Dict[str, Any]] = Field(None, description="Результаты анализа SpaCy", exclude=True)
+    slovnet_analysis: Optional[Dict[str, Any]] = Field(None, description="Результаты анализа Slovnet", exclude=True)
+    
+    # Информация о совместимости и объединении токенов
+    compatibility_issues: List[str] = Field(default_factory=list, description="Проблемы совместимости между SpaCy и Slovnet")
+    merge_operations: List[Dict[str, Any]] = Field(default_factory=list, description="Операции объединения токенов")
 
 
 class CoreferenceResult(BaseModel):
