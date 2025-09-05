@@ -129,7 +129,7 @@ debug:
   
   # Отладка конкретного фрагмента
   debug_fragment:
-    global_fragment_number: 1    # Сквозной номер фрагмента (работаем только с фрагментом, заданным глобальным номером) либо null
+    global_fragment_number: 3   # Сквозной номер фрагмента (работаем только с фрагментом, заданным глобальным номером) либо null
   output_file: "data/output/plan_dsu.json"
 #  output_file: "data/output/result.json"
   

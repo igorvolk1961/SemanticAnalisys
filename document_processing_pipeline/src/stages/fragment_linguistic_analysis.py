@@ -3,6 +3,7 @@
 """
 
 import sys
+import yaml
 from pathlib import Path
 from loguru import logger
 
@@ -15,6 +16,8 @@ from fragment_models.fragment_processing_stages import (
     LinguisticAnalysisResult
 )
 from .fragment_base import BaseFragmentStage
+from backends.simple_slovnet_backend import SimpleSlovnetBackend
+from utils.text_tools import TextTools
 
 
 class FragmentLinguisticAnalysisStage(BaseFragmentStage):
@@ -72,88 +75,11 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 
                 logger.info(f"Конфигурация Slovnet загружена из {config_path}")
                 
-                # Создаем простую реализацию SlovnetBackend прямо здесь
-                class SimpleSlovnetBackend:
-                    def __init__(self, logging_config: dict, model_config: dict):
-                        self.model_config = model_config
-                        self.morph_model = None
-                        self.syntax_model = None
-                        self._init_models()
-                    
-                    def _init_models(self):
-                        """Инициализация локальных моделей Slovnet"""
-                        try:
-                            from slovnet import Morph, Syntax
-                            from navec import Navec
-                            
-                            # Загружаем модели из папки models
-                            navec_path = self.model_config.get('navec_path')
-                            morph_path = self.model_config.get('morph_path')
-                            syntax_path = self.model_config.get('syntax_path')
-                            
-                            try:
-                                navec_model = Navec.load(navec_path)
-                                self.morph_model = Morph.load(morph_path)
-                                self.morph_model.navec(navec_model)
-                                self.syntax_model = Syntax.load(syntax_path)
-                                self.syntax_model.navec(navec_model)
-                                logger.info("Все Slovnet модели загружены успешно")
-                            except Exception as e:
-                                logger.warning(f"Не удалось загрузить встроенные модели Slovnet: {e}")
-                                self.syntax_model = None
-                                self.morph_model = None
-                        except ImportError as e:
-                            logger.error(f"Slovnet не установлен: {e}")
-                            self.syntax_model = None
-                            self.morph_model = None
+                # Используем импортированный SimpleSlovnetBackend
 
-                    async def process_text(self, text: str) -> str:
-                        """Обрабатывает текст через локальный Slovnet и возвращает результат анализа"""
-                        if not self.syntax_model or not self.morph_model:
-                            error_msg = f"Slovnet модели не инициализированы: syntax_model={self.syntax_model is not None}, morph_model={self.morph_model is not None}"
-                            logger.error(error_msg)
-                            raise RuntimeError(error_msg)
-                        
-                        try:
-                            # Анализируем текст
-                            chunk = []
-                            from razdel import sentenize, tokenize
-                            for sent in sentenize(text):
-                                tokens = [_.text for _ in tokenize(sent.text)]
-                                chunk.append(tokens)
-                            
-                            # Выполняем синтаксический и морфологический анализ
-                            syntax_markup = next(self.syntax_model.map(chunk))
-                            morph_markup = next(self.morph_model.map(chunk))
-                            
-                            # Проверяем, что объекты имеют атрибут tokens
-                            if not hasattr(morph_markup, 'tokens'):
-                                logger.error(f"morph_markup не имеет атрибута tokens: {type(morph_markup)}")
-                                raise RuntimeError("morph_markup не имеет атрибута tokens")
-                            
-                            if not hasattr(syntax_markup, 'tokens'):
-                                logger.error(f"syntax_markup не имеет атрибута tokens: {type(syntax_markup)}")
-                                raise RuntimeError("syntax_markup не имеет атрибута tokens")
-                            
-                            # Возвращаем объект с морфологическим и синтаксическим анализом
-                            class SlovnetResponse:
-                                def __init__(self, morph_markup, syntax_markup):
-                                    self.morph_markup = morph_markup
-                                    self.syntax_markup = syntax_markup
-                            
-                            # Создаем и возвращаем объект ответа
-                            response = SlovnetResponse(morph_markup, syntax_markup)
-                            return response
-                            
-                        except Exception as e:
-                            logger.error(f"Ошибка анализа Slovnet: {e}")
-                            # Возвращаем пустую строку вместо исключения, чтобы не прерывать выполнение
-                            return ""
-
-                SlovnetBackend = SimpleSlovnetBackend
                 backend_config = slovnet_config.get('backend', {})
                 
-                self.slovnet_backend = SlovnetBackend(
+                self.slovnet_backend = SimpleSlovnetBackend(
                     logging_config={},
                     model_config=backend_config
                 )
@@ -321,22 +247,22 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 morph_markup = response.morph_markup
                 syntax_markup = response.syntax_markup
                 
-                # Проверяем, что объекты имеют атрибут tokens
-                if not hasattr(morph_markup, 'tokens') or not hasattr(syntax_markup, 'tokens'):
-                    logger.error(f"Объекты анализа не имеют атрибута tokens: morph_markup={type(morph_markup)}, syntax_markup={type(syntax_markup)}")
+                # Проверяем, что у нас есть токены для анализа
+                if not morph_markup or not syntax_markup:
+                    logger.error(f"Нет токенов для анализа: morph_markup={len(morph_markup) if morph_markup else 0}, syntax_markup={len(syntax_markup) if syntax_markup else 0}")
                     return {
                         "tokens": [],
                         "sentences": [],
                         "pos_distribution": {},
                         "lemma_count": 0,
                         "method": "slovnet",
-                        "error": "Объекты анализа не имеют атрибута tokens"
+                        "error": "Нет токенов для анализа"
                     }
                 
                 # Создаем словарь синтаксических токенов для быстрого поиска
                 syntax_dict = {}
                 
-                for i, syntax_token in enumerate(syntax_markup.tokens):
+                for i, syntax_token in enumerate(syntax_markup):
                     # syntax_token имеет структуру: [('id', '1'), ('text', 'Слабыми'), ('head_id', '2'), ('rel', 'amod')]
                     if isinstance(syntax_token, (list, tuple)):
                         syntax_data = dict(syntax_token)
@@ -353,7 +279,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                         syntax_dict[syntax_data['id']] = syntax_data
                 
                 # Обрабатываем морфологические токены
-                for i, morph_token in enumerate(morph_markup.tokens):
+                for i, morph_token in enumerate(morph_markup):
                     # morph_token имеет структуру: [('text', 'Слабыми'), ('pos', 'ADJ'), ('feats', {'Case': 'Ins', 'Degree': 'Pos', 'Number': 'Plur'})]
                     if isinstance(morph_token, (list, tuple)):
                         morph_data = dict(morph_token)
@@ -401,8 +327,19 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     
                     tokens.append(token)
                 
-                # Разбиваем на предложения (упрощенно)
-                sentences = self._split_into_sentences_simple(text, tokens)
+                # Используем предложения от razdel из SlovnetResponse
+                sentences = []
+                if hasattr(response, 'sentences') and response.sentences:
+                    for i, sent in enumerate(response.sentences):
+                        sentences.append({
+                            "text": sent["text"],
+                            "start": sent["start"],
+                            "end": sent["stop"],
+                            "tokens": sent.get("tokens", [])  # Используем токены от razdel
+                        })
+                else:
+                    # Fallback: используем простое разбиение
+                    sentences = TextTools.split_into_sentences_simple(text, tokens)
                 
                 result = {
                     "tokens": tokens,
@@ -474,7 +411,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     })
             
             # Разбиваем на предложения (упрощенно)
-            sentences = self._split_into_sentences_simple("", tokens)  # Пустой текст для fallback
+            sentences = TextTools.split_into_sentences_simple("", tokens)  # Пустой текст для fallback
             
             result = {
                 "tokens": tokens,
@@ -497,41 +434,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 "error": str(e)
             }
     
-    def _split_into_sentences_simple(self, text: str, tokens: list) -> list:
-        """Простое разбиение на предложения"""
-        sentences = []
-        current_sentence = []
-        current_sentence_tokens = []
-        
-        for i, token in enumerate(tokens):
-            current_sentence.append(i)
-            current_sentence_tokens.append(token)
-            
-            # Проверяем, является ли токен концом предложения
-            if token['text'] in ['.', '!', '?', '...', ";"]:
-                # Восстанавливаем текст предложения из токенов
-                sentence_text = ' '.join([t['text'] for t in current_sentence_tokens])
-                
-                sentences.append({
-                    "text": sentence_text,
-                    "start": 0,  # Упрощенно, так как у нас нет точных позиций
-                    "end": len(sentence_text),
-                    "tokens": current_sentence
-                })
-                current_sentence = []
-                current_sentence_tokens = []
-        
-        # Добавляем последнее предложение
-        if current_sentence:
-            sentence_text = ' '.join([t['text'] for t in current_sentence_tokens])
-            sentences.append({
-                "text": sentence_text,
-                "start": 0,  # Упрощенно, так как у нас нет точных позиций
-                "end": len(sentence_text),
-                "tokens": current_sentence
-            })
-        
-        return sentences
     
     def _combine_results(self, spacy_result: dict, slovnet_result: dict) -> dict:
         """Объединяет результаты SpaCy и Slovnet, используя лучшие части каждой библиотеки"""
@@ -586,14 +488,26 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             combined_lemma_count = max(slovnet_lemma_count, spacy_lemma_count)
             
             # Обогащаем токены Slovnet синтаксической информацией от SpaCy
-            enriched_tokens = self._enrich_tokens_with_spacy_info(slovnet_tokens, spacy_result['tokens'])
+            slovnet_sentences = slovnet_result.get('sentences', [])
+            spacy_sentences = spacy_result.get('sentences', [])
+            enriched_tokens, compatibility_info = self._enrich_tokens_with_spacy_info(
+                slovnet_tokens, spacy_result['tokens'], 
+                slovnet_sentences, spacy_sentences
+            )
             
-            return {
+            result = {
                 "tokens": enriched_tokens,
                 "sentences": spacy_sentences,
                 "pos_distribution": combined_pos_distribution,
                 "lemma_count": combined_lemma_count
             }
+            
+            # Добавляем информацию о совместимости в результат
+            if not compatibility_info["is_compatible"]:
+                result["compatibility_warnings"] = compatibility_info["compatibility_issues"]
+                logger.info(f"Добавлено {len(compatibility_info['compatibility_issues'])} предупреждений о совместимости в результат")
+            
+            return result
         
         # Если объединение отключено или есть только один результат, используем Slovnet как приоритет
         if slovnet_result:
@@ -622,13 +536,23 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             "lemma_count": 0
         }
     
-    def _enrich_tokens_with_spacy_info(self, slovnet_tokens: list, spacy_tokens: list) -> list:
+    def _enrich_tokens_with_spacy_info(self, slovnet_tokens: list, spacy_tokens: list, 
+                                     slovnet_sentences: list = None, spacy_sentences: list = None) -> tuple:
         """Обогащает токены Slovnet синтаксической информацией от SpaCy"""
         # Проверяем входные параметры
         if not slovnet_tokens or not isinstance(slovnet_tokens, list):
-            return []
+            return [], {"compatibility_issues": ["Нет токенов Slovnet для обогащения"]}
         if not spacy_tokens or not isinstance(spacy_tokens, list):
-            return slovnet_tokens  # Возвращаем исходные токены, если SpaCy недоступен
+            return slovnet_tokens, {"compatibility_issues": ["Нет токенов SpaCy для обогащения"]}
+        
+        # Проверяем соответствие предложений и токенов
+        compatibility_result = self._validate_sentences_and_tokens_compatibility(
+            slovnet_sentences, spacy_sentences, slovnet_tokens, spacy_tokens
+        )
+        
+        # Выполняем обогащение даже при несоответствии, но с предупреждением
+        if not compatibility_result["is_compatible"]:
+            logger.warning("Обнаружены несоответствия между Slovnet и SpaCy, но продолжаем обогащение")
             
         enriched_tokens = []
         
@@ -666,4 +590,177 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             
             enriched_tokens.append(enriched_token)
         
-        return enriched_tokens
+        # Возвращаем обогащенные токены и информацию о совместимости
+        return enriched_tokens, compatibility_result
+    
+    def _validate_sentences_and_tokens_compatibility(self, slovnet_sentences: list, spacy_sentences: list,
+                                                   slovnet_tokens: list, spacy_tokens: list) -> dict:
+        """Проверяет совместимость предложений и токенов между Slovnet и SpaCy"""
+        compatibility_issues = []
+        
+        try:
+            # Проверяем, что у нас есть данные для сравнения
+            if not slovnet_sentences or not spacy_sentences:
+                logger.info("Нет данных о предложениях для сравнения")
+                return {"is_compatible": True, "compatibility_issues": []}
+            
+            # Проверяем количество предложений
+            if len(slovnet_sentences) != len(spacy_sentences):
+                issue = f"Количество предложений не совпадает: Slovnet={len(slovnet_sentences)}, SpaCy={len(spacy_sentences)}"
+                logger.warning(issue)
+                compatibility_issues.append(issue)
+            
+            # Проверяем соответствие текста предложений
+            for i, (slovnet_sent, spacy_sent) in enumerate(zip(slovnet_sentences, spacy_sentences)):
+                slovnet_text = slovnet_sent.get('text', '').strip()
+                spacy_text = spacy_sent.get('text', '').strip()
+                
+                if slovnet_text != spacy_text:
+                    issue = f"Текст предложения {i} не совпадает: Slovnet='{slovnet_text}', SpaCy='{spacy_text}'"
+                    logger.warning(issue)
+                    compatibility_issues.append(issue)
+                
+                # Проверяем токены в предложении
+                slovnet_sent_tokens = slovnet_sent.get('tokens', [])
+                spacy_sent_tokens = spacy_sent.get('tokens', [])
+                
+                if len(slovnet_sent_tokens) != len(spacy_sent_tokens):
+                    # Получаем текстовые значения токенов для диагностики
+                    slovnet_texts = []
+                    spacy_texts = []
+                    
+                    # Извлекаем тексты токенов Slovnet по их индексам
+                    for token_id in slovnet_sent_tokens:
+                        if isinstance(token_id, int) and 0 <= token_id < len(slovnet_tokens):
+                            token_text = slovnet_tokens[token_id].get('text', str(token_id))
+                            slovnet_texts.append(token_text)
+                        else:
+                            # Если token_id выходит за границы, выбрасываем исключение
+                            error_msg = f"Token ID {token_id} выходит за границы slovnet_tokens (длина: {len(slovnet_tokens)})"
+                            logger.error(error_msg)
+                            raise IndexError(error_msg)
+                    
+                    # Извлекаем тексты токенов SpaCy по их индексам
+                    for token_id in spacy_sent_tokens:
+                        if isinstance(token_id, int) and 0 <= token_id < len(spacy_tokens):
+                            token_text = spacy_tokens[token_id].get('text', str(token_id))
+                            spacy_texts.append(token_text)
+                        else:
+                            # Если token_id выходит за границы, выбрасываем исключение
+                            error_msg = f"Token ID {token_id} выходит за границы spacy_tokens (длина: {len(spacy_tokens)})"
+                            logger.error(error_msg)
+                            raise IndexError(error_msg)
+                    
+                    # Анализируем возможные причины несовпадения
+                    analysis = self._analyze_token_mismatch(slovnet_texts, spacy_texts)
+                    
+                    issue = f"Количество токенов в предложении {i} не совпадает: Slovnet={len(slovnet_sent_tokens)}, SpaCy={len(spacy_sent_tokens)}. {analysis}"
+                    logger.warning(issue)
+                    compatibility_issues.append(issue)
+            
+            
+            is_compatible = len(compatibility_issues) == 0
+            
+            if is_compatible:
+                logger.info("Предложения и токены Slovnet и SpaCy совместимы")
+            else:
+                logger.warning(f"Обнаружено {len(compatibility_issues)} несоответствий между Slovnet и SpaCy")
+            
+            return {
+                "is_compatible": is_compatible,
+                "compatibility_issues": compatibility_issues
+            }
+            
+        except Exception as e:
+            error_msg = f"Ошибка при проверке совместимости: {e}"
+            logger.error(error_msg)
+            return {
+                "is_compatible": False,
+                "compatibility_issues": [error_msg]
+            }
+    
+    def _analyze_token_mismatch(self, slovnet_texts: list, spacy_texts: list) -> str:
+        """Анализирует причины несовпадения токенов между Slovnet и SpaCy, ища цепочки совпадающих токенов"""
+        try:
+            # Объединяем все токены в строки для сравнения
+            slovnet_combined = ''.join(slovnet_texts)
+            spacy_combined = ''.join(spacy_texts)
+            
+            # Если объединенные строки не совпадают, это серьезная ошибка
+            if slovnet_combined != spacy_combined:
+                error_msg = f"Тексты не совпадают: Slovnet='{slovnet_combined}', SpaCy='{spacy_combined}'"
+                logger.error(error_msg)
+                raise ValueError(error_msg)
+            
+            # Ищем цепочки совпадающих токенов
+            matched_chains, unmatched_slovnet, unmatched_spacy = self._find_token_chains(slovnet_texts, spacy_texts)
+            
+            analysis_parts = []
+            
+            # Добавляем несовпадающие токены Slovnet (конкатенированные)
+            if unmatched_slovnet:
+                analysis_parts.append(f"Несовпадающие Slovnet токены: '{unmatched_slovnet}'")
+            
+            # Добавляем несовпадающие токены SpaCy (конкатенированные)
+            if unmatched_spacy:
+                analysis_parts.append(f"Несовпадающие SpaCy токены: '{unmatched_spacy}'")
+            
+            if analysis_parts:
+                return "Анализ: " + "; ".join(analysis_parts)
+            else:
+                return "Причины несовпадения не выявлены"
+                
+        except Exception as e:
+            return f"Ошибка анализа: {e}"
+    
+    def _find_token_chains(self, slovnet_texts: list, spacy_texts: list) -> tuple:
+        """Находит цепочки совпадающих токенов между Slovnet и SpaCy"""
+        matched_chains = []
+        unmatched_slovnet = slovnet_texts.copy()
+        unmatched_spacy = spacy_texts.copy()
+        
+        # Проходим по всем возможным комбинациям токенов
+        i = 0
+        while i < len(unmatched_slovnet):
+            # Ищем максимальную цепочку, начинающуюся с токена i
+            best_chain = None
+            best_chain_length = 0
+            best_spacy_start = -1
+            
+            for j in range(len(unmatched_spacy)):
+                # Проверяем, сколько токенов совпадают, начиная с позиций i и j
+                chain_length = 0
+                k = 0
+                while (i + k < len(unmatched_slovnet) and 
+                       j + k < len(unmatched_spacy) and 
+                       unmatched_slovnet[i + k] == unmatched_spacy[j + k]):
+                    chain_length += 1
+                    k += 1
+                
+                # Если нашли цепочку длиннее текущей лучшей
+                if chain_length > best_chain_length:
+                    best_chain_length = chain_length
+                    best_spacy_start = j
+                    best_chain = {
+                        'slovnet_tokens': unmatched_slovnet[i:i + chain_length],
+                        'spacy_tokens': unmatched_spacy[j:j + chain_length],
+                        'length': chain_length
+                    }
+            
+            # Если нашли совпадающую цепочку
+            if best_chain and best_chain_length > 0:
+                matched_chains.append(best_chain)
+                
+                # Удаляем совпадающие токены из списков несовпадающих
+                for k in range(best_chain_length):
+                    if i < len(unmatched_slovnet):
+                        unmatched_slovnet.pop(i)
+                    if best_spacy_start < len(unmatched_spacy):
+                        unmatched_spacy.pop(best_spacy_start)
+                
+                # Не увеличиваем i, так как мы удалили элемент
+            else:
+                # Если не нашли совпадение, переходим к следующему токену
+                i += 1
+        
+        return matched_chains, unmatched_slovnet, unmatched_spacy

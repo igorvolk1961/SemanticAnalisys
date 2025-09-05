@@ -53,6 +53,7 @@ class EllipsisResult(BaseModel):
     resolved_text: str = Field(..., description="Текст с разрешенными эллипсисами")
     ellipsis_markers: List[Dict[str, Any]] = Field(default_factory=list, description="Маркеры эллипсисов")
     method: str = Field(..., description="Метод разрешения (simple/llm)")
+    needs_llm_resolution: bool = Field(False, description="Нужна ли обработка LLM")
 
 
 class EntityRecognitionResult(BaseModel):
