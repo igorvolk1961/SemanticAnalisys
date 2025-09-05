@@ -1,5 +1,5 @@
 """
-Тесты для метода замены тире глаголом 'является'/'являются'
+Тесты для метода замены тире глаголом 'является'/'являются' и 'равняется'
 """
 
 import sys
@@ -247,6 +247,192 @@ class TestEllipsisVerbReplacement:
         # Проверки
         assert result2 is not None
         assert result2["replacement"] == "является"
+    
+    def test_equals_replacement_with_number(self):
+        """Тест замены тире глаголом 'равняется' для числа"""
+        # Подготовка данных: "Кот — 5"
+        tokens = [
+            self.create_mock_token("Кот", "NOUN", {"Case": "Nom", "Number": "Sing"}, 0, 3),
+            self.create_mock_token(" ", "SPACE", {}, 3, 4),
+            self.create_mock_token("—", "PUNCT", {}, 4, 5),
+            self.create_mock_token(" ", "SPACE", {}, 5, 6),
+            self.create_mock_token("5", "NUM", {"Case": "Nom"}, 6, 7),
+            self.create_mock_token(".", "PUNCT", {}, 7, 8)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 2)  # индекс тире
+        
+        # Проверки
+        assert result is not None
+        assert result["type"] == "equals_replacement"
+        assert result["replacement"] == "равняется"
+        assert result["confidence"] == 0.8
+        assert result["needs_llm_resolution"] == False
+        assert "равняется" in result["description"]
+    
+    def test_equals_replacement_with_numeral(self):
+        """Тест замены тире глаголом 'равняется' для числительного"""
+        # Подготовка данных: "Кот — два"
+        tokens = [
+            self.create_mock_token("Кот", "NOUN", {"Case": "Nom", "Number": "Sing"}, 0, 3),
+            self.create_mock_token(" ", "SPACE", {}, 3, 4),
+            self.create_mock_token("—", "PUNCT", {}, 4, 5),
+            self.create_mock_token(" ", "SPACE", {}, 5, 6),
+            self.create_mock_token("два", "NOUN", {"Case": "Nom", "NumType": "Card"}, 6, 9),
+            self.create_mock_token(".", "PUNCT", {}, 9, 10)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 2)  # индекс тире
+        
+        # Проверки
+        assert result is not None
+        assert result["type"] == "equals_replacement"
+        assert result["replacement"] == "равняется"
+        assert result["confidence"] == 0.8
+        assert result["needs_llm_resolution"] == False
+        assert "равняется" in result["description"]
+    
+    def test_equals_replacement_with_digit_text(self):
+        """Тест замены тире глаголом 'равняется' для числового текста"""
+        # Подготовка данных: "Кот — 42"
+        tokens = [
+            self.create_mock_token("Кот", "NOUN", {"Case": "Nom", "Number": "Sing"}, 0, 3),
+            self.create_mock_token(" ", "SPACE", {}, 3, 4),
+            self.create_mock_token("—", "PUNCT", {}, 4, 5),
+            self.create_mock_token(" ", "SPACE", {}, 5, 6),
+            self.create_mock_token("42", "NOUN", {"Case": "Nom"}, 6, 8),
+            self.create_mock_token(".", "PUNCT", {}, 8, 9)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 2)  # индекс тире
+        
+        # Проверки
+        assert result is not None
+        assert result["type"] == "equals_replacement"
+        assert result["replacement"] == "равняется"
+        assert result["confidence"] == 0.8
+        assert result["needs_llm_resolution"] == False
+        assert "равняется" in result["description"]
+    
+    def test_no_equals_replacement_with_verbs_left(self):
+        """Тест: нет замены на 'равняется', если слева есть глагол"""
+        # Подготовка данных: "Кот бегает — 5"
+        tokens = [
+            self.create_mock_token("Кот", "NOUN", {"Case": "Nom", "Number": "Sing"}, 0, 3),
+            self.create_mock_token(" ", "SPACE", {}, 3, 4),
+            self.create_mock_token("бегает", "VERB", {}, 4, 10),
+            self.create_mock_token(" ", "SPACE", {}, 10, 11),
+            self.create_mock_token("—", "PUNCT", {}, 11, 12),
+            self.create_mock_token(" ", "SPACE", {}, 12, 13),
+            self.create_mock_token("5", "NUM", {"Case": "Nom"}, 13, 14),
+            self.create_mock_token(".", "PUNCT", {}, 14, 15)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 4)  # индекс тире
+        
+        # Проверки
+        assert result is None
+    
+    def test_no_equals_replacement_with_verbs_right(self):
+        """Тест: нет замены на 'равняется', если справа есть глагол"""
+        # Подготовка данных: "Кот — бегает 5"
+        tokens = [
+            self.create_mock_token("Кот", "NOUN", {"Case": "Nom", "Number": "Sing"}, 0, 3),
+            self.create_mock_token(" ", "SPACE", {}, 3, 4),
+            self.create_mock_token("—", "PUNCT", {}, 4, 5),
+            self.create_mock_token(" ", "SPACE", {}, 5, 6),
+            self.create_mock_token("бегает", "VERB", {}, 6, 12),
+            self.create_mock_token(" ", "SPACE", {}, 12, 13),
+            self.create_mock_token("5", "NUM", {"Case": "Nom"}, 13, 14),
+            self.create_mock_token(".", "PUNCT", {}, 14, 15)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 2)  # индекс тире
+        
+        # Проверки
+        assert result is None
+    
+    def test_no_equals_replacement_no_nouns_left(self):
+        """Тест: нет замены на 'равняется', если слева нет существительных"""
+        # Подготовка данных: "Быстро — 5"
+        tokens = [
+            self.create_mock_token("Быстро", "ADV", {}, 0, 6),
+            self.create_mock_token(" ", "SPACE", {}, 6, 7),
+            self.create_mock_token("—", "PUNCT", {}, 7, 8),
+            self.create_mock_token(" ", "SPACE", {}, 8, 9),
+            self.create_mock_token("5", "NUM", {"Case": "Nom"}, 9, 10),
+            self.create_mock_token(".", "PUNCT", {}, 10, 11)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 2)  # индекс тире
+        
+        # Проверки
+        assert result is None
+    
+    def test_no_equals_replacement_no_numerals_right(self):
+        """Тест: нет замены на 'равняется', если справа нет числительных"""
+        # Подготовка данных: "Кот — быстро"
+        tokens = [
+            self.create_mock_token("Кот", "NOUN", {"Case": "Nom", "Number": "Sing"}, 0, 3),
+            self.create_mock_token(" ", "SPACE", {}, 3, 4),
+            self.create_mock_token("—", "PUNCT", {}, 4, 5),
+            self.create_mock_token(" ", "SPACE", {}, 5, 6),
+            self.create_mock_token("быстро", "ADV", {}, 6, 12),
+            self.create_mock_token(".", "PUNCT", {}, 12, 13)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 2)  # индекс тире
+        
+        # Проверки
+        assert result is None
+    
+    def test_no_equals_replacement_not_nominative_case(self):
+        """Тест: нет замены на 'равняется', если числительные не в именительном падеже"""
+        # Подготовка данных: "Кота — пять" (родительный падеж)
+        tokens = [
+            self.create_mock_token("Кота", "NOUN", {"Case": "Gen", "Number": "Sing"}, 0, 4),
+            self.create_mock_token(" ", "SPACE", {}, 4, 5),
+            self.create_mock_token("—", "PUNCT", {}, 5, 6),
+            self.create_mock_token(" ", "SPACE", {}, 6, 7),
+            self.create_mock_token("пять", "NUM", {"Case": "Gen"}, 7, 11),
+            self.create_mock_token(".", "PUNCT", {}, 11, 12)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 2)  # индекс тире
+        
+        # Проверки
+        assert result is None
+    
+    def test_equals_replacement_with_adjectives(self):
+        """Тест: замена на 'равняется' работает с прилагательными в тексте"""
+        # Подготовка данных: "Красный кот — 42"
+        tokens = [
+            self.create_mock_token("Красный", "ADJ", {"Case": "Nom", "Number": "Sing"}, 0, 7),
+            self.create_mock_token(" ", "SPACE", {}, 7, 8),
+            self.create_mock_token("кот", "NOUN", {"Case": "Nom", "Number": "Sing"}, 8, 11),
+            self.create_mock_token(" ", "SPACE", {}, 11, 12),
+            self.create_mock_token("—", "PUNCT", {}, 12, 13),
+            self.create_mock_token(" ", "SPACE", {}, 13, 14),
+            self.create_mock_token("42", "NUM", {"Case": "Nom"}, 14, 16),
+            self.create_mock_token(".", "PUNCT", {}, 16, 17)
+        ]
+        
+        # Вызов метода
+        result = self.stage._check_equals_replacement_case(tokens, 4)  # индекс тире
+        
+        # Проверки
+        assert result is not None
+        assert result["type"] == "equals_replacement"
+        assert result["replacement"] == "равняется"
+    
 
 
 if __name__ == "__main__":

@@ -232,6 +232,12 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         if verb_replacement:
             return verb_replacement
         
+        # Проверяем случай замены тире глаголом "равняется" для чисел/числительных
+        equals_replacement = self._check_equals_replacement_case(tokens, dash_token_idx)
+        if equals_replacement:
+            return equals_replacement
+        
+        
         return self._create_unresolved_dash_marker(dash_token_idx, tokens)
     
     def _check_verb_replacement_case(self, tokens: List[Dict], dash_token_idx: int) -> Optional[Dict[str, Any]]:
@@ -329,6 +335,107 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
                 nouns.append(token)
         
         return ' '.join(text_parts), nouns
+    
+    def _check_equals_replacement_case(self, tokens: List[Dict], dash_token_idx: int) -> Optional[Dict[str, Any]]:
+        """Проверить случай замены тире глаголом 'равняется' для чисел/числительных"""
+        
+        # Получаем тексты слева и справа от тире до ближайших знаков препинания
+        left_text, left_nouns = self._get_text_and_nouns_before_punctuation(tokens, dash_token_idx)
+        right_text, right_numerals = self._get_text_and_numerals_after_punctuation(tokens, dash_token_idx)
+        
+        # Проверяем условия:
+        # 1. В обеих частях нет глаголов
+        if self._has_verbs_in_text(left_text, tokens, dash_token_idx, 'left') or \
+           self._has_verbs_in_text(right_text, tokens, dash_token_idx, 'right'):
+            return None
+        
+        # 2. Слева есть существительные в именительном падеже
+        if not left_nouns:
+            return None
+        
+        # 3. Справа есть число или числительное в именительном падеже
+        if not right_numerals:
+            return None
+        
+        # 4. Все существительные слева в именительном падеже
+        if not self._all_nouns_in_nominative(left_nouns):
+            return None
+        
+        # 5. Все числительные справа в именительном падеже
+        if not self._all_numerals_in_nominative(right_numerals):
+            return None
+        
+        return {
+            "type": "equals_replacement",
+            "start_pos": tokens[dash_token_idx].get('start', 0),
+            "end_pos": tokens[dash_token_idx].get('end', 0),
+            "text": tokens[dash_token_idx].get('text', ''),
+            "replacement": "равняется",
+            "confidence": 0.8,
+            "needs_llm_resolution": False,
+            "description": "Замена тире глаголом 'равняется'"
+        }
+    
+    def _get_text_and_numerals_after_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> Tuple[str, List[Dict]]:
+        """Получить текст и числительные справа от тире до знака препинания"""
+        text_parts = []
+        numerals = []
+        
+        # Идем от тире к концу до знака препинания
+        for i in range(dash_token_idx + 1, len(tokens)):
+            token = tokens[i]
+            token_text = token.get('text', '')
+            pos = token.get('spacy_pos', '')
+            
+            # Останавливаемся на знаке препинания (кроме запятой)
+            if pos == 'PUNCT' and token_text not in [',', ';']:
+                break
+            
+            # Пропускаем пробелы
+            if pos == 'SPACE':
+                continue
+                
+            text_parts.append(token_text)
+            
+            # Собираем числительные и числа
+            if pos in ['NUM', 'NOUN'] and self._is_numeral_or_number(token):
+                numerals.append(token)
+        
+        return ' '.join(text_parts), numerals
+    
+    def _is_numeral_or_number(self, token: Dict) -> bool:
+        """Проверить, является ли токен числом или числительным"""
+        pos = token.get('spacy_pos', '')
+        text = token.get('text', '')
+        
+        # Проверяем по части речи
+        if pos == 'NUM':
+            return True
+        
+        # Проверяем, если это существительное, то может быть числительным
+        if pos == 'NOUN':
+            # Проверяем морфологические признаки
+            feats = token.get('feats', {})
+            # Числительные часто имеют признаки NumType
+            if 'NumType' in feats:
+                return True
+            # Или это может быть числовое существительное (например, "два", "три")
+            if text.isdigit() or any(char.isdigit() for char in text):
+                return True
+        
+        return False
+    
+    def _all_numerals_in_nominative(self, numerals: List[Dict]) -> bool:
+        """Проверить, что все числительные в именительном падеже"""
+        for numeral in numerals:
+            case = numeral.get('feats', {}).get('Case', '')
+            if case != 'Nom':
+                return False
+        return True
+    
+    
+    
+    
     
     def _has_verbs_in_text(self, text: str, tokens: List[Dict], dash_token_idx: int, direction: str) -> bool:
         """Проверить, есть ли глаголы в указанном тексте"""
