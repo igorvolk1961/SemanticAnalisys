@@ -166,7 +166,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
         pos_distribution = {}
         unique_lemmas = set()
         
-        for token in doc:
+        for i, token in enumerate(doc):
             # Подсчитываем распределение частей речи
             pos = token.pos_
             pos_distribution[pos] = pos_distribution.get(pos, 0) + 1
@@ -186,8 +186,9 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 "is_punct": token.is_punct,
                 "start": token.idx,
                 "end": token.idx + len(token.text),
-                "head": token.head.text if token.head else None,
-                "head_pos": token.head.pos_ if token.head else None
+                "head": token.head.i if token.head else None,  # Используем индекс токена-головы
+                "head_pos": token.head.pos_ if token.head else None,
+                "spacy_local_index": i  # Добавляем локальный индекс в SpaCy документе
             })
         
         # Извлекаем предложения
@@ -306,10 +307,8 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                         "lemma": token_text,  # Будем заменять леммы из SpaCy при объединении
                         "pos": pos,
                         "feats": feats,  # Сохраняем все морфологические признаки
-                        "dep": syntax_data.get('rel', ''),
-                        "head": syntax_data.get('head_id', '0') if syntax_data.get('head_id', '0') != '0' else None,
                         "method": "slovnet",
-                        "slovnet_id": str(i + 1)
+                        "global_id": str(i + 1)
                     }
                     
                     # Добавляем важные признаки отдельными полями для удобства
@@ -404,8 +403,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                         "pos": pos,
                         "tag": tag,
                         "feats": parsed_feats,
-                        "dep": dep,
-                        "head": head if head != '0' else None,
                         "method": "slovnet_fallback"
                     })
             
@@ -594,7 +591,8 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     'spacy_is_stop': spacy_token.get('is_stop'),
                     'spacy_is_punct': spacy_token.get('is_punct'),
                     'spacy_start': spacy_token.get('start'),
-                    'spacy_end': spacy_token.get('end')
+                    'spacy_end': spacy_token.get('end'),
+                    'spacy_local_index': spacy_token.get('spacy_local_index')
                 })
             else:
                 logger.warning(f"Нет соответствующего токена SpaCy для позиции {i}")

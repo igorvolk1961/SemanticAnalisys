@@ -148,11 +148,45 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             
             for token in sentence_tokens:
                 token_obj = SimpleNamespace()
-                token_obj.id = int(token.get('slovnet_id', '1').split('_')[1]) if isinstance(token.get('slovnet_id', '1'), str) and '_' in token.get('slovnet_id', '1') else int(token.get('slovnet_id', '1'))
+                token_obj.id = int(token.get('global_id', '1').split('_')[1]) if isinstance(token.get('global_id', '1'), str) and '_' in token.get('global_id', '1') else int(token.get('global_id', '1'))
                 token_obj.text = token['text']
                 token_obj.pos = token['pos']
-                token_obj.rel = token.get('dep', '')
-                token_obj.head_id = int(token.get('head', '0')) if token.get('head') else 0
+                token_obj.rel = token.get('spacy_dep', '')  # Используем SpaCy зависимости
+                
+                # Используем SpaCy head для определения правильной зависимости
+                spacy_head_idx = token.get('spacy_head')
+                if spacy_head_idx is None:
+                    raise ValueError(f"spacy_head отсутствует для токена '{token['text']}' - это ошибка в лингвистическом анализе")
+                
+                # spacy_head содержит индекс токена-головы в SpaCy
+                # Нужно найти соответствующий global_id
+                head_global_id = None
+                head_token = None
+                
+                # Ищем токен-голову среди всех токенов документа по индексу SpaCy
+                for doc_token in tokens:
+                    # Получаем global_id токена
+                    doc_token_global_id = int(doc_token.get('global_id', '1').split('_')[1]) if isinstance(doc_token.get('global_id', '1'), str) and '_' in doc_token.get('global_id', '1') else int(doc_token.get('global_id', '1'))
+                    
+                    # Проверяем, соответствует ли этот токен индексу SpaCy
+                    # Для этого нужно найти позицию токена в общем списке
+                    token_position = None
+                    for i, t in enumerate(tokens):
+                        t_global_id = int(t.get('global_id', '1').split('_')[1]) if isinstance(t.get('global_id', '1'), str) and '_' in t.get('global_id', '1') else int(t.get('global_id', '1'))
+                        if t_global_id == doc_token_global_id:
+                            token_position = i
+                            break
+                    
+                    if token_position == spacy_head_idx:
+                        head_global_id = doc_token_global_id
+                        head_token = doc_token
+                        break
+                
+                if head_global_id is None:
+                    raise ValueError(f"Не найден токен-голова с spacy_head_idx {spacy_head_idx} для токена '{token['text']}'")
+                
+                token_obj.head_id = head_global_id
+                logger.debug(f"Токен '{token['text']}' теперь зависит от '{head_token['text']}' (spacy_head_idx: {spacy_head_idx} -> global_id: {head_global_id})")
                 token_obj.feats = token.get('feats', {})
                 token_obj.is_gerund = token.get('is_gerund', False)
                 sentence_token_objs.append(token_obj)
@@ -183,7 +217,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_text = ' '.join(t.text for t in group_tokens)
                         normalized_text = self._normalize_entity_text(entity_text, token.text)
                         entity_type = "Noun Group"
-                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type)
+                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
                         entity_id_counter += 1
                         continue
             
@@ -198,7 +232,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_text = ' '.join(t.text for t in group_tokens)
                         normalized_text = self._normalize_entity_text(entity_text, token.text)
                         entity_type = 'action'
-                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type)
+                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
                         entity_id_counter += 1
                         continue
             
@@ -213,7 +247,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_text = ' '.join(t.text for t in group_tokens)
                         normalized_text = self._normalize_entity_text(entity_text, token.text)
                         entity_type = "Numeric Group"
-                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type)
+                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
                         entity_id_counter += 1
                         continue
                 
@@ -226,7 +260,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     group_tokens.sort(key=lambda t: t.id)
                     entity_text = ' '.join(t.text for t in group_tokens)
                     normalized_text = self._normalize_entity_text(entity_text, main_word)
-                    self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type)
+                    self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
                     entity_id_counter += 1
         
         entities = self._merge_duplicate_entities(entities)
@@ -276,23 +310,31 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         group_tokens = [root_token]
         children = dependents.get(root_token.id, [])
         for child in children:
-            # Исключаем другие action-токены, пунктуацию, союзы
+            # Исключаем другие action-токены, союзы
             if self._is_action_token(child):
                 continue
-            if child.pos in ['PUNCT', 'CCONJ', 'SCONJ']:
+            if child.pos in ['CCONJ', 'SCONJ']:
+                continue
+            # Включаем знаки препинания в группы (но не рекурсивно)
+            if child.pos == 'PUNCT':
+                if f"t_{child.id}" not in processed_tokens:
+                    processed_tokens.add(f"t_{child.id}")
+                    group_tokens.append(child)
                 continue
             if f"t_{child.id}" not in processed_tokens:
                 group_tokens.extend(self._collect_entity_group(child, dependents, combined_tokens, processed_tokens))
         return group_tokens
 
-    def _add_entity(self, entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type):
+    def _add_entity(self, entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, root_token=None):
         """Добавляет сущность в список"""
         entity_data = {
             "id": f"e_{entity_id_counter}",
             "text": entity_text,
             "normalized_text": normalized_text,
             "type": entity_type,
-            "token_ids": [f"t_{t.id}" for t in group_tokens]
+            "token_ids": [f"t_{t.id}" for t in group_tokens],
+            "root_token_id": f"t_{root_token.id}" if root_token else None,
+            "root_token_text": root_token.text if root_token else None
         }
         entities.append(entity_data)
         for t in group_tokens:

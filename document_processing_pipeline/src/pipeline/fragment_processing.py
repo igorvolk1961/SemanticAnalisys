@@ -127,13 +127,28 @@ class FragmentProcessingPipeline:
                 logger.info(f"Добавлена связь фрагмента: {LINGUISTIC_ANALYSIS} -> end")
         
         if RULE_BASED_ACTIONS in self.stages:
-            next_stage = self._get_next_enabled_stage(SIMPLE_COREFERENCE)
-            if next_stage:
-                self.graph.add_edge(RULE_BASED_ACTIONS, next_stage)
-                logger.info(f"Добавлена связь фрагмента: {RULE_BASED_ACTIONS} -> {next_stage}")
+            # Поскольку LLM_ACTIONS отключен, следующий этап - ENTITY_BUILDER
+            if ENTITY_BUILDER in self.stages:
+                self.graph.add_edge(RULE_BASED_ACTIONS, ENTITY_BUILDER)
+                logger.info(f"Добавлена связь фрагмента: {RULE_BASED_ACTIONS} -> {ENTITY_BUILDER}")
             else:
-                self.graph.add_edge(RULE_BASED_ACTIONS, END)
-                logger.info(f"Добавлена связь фрагмента: {RULE_BASED_ACTIONS} -> end")
+                # Если ENTITY_BUILDER тоже отключен, идем к SIMPLE_COREFERENCE
+                next_stage = self._get_next_enabled_stage(RULE_BASED_ACTIONS)
+                if next_stage:
+                    self.graph.add_edge(RULE_BASED_ACTIONS, next_stage)
+                    logger.info(f"Добавлена связь фрагмента: {RULE_BASED_ACTIONS} -> {next_stage}")
+                else:
+                    self.graph.add_edge(RULE_BASED_ACTIONS, END)
+                    logger.info(f"Добавлена связь фрагмента: {RULE_BASED_ACTIONS} -> end")
+        
+        if ENTITY_BUILDER in self.stages:
+            next_stage = self._get_next_enabled_stage(ENTITY_BUILDER)
+            if next_stage:
+                self.graph.add_edge(ENTITY_BUILDER, next_stage)
+                logger.info(f"Добавлена связь фрагмента: {ENTITY_BUILDER} -> {next_stage}")
+            else:
+                self.graph.add_edge(ENTITY_BUILDER, END)
+                logger.info(f"Добавлена связь фрагмента: {ENTITY_BUILDER} -> end")
         
         if SIMPLE_COREFERENCE in self.stages:
             next_stage = self._get_next_enabled_stage(LLM_COREFERENCE)
@@ -154,7 +169,7 @@ class FragmentProcessingPipeline:
                 logger.info(f"Добавлена связь фрагмента: {LLM_COREFERENCE} -> end")
         
         if SIMPLE_ELLIPSIS in self.stages:
-            next_stage = self._get_next_enabled_stage(RULE_BASED_ACTIONS)
+            next_stage = self._get_next_enabled_stage(SIMPLE_ELLIPSIS)
             if next_stage:
                 self.graph.add_edge(SIMPLE_ELLIPSIS, next_stage)
                 logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> {next_stage}")
@@ -235,7 +250,8 @@ class FragmentProcessingPipeline:
                 logger.info(f"Результат фрагмента - словарь. Ключи: {list(result.keys())}")
                 
                 # Проверяем результат на ошибки
-                if result.get("errors"):
+                has_errors = bool(result.get("errors"))
+                if has_errors:
                     logger.error(f"Пайплайн фрагмента завершился с ошибками: {result.get('errors')}")
                     initial_state.errors.extend(result.get("errors", []))
                     initial_state.is_completed = False
@@ -258,24 +274,37 @@ class FragmentProcessingPipeline:
                     cache_key=result.get("cache_key"),
                     is_completed=result.get("is_completed", len(result.get("errors", [])) == 0)
                 )
-                logger.info(f"Обработка фрагмента {fragment_id} завершена успешно")
+                
+                # Логируем результат в зависимости от наличия ошибок
+                if has_errors:
+                    logger.error(f"❌ Обработка фрагмента {fragment_id} завершена С ОШИБКАМИ")
+                else:
+                    logger.info(f"✅ Обработка фрагмента {fragment_id} завершена успешно")
+                
                 return final_state
             else:
                 # Если результат уже FragmentProcessingState
                 logger.info(f"Результат фрагмента - FragmentProcessingState. Завершен: {result.is_completed}")
                 
                 # Проверяем ошибки в FragmentProcessingState
-                if result.errors:
+                has_errors = bool(result.errors)
+                if has_errors:
                     logger.error(f"Пайплайн фрагмента завершился с ошибками: {result.errors}")
                     result.is_completed = False
                 
-                logger.info(f"Обработка фрагмента {fragment_id} завершена")
+                # Логируем результат в зависимости от наличия ошибок
+                if has_errors:
+                    logger.error(f"❌ Обработка фрагмента {fragment_id} завершена С ОШИБКАМИ")
+                else:
+                    logger.info(f"✅ Обработка фрагмента {fragment_id} завершена успешно")
+                
                 return result
             
         except Exception as e:
             logger.exception(f"Ошибка обработки фрагмента {fragment_id}: {e}")
             initial_state.errors.append(str(e))
             initial_state.is_completed = False
+            logger.error(f"❌ Обработка фрагмента {fragment_id} завершена С ОШИБКАМИ (исключение)")
             return initial_state
 
 
