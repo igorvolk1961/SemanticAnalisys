@@ -120,8 +120,19 @@ class BaseFragmentStage(ABC):
             logger.exception(error_msg)
             state.errors.append(error_msg)
     
-    def _load_from_cache(self, state: FragmentProcessingState, cache_key: str) -> Optional[any]:
-        """Загрузка результата из кэша"""
+    def _load_from_cache(self, state: FragmentProcessingState, cache_key: str, ignore_force_restart: bool = False) -> Optional[any]:
+        """Загрузка результата из кэша
+        
+        Args:
+            state: Состояние обработки фрагмента
+            cache_key: Ключ кэша
+            ignore_force_restart: Если True, игнорирует флаг force_restart (для загрузки предыдущих этапов)
+        """
+        # Проверяем флаг force_restart - если он установлен, игнорируем кэш (только для текущего этапа)
+        if state.force_restart and not ignore_force_restart:
+            logger.info(f"🔄 Флаг force_restart=True, игнорируем кэш для этапа {self.stage_name}")
+            return None
+            
         try:
             from cache.manager import cache_manager
             # cache_key содержит полный ключ вида "stage_name:document_id:global_fragment_number"
@@ -159,3 +170,28 @@ class BaseFragmentStage(ABC):
         except Exception as e:
             logger.warning(f"Ошибка загрузки из кэша для этапа {self.stage_name}: {e}")
         return None
+    
+    def _check_and_set_force_restart(self, state: FragmentProcessingState) -> bool:
+        """Проверить конфигурацию force_restart_from_stage и установить флаг force_restart"""
+        # Если флаг уже установлен, просто возвращаем его значение
+        if state.force_restart:
+            return True
+            
+        try:
+            from config import ConfigManager
+            config_manager = ConfigManager()
+            config = config_manager.get_config()
+            debug_config = config.get("debug", {})
+            force_restart_from_stage = debug_config.get("force_restart_from_stage", None)
+            
+            # Если force_restart_from_stage установлен, устанавливаем флаг
+            if force_restart_from_stage:
+                state.force_restart = True
+                logger.info(f"🔄 Установлен флаг force_restart=True для этапа {self.stage_name} (force_restart_from_stage={force_restart_from_stage})")
+                return True
+            
+            return False
+            
+        except Exception as e:
+            logger.warning(f"Ошибка при проверке force_restart: {e}")
+            return False

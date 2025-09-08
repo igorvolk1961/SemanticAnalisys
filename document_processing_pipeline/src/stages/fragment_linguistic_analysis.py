@@ -300,13 +300,10 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     # Подсчитываем распределение частей речи
                     pos_distribution[pos] = pos_distribution.get(pos, 0) + 1
                     
-                    # Собираем уникальные леммы (используем текст как лемму, если нет отдельной леммы)
-                    unique_lemmas.add(token_text)
-                    
                     # Создаем токен с полной информацией
                     token = {
                         "text": token_text,
-                        "lemma": token_text,  # Slovnet не предоставляет отдельные леммы
+                        "lemma": token_text,  # Будем заменять леммы из SpaCy при объединении
                         "pos": pos,
                         "feats": feats,  # Сохраняем все морфологические признаки
                         "dep": syntax_data.get('rel', ''),
@@ -468,9 +465,6 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             # Используем токены от Slovnet (лучше для русского языка)
             slovnet_tokens = slovnet_result.get('tokens', [])
             
-            # Используем предложения от SpaCy (лучше синтаксический парсинг)
-            spacy_sentences = slovnet_result.get('sentences', [])
-            
             # Объединяем распределение частей речи
             combined_pos_distribution = {}
             slovnet_pos = slovnet_result.get('pos_distribution', {})
@@ -484,10 +478,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 else:
                     combined_pos_distribution[pos] = count
             
-            # Используем большее количество лемм
-            slovnet_lemma_count = slovnet_result.get('lemma_count', 0)
             spacy_lemma_count = spacy_result.get('lemma_count', 0)
-            combined_lemma_count = max(slovnet_lemma_count, spacy_lemma_count)
             
             # Обогащаем токены Slovnet синтаксической информацией от SpaCy
             slovnet_sentences = slovnet_result.get('sentences', [])
@@ -499,9 +490,9 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             
             result = {
                 "tokens": enriched_tokens,
-                "sentences": spacy_sentences,
+                "sentences": compatibility_info.get("updated_spacy_sentences", spacy_sentences),
                 "pos_distribution": combined_pos_distribution,
-                "lemma_count": combined_lemma_count
+                "lemma_count": spacy_lemma_count
             }
             
             # Добавляем информацию о совместимости в результат
@@ -549,10 +540,16 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
         if not spacy_tokens or not isinstance(spacy_tokens, list):
             return slovnet_tokens, {"compatibility_issues": ["Нет токенов SpaCy для обогащения"]}
         
-        # Проверяем соответствие предложений и токенов
+        
+        # Проверяем соответствие предложений и токенов, получаем обновленные токены
         compatibility_result = self._validate_sentences_and_tokens_compatibility(
             slovnet_sentences, spacy_sentences, slovnet_tokens, spacy_tokens
         )
+        
+        # Используем обновленные токены SpaCy, если они были выровнены
+        if 'updated_spacy_tokens' in compatibility_result:
+            spacy_tokens = compatibility_result['updated_spacy_tokens']
+            spacy_sentences = compatibility_result['updated_spacy_sentences']
         
         # Выполняем обогащение даже при несоответствии, но с предупреждением
         if not compatibility_result["is_compatible"]:
@@ -560,23 +557,33 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             
         enriched_tokens = []
         
-        # Создаем словарь SpaCy токенов для быстрого поиска
-        spacy_token_dict = {}
-        for token in spacy_tokens:
-            if isinstance(token, dict) and 'text' in token:
-                spacy_token_dict[token['text']] = token
-        
-        for slovnet_token in slovnet_tokens:
+        # Сопоставляем токены по индексам (длины списков одинаковые)
+        for i, slovnet_token in enumerate(slovnet_tokens):
             # Проверяем, что токен является словарем с нужными полями
             if not isinstance(slovnet_token, dict) or 'text' not in slovnet_token:
-                logger.warning(f"Пропускаем некорректный токен: {slovnet_token}")
+                logger.warning(f"Пропускаем некорректный токен Slovnet: {slovnet_token}")
                 continue
                 
             enriched_token = slovnet_token.copy()
             
-            # Ищем соответствующий токен в SpaCy
-            if slovnet_token['text'] in spacy_token_dict:
-                spacy_token = spacy_token_dict[slovnet_token['text']]
+            # Получаем соответствующий токен SpaCy по индексу
+            if i < len(spacy_tokens):
+                spacy_token = spacy_tokens[i]
+                
+                # Проверяем, что токены SpaCy тоже корректные
+                if not isinstance(spacy_token, dict) or 'text' not in spacy_token:
+                    logger.warning(f"Пропускаем некорректный токен SpaCy: {spacy_token}")
+                    enriched_tokens.append(enriched_token)
+                    continue
+                
+                # Проверяем, что тексты токенов совпадают
+                if slovnet_token['text'] != spacy_token['text']:
+                    error_msg = f"Тексты токенов не совпадают на позиции {i}: Slovnet='{slovnet_token['text']}', SpaCy='{spacy_token['text']}'"
+                    logger.error(error_msg)
+                    raise ValueError(error_msg)
+                
+                # Заменяем лемму из Slovnet на лемму из SpaCy
+                enriched_token['lemma'] = spacy_token.get('lemma', slovnet_token['text'])
                 
                 # Добавляем синтаксическую информацию от SpaCy
                 enriched_token.update({
@@ -590,7 +597,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     'spacy_end': spacy_token.get('end')
                 })
             else:
-                pass  # Токен не найден в SpaCy
+                logger.warning(f"Нет соответствующего токена SpaCy для позиции {i}")
             
             enriched_tokens.append(enriched_token)
         
@@ -598,7 +605,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
         return enriched_tokens, compatibility_result
     
     def _validate_sentences_and_tokens_compatibility(self, slovnet_sentences: list, spacy_sentences: list,
-                                                   slovnet_tokens: list, spacy_tokens: list) -> dict:
+                                                   slovnet_tokens: list, spacy_tokens: list) -> tuple:
         """Проверяет совместимость предложений и токенов между Slovnet и SpaCy"""
         compatibility_issues = []
         
@@ -733,7 +740,9 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             return {
                 "is_compatible": is_compatible,
                 "compatibility_issues": compatibility_issues,
-                "merge_operations": []  # Пока пустой, можно добавить детали операций объединения
+                "merge_operations": [],  # Пока пустой, можно добавить детали операций объединения
+                "updated_spacy_tokens": spacy_tokens,
+                "updated_spacy_sentences": spacy_sentences
             }
             
         except Exception as e:
@@ -741,7 +750,9 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             logger.error(error_msg)
             return {
                 "is_compatible": False,
-                "compatibility_issues": [error_msg]
+                "compatibility_issues": [error_msg],
+                "updated_spacy_tokens": spacy_tokens,
+                "updated_spacy_sentences": spacy_sentences
             }
     
     def _analyze_token_mismatch(self, slovnet_texts: list, spacy_texts: list) -> dict:
@@ -1032,3 +1043,4 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
         except Exception as e:
             logger.error(f"Ошибка при применении инструкций объединения: {e}")
             return tokens, sentences, {}
+    

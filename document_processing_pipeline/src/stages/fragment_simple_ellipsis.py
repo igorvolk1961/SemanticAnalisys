@@ -30,29 +30,23 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         self._log_stage_start(state)
         
         try:
-            # Проверяем конфигурацию отладки
-            from config import ConfigManager
-            config_manager = ConfigManager()
-            config = config_manager.get_config()
-            debug_config = config.get("debug", {})
-            force_restart_from_stage = debug_config.get("force_restart_from_stage", None)
+            # Проверяем и устанавливаем флаг force_restart
+            self._check_and_set_force_restart(state)
             
             # Определяем ключ кэша
             cache_key = f"simple_ellipsis:{state.document_id}:{state.global_fragment_number}"
             
-            # Если указан принудительный перезапуск с этого этапа, не используем кэш
-            if force_restart_from_stage == "simple_ellipsis":
-                logger.info("Принудительный перезапуск с этапа simple_ellipsis - игнорируем кэш")
-                # Но загружаем результаты предыдущих этапов из кэша
+            # Проверяем кэш (метод _load_from_cache уже учитывает флаг force_restart)
+            cached_result = self._load_from_cache(state, cache_key)
+            if cached_result:
+                state.simple_ellipsis = EllipsisResult(**cached_result)
+                state.current_stage = self.stage_name
+                self._log_stage_end(state)
+                return state
+            
+            # Если force_restart=True, загружаем результаты предыдущих этапов из кэша
+            if state.force_restart:
                 self._load_previous_stages_from_cache(state)
-            else:
-                # Проверяем кэш только если нет принудительного перезапуска
-                cached_result = self._load_from_cache(state, cache_key)
-                if cached_result:
-                    state.simple_ellipsis = EllipsisResult(**cached_result)
-                    state.current_stage = self.stage_name
-                    self._log_stage_end(state)
-                    return state
             
             # Выявляем эллипсисы в тексте
             ellipsis_markers = self._detect_ellipsis_markers(state.linguistic_analysis)
@@ -123,8 +117,8 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
     
     def _is_adjective_singular(self, token: Dict, token_data: Optional[Dict]) -> bool:
         """Проверить, является ли токен прилагательным в единственном числе"""
-        # Проверяем часть речи (используем spacy_pos из объединенного токена)
-        if token.get('spacy_pos') != 'ADJ':
+        # Проверяем часть речи (используем pos из объединенного токена)
+        if token.get('pos') != 'ADJ':
             return False
         
         # Проверяем число
@@ -164,7 +158,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             token = tokens[i]
             
             # Проверяем, что это существительное
-            if token.get('spacy_pos') != 'NOUN':
+            if token.get('pos') != 'NOUN':
                 continue
             
             # Проверяем число
@@ -184,11 +178,11 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             token = tokens[i]
             
             # Пропускаем знаки препинания и пробелы
-            if token.get('spacy_pos') in ['PUNCT', 'SPACE']:
+            if token.get('pos') in ['PUNCT', 'SPACE']:
                 continue
             
             # Проверяем, что это существительное
-            if token.get('spacy_pos') == 'NOUN':
+            if token.get('pos') == 'NOUN':
                 return token
         
         return None
@@ -198,7 +192,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         try:
             # Загружаем лингвистический анализ из кэша
             linguistic_cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
-            cached_linguistic = self._load_from_cache(state, linguistic_cache_key)
+            cached_linguistic = self._load_from_cache(state, linguistic_cache_key, ignore_force_restart=True)
             if cached_linguistic:
                 from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
                 state.linguistic_analysis = LinguisticAnalysisResult(**cached_linguistic)
@@ -291,7 +285,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         for i in range(dash_token_idx - 1, -1, -1):
             token = tokens[i]
             token_text = token.get('text', '')
-            pos = token.get('spacy_pos', '')
+            pos = token.get('pos', '')
             
             # Останавливаемся на знаке препинания (кроме запятой)
             if pos == 'PUNCT' and token_text not in [',', ';']:
@@ -318,7 +312,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         for i in range(dash_token_idx + 1, len(tokens)):
             token = tokens[i]
             token_text = token.get('text', '')
-            pos = token.get('spacy_pos', '')
+            pos = token.get('pos', '')
             
             # Останавливаемся на знаке препинания (кроме запятой)
             if pos == 'PUNCT' and token_text not in [',', ';']:
@@ -385,7 +379,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         for i in range(dash_token_idx + 1, len(tokens)):
             token = tokens[i]
             token_text = token.get('text', '')
-            pos = token.get('spacy_pos', '')
+            pos = token.get('pos', '')
             
             # Останавливаемся на знаке препинания (кроме запятой)
             if pos == 'PUNCT' and token_text not in [',', ';']:
@@ -405,7 +399,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
     
     def _is_numeral_or_number(self, token: Dict) -> bool:
         """Проверить, является ли токен числом или числительным"""
-        pos = token.get('spacy_pos', '')
+        pos = token.get('pos', '')
         text = token.get('text', '')
         
         # Проверяем по части речи
@@ -450,7 +444,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             if i >= len(tokens):
                 continue
             token = tokens[i]
-            pos = token.get('spacy_pos', '')
+            pos = token.get('pos', '')
             
             # Проверяем, что это глагол
             if pos == 'VERB':

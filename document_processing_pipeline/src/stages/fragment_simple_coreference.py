@@ -75,7 +75,7 @@ class FragmentSimpleCoreferenceStage(BaseFragmentStage):
             
             # Пытаемся загрузить из кэша
             cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
-            cached_result = self._load_from_cache(state, cache_key)
+            cached_result = self._load_from_cache(state, cache_key, ignore_force_restart=True)
             
             if cached_result:
                 from fragment_models.fragment_processing_stages import LinguisticAnalysisResult

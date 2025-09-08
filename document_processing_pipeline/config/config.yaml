@@ -72,11 +72,11 @@ pipeline:
     linguistic_analysis: true
     simple_coreference: true
     llm_coreference: true
-    simple_ellipsis: true       # ВКЛЮЧЕНО - разрешение эллипсисов
+    simple_ellipsis: true
     llm_ellipsis: false         # ОТКЛЮЧЕНО - заглушка
     ner_spacy: false            # ОТКЛЮЧЕНО - заглушка
     zeroshot_classification: false  # ОТКЛЮЧЕНО - заглушка
-    rule_based_actions: false   # ОТКЛЮЧЕНО - заглушка
+    rule_based_actions: true
     llm_actions: false          # ОТКЛЮЧЕНО - заглушка
     syntactic_parsing: false    # ОТКЛЮЧЕНО - заглушка
     rule_based_roles: false     # ОТКЛЮЧЕНО - заглушка
@@ -123,6 +123,7 @@ manual_mode:
 # Настройки отладки и принудительного перезапуска
 debug:
 #  force_restart_from_stage: "simple_ellipsis" # Принудительно перезапустить с указанного этапа (или null)
+#  force_restart_from_stage: "rule_based_actions" 
   force_restart_from_stage: "linguistic_analysis" 
 #  force_restart_from_stage: "topic_fragmentation" 
   verbose_logging: true           # Подробное логирование

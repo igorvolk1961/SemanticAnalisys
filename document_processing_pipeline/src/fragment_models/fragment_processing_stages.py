@@ -127,8 +127,16 @@ class FragmentProcessingState(BaseModel):
     # Управление пропуском этапов
     stages_to_skip: List[str] = Field(default_factory=list, description="Этапы, которые нужно пропустить")
     
+    # Принудительный перезапуск
+    force_restart: bool = Field(default=False, description="Принудительный перезапуск всех последующих этапов")
+    
     # Кэш
     cache_key: Optional[str] = Field(None, description="Ключ кэша для фрагмента")
+    
+    # Временные поля (не сохраняются в кэше и результате)
+    processing_flags: Dict[str, Any] = Field(default_factory=dict, description="Флаги обработки", exclude=True)
+    debug_info: Dict[str, Any] = Field(default_factory=dict, description="Отладочная информация", exclude=True)
+    temporary_data: Dict[str, Any] = Field(default_factory=dict, description="Временные данные", exclude=True)
     
     # Обратная совместимость (deprecated)
     linguistic_analysis_old: Optional[Dict[str, Any]] = Field(None, description="Старый формат (deprecated)")

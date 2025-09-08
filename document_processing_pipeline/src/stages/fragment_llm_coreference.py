@@ -68,7 +68,7 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
         if not state.simple_coreference:
             logger.info("state.simple_coreference отсутствует, пытаемся загрузить из кэша")
             simple_cache_key = f"simple_coreference:{state.document_id}:{state.global_fragment_number}"
-            cached_simple_result = self._load_from_cache(state, simple_cache_key)
+            cached_simple_result = self._load_from_cache(state, simple_cache_key, ignore_force_restart=True)
             if cached_simple_result:
                 state.simple_coreference = CoreferenceResult(**cached_simple_result)
                 logger.info("simple_coreference загружен из кэша")
@@ -79,7 +79,7 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
         if not state.linguistic_analysis:
             logger.info("state.linguistic_analysis отсутствует, пытаемся загрузить из кэша")
             linguistic_cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
-            cached_linguistic_result = self._load_from_cache(state, linguistic_cache_key)
+            cached_linguistic_result = self._load_from_cache(state, linguistic_cache_key, ignore_force_restart=True)
             if cached_linguistic_result:
                 from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
                 state.linguistic_analysis = LinguisticAnalysisResult(**cached_linguistic_result)
