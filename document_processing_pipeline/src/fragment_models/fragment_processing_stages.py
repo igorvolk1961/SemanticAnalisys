@@ -17,10 +17,11 @@ class FragmentProcessingStage(str, Enum):
     NER_SPACY = "ner_spacy"                       # 6. NER SpaCy
     ZEROSHOT_CLASSIFICATION = "zeroshot_classification"  # 7. Zero-shot классификация
     RULE_BASED_ACTIONS = "rule_based_actions"     # 8. Правила для действий-существительных
-    LLM_ACTIONS = "llm_actions"                   # 9. LLM для действий-существительных
-    SYNTACTIC_PARSING = "syntactic_parsing"       # 10. Синтаксический парсинг SpaCy
-    RULE_BASED_ROLES = "rule_based_roles"         # 11. Правила для ролей участников
-    LLM_ROLES = "llm_roles"                       # 12. LLM для ролей участников
+    ENTITY_BUILDER = "entity_builder"             # 9. Сборка сущностей из токенов
+    LLM_ACTIONS = "llm_actions"                   # 10. LLM для действий-существительных
+    SYNTACTIC_PARSING = "syntactic_parsing"       # 11. Синтаксический парсинг SpaCy
+    RULE_BASED_ROLES = "rule_based_roles"         # 12. Правила для ролей участников
+    LLM_ROLES = "llm_roles"                       # 13. LLM для ролей участников
 
 
 class LinguisticAnalysisResult(BaseModel):
@@ -76,6 +77,14 @@ class ActionExtractionResult(BaseModel):
     method: str = Field(..., description="Метод извлечения (rules/llm)")
 
 
+class EntityBuilderResult(BaseModel):
+    """Результат сборки сущностей из токенов"""
+    entities: List[Dict[str, Any]] = Field(default_factory=list, description="Созданные сущности")
+    entity_count: int = Field(0, description="Количество созданных сущностей")
+    processed_tokens: List[str] = Field(default_factory=list, description="Обработанные токены")
+    entity_types: Dict[str, int] = Field(default_factory=dict, description="Распределение типов сущностей")
+
+
 class SyntacticParsingResult(BaseModel):
     """Результат синтаксического парсинга"""
     parse_tree: Dict[str, Any] = Field(default_factory=dict, description="Синтаксическое дерево")
@@ -114,6 +123,7 @@ class FragmentProcessingState(BaseModel):
     ner_spacy: Optional[EntityRecognitionResult] = Field(None, description="NER SpaCy")
     zeroshot_classification: Optional[EntityRecognitionResult] = Field(None, description="Zero-shot классификация")
     rule_based_actions: Optional[ActionExtractionResult] = Field(None, description="Правила для действий")
+    entity_builder: Optional[EntityBuilderResult] = Field(None, description="Сборка сущностей из токенов")
     llm_actions: Optional[ActionExtractionResult] = Field(None, description="LLM для действий")
     syntactic_parsing: Optional[SyntacticParsingResult] = Field(None, description="Синтаксический парсинг")
     rule_based_roles: Optional[RoleAssignmentResult] = Field(None, description="Правила для ролей")

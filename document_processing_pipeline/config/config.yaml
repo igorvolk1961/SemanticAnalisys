@@ -78,6 +78,7 @@ pipeline:
     zeroshot_classification: false  # ОТКЛЮЧЕНО - заглушка
     rule_based_actions: true
     llm_actions: false          # ОТКЛЮЧЕНО - заглушка
+    entity_builder: false       # ОТКЛЮЧЕНО - заглушка
     syntactic_parsing: false    # ОТКЛЮЧЕНО - заглушка
     rule_based_roles: false     # ОТКЛЮЧЕНО - заглушка
     llm_roles: false            # ОТКЛЮЧЕНО - заглушка

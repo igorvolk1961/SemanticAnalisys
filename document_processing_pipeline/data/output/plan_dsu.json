@@ -101,8 +101,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 4,
-                        "spacy_end": 15,
-                        "is_action": true
+                        "spacy_end": 15
                       },
                       {
                         "text": "управления",
@@ -312,8 +311,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 69,
-                        "spacy_end": 82,
-                        "is_action": true
+                        "spacy_end": 82
                       },
                       {
                         "text": "используются",
@@ -877,8 +875,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 204,
-                        "spacy_end": 214,
-                        "is_action": true
+                        "spacy_end": 214
                       },
                       {
                         "text": "'",
@@ -1045,8 +1042,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 241,
-                        "spacy_end": 251,
-                        "is_action": true
+                        "spacy_end": 251
                       },
                       {
                         "text": "–",
@@ -1458,8 +1454,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 339,
-                        "spacy_end": 349,
-                        "is_action": true
+                        "spacy_end": 349
                       },
                       {
                         "text": "КВ",
@@ -2245,8 +2240,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 4,
-                        "spacy_end": 15,
-                        "is_action": true
+                        "spacy_end": 15
                       },
                       {
                         "text": "управления",
@@ -2456,8 +2450,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 69,
-                        "spacy_end": 82,
-                        "is_action": true
+                        "spacy_end": 82
                       },
                       {
                         "text": "используются",
@@ -3021,8 +3014,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 204,
-                        "spacy_end": 214,
-                        "is_action": true
+                        "spacy_end": 214
                       },
                       {
                         "text": "'",
@@ -3189,8 +3181,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 241,
-                        "spacy_end": 251,
-                        "is_action": true
+                        "spacy_end": 251
                       },
                       {
                         "text": "–",
@@ -3602,8 +3593,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 339,
-                        "spacy_end": 349,
-                        "is_action": true
+                        "spacy_end": 349
                       },
                       {
                         "text": "КВ",
@@ -4388,8 +4378,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 4,
-                        "spacy_end": 15,
-                        "is_action": true
+                        "spacy_end": 15
                       },
                       {
                         "text": "управления",
@@ -4599,8 +4588,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 69,
-                        "spacy_end": 82,
-                        "is_action": true
+                        "spacy_end": 82
                       },
                       {
                         "text": "используются",
@@ -5164,8 +5152,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 204,
-                        "spacy_end": 214,
-                        "is_action": true
+                        "spacy_end": 214
                       },
                       {
                         "text": "'",
@@ -5332,8 +5319,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 241,
-                        "spacy_end": 251,
-                        "is_action": true
+                        "spacy_end": 251
                       },
                       {
                         "text": "–",
@@ -5745,8 +5731,7 @@
                         "spacy_is_stop": false,
                         "spacy_is_punct": false,
                         "spacy_start": 339,
-                        "spacy_end": 349,
-                        "is_action": true
+                        "spacy_end": 349
                       },
                       {
                         "text": "КВ",
@@ -6486,8 +6471,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 4,
-                    "spacy_end": 15,
-                    "is_action": true
+                    "spacy_end": 15
                   },
                   {
                     "text": "управления",
@@ -6697,8 +6681,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 69,
-                    "spacy_end": 82,
-                    "is_action": true
+                    "spacy_end": 82
                   },
                   {
                     "text": "используются",
@@ -7262,8 +7245,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 204,
-                    "spacy_end": 214,
-                    "is_action": true
+                    "spacy_end": 214
                   },
                   {
                     "text": "'",
@@ -7430,8 +7412,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 241,
-                    "spacy_end": 251,
-                    "is_action": true
+                    "spacy_end": 251
                   },
                   {
                     "text": "–",
@@ -7843,8 +7824,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 339,
-                    "spacy_end": 349,
-                    "is_action": true
+                    "spacy_end": 349
                   },
                   {
                     "text": "КВ",
@@ -8638,8 +8618,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 4,
-                    "spacy_end": 15,
-                    "is_action": true
+                    "spacy_end": 15
                   },
                   {
                     "text": "управления",
@@ -8849,8 +8828,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 69,
-                    "spacy_end": 82,
-                    "is_action": true
+                    "spacy_end": 82
                   },
                   {
                     "text": "используются",
@@ -9414,8 +9392,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 204,
-                    "spacy_end": 214,
-                    "is_action": true
+                    "spacy_end": 214
                   },
                   {
                     "text": "'",
@@ -9582,8 +9559,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 241,
-                    "spacy_end": 251,
-                    "is_action": true
+                    "spacy_end": 251
                   },
                   {
                     "text": "–",
@@ -9995,8 +9971,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 339,
-                    "spacy_end": 349,
-                    "is_action": true
+                    "spacy_end": 349
                   },
                   {
                     "text": "КВ",
@@ -10718,8 +10693,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 4,
-                    "spacy_end": 15,
-                    "is_action": true
+                    "spacy_end": 15
                   },
                   {
                     "text": "управления",
@@ -10929,8 +10903,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 69,
-                    "spacy_end": 82,
-                    "is_action": true
+                    "spacy_end": 82
                   },
                   {
                     "text": "используются",
@@ -11494,8 +11467,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 204,
-                    "spacy_end": 214,
-                    "is_action": true
+                    "spacy_end": 214
                   },
                   {
                     "text": "'",
@@ -11662,8 +11634,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 241,
-                    "spacy_end": 251,
-                    "is_action": true
+                    "spacy_end": 251
                   },
                   {
                     "text": "–",
@@ -12075,8 +12046,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 339,
-                    "spacy_end": 349,
-                    "is_action": true
+                    "spacy_end": 349
                   },
                   {
                     "text": "КВ",
@@ -12814,8 +12784,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 4,
-                    "spacy_end": 15,
-                    "is_action": true
+                    "spacy_end": 15
                   },
                   {
                     "text": "управления",
@@ -13025,8 +12994,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 69,
-                    "spacy_end": 82,
-                    "is_action": true
+                    "spacy_end": 82
                   },
                   {
                     "text": "используются",
@@ -13590,8 +13558,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 204,
-                    "spacy_end": 214,
-                    "is_action": true
+                    "spacy_end": 214
                   },
                   {
                     "text": "'",
@@ -13758,8 +13725,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 241,
-                    "spacy_end": 251,
-                    "is_action": true
+                    "spacy_end": 251
                   },
                   {
                     "text": "–",
@@ -14171,8 +14137,7 @@
                     "spacy_is_stop": false,
                     "spacy_is_punct": false,
                     "spacy_start": 339,
-                    "spacy_end": 349,
-                    "is_action": true
+                    "spacy_end": 349
                   },
                   {
                     "text": "КВ",
@@ -14843,7 +14808,7 @@
       "total_fragments": 43,
       "processed_fragments": 1,
       "failed_fragments": 1,
-      "processing_time": 0.14099999982863665,
+      "processing_time": 0.14000000013038516,
       "errors": []
     }
   },

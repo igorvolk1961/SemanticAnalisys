@@ -17,6 +17,7 @@ LLM_ELLIPSIS = "llm_ellipsis"
 NER_SPACY = "ner_spacy"
 ZEROSHOT_CLASSIFICATION = "zeroshot_classification"
 RULE_BASED_ACTIONS = "rule_based_actions"
+ENTITY_BUILDER = "entity_builder"
 LLM_ACTIONS = "llm_actions"
 SYNTACTIC_PARSING = "syntactic_parsing"
 RULE_BASED_ROLES = "rule_based_roles"
@@ -33,6 +34,7 @@ ALL_STAGES_ORDER = [
     # Подэтапы structure_enrichment (этапы обработки фрагментов)
     LINGUISTIC_ANALYSIS,
     RULE_BASED_ACTIONS,
+    ENTITY_BUILDER,
     SIMPLE_COREFERENCE,
     LLM_COREFERENCE,
     SIMPLE_ELLIPSIS,
@@ -57,6 +59,7 @@ FRAGMENT_STAGES = [
     NER_SPACY,
     ZEROSHOT_CLASSIFICATION,
     RULE_BASED_ACTIONS,
+    ENTITY_BUILDER,
     LLM_ACTIONS,
     SYNTACTIC_PARSING,
     RULE_BASED_ROLES,

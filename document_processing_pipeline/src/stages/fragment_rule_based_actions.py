@@ -99,7 +99,7 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
         
         # Обрабатываем каждый токен
         for i, token in enumerate(tokens):
-            if self._is_action_token(token):
+            if self._is_action_token(token, tokens):
                 # Добавляем признак is_action к токену
                 token['is_action'] = True
                 
@@ -126,8 +126,8 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
         logger.info(f"Найдено {len(actions)} уникальных действий-существительных")
         return actions
     
-    def _is_action_token(self, token: Dict[str, Any]) -> bool:
-        """Проверить, является ли токен действием-существительным"""
+    def _is_action_token(self, token: Dict[str, Any], all_tokens: List[Dict[str, Any]]) -> bool:
+        """Проверить, является ли токен действием-существительным с сущностями-участниками"""
         text = token.get('text', '').lower()
         lemma = token.get('lemma', '').lower()
         pos = token.get('pos', '')
@@ -136,18 +136,56 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
         if pos != 'NOUN':
             return False
         
-        # Используем только лемму от SpaCy (Slovnet не дает лемму)
+        # Проверяем, является ли токен потенциальным действием
+        is_potential_action = False
         
         # Проверяем по словарю
         if lemma in self.action_dictionary:
-            return True
+            is_potential_action = True
         
         # Проверяем по суффиксам
-        for suffix in self.action_suffixes:
-            if lemma.endswith(suffix):
-                return True
+        if not is_potential_action:
+            for suffix in self.action_suffixes:
+                if lemma.endswith(suffix):
+                    is_potential_action = True
+                    break
         
-        return False
+        # Если это не потенциальное действие, возвращаем False
+        if not is_potential_action:
+            return False
+        
+        # Дополнительное условие: у действия должны быть сущности-участники
+        # Ищем существительные или местоимения, которые своим head указывают на этот токен
+        has_participants = self._has_action_participants(token, all_tokens)
+        
+        return has_participants
+    
+    def _has_action_participants(self, action_token: Dict[str, Any], all_tokens: List[Dict[str, Any]]) -> bool:
+        """Проверить, есть ли у действия сущности-участники"""
+        action_token_id = action_token.get('slovnet_id', '')
+        
+        # Ищем токены, которые своим head указывают на это действие
+        participants = []
+        for token in all_tokens:
+            token_head = token.get('head', '')
+            token_pos = token.get('pos', '')
+            
+            # Проверяем, указывает ли head токена на наше действие
+            if token_head == action_token_id:
+                # Ищем существительные и местоимения как участников
+                if token_pos in ['NOUN', 'PROPN', 'PRON']:
+                    participants.append(token)
+                    logger.debug(f"Найден участник действия '{action_token.get('text', '')}': '{token.get('text', '')}' (pos: {token_pos})")
+        
+        # Действие считается действием, если у него есть хотя бы один участник
+        has_participants = len(participants) > 0
+        
+        if has_participants:
+            logger.debug(f"Действие '{action_token.get('text', '')}' имеет {len(participants)} участников")
+        else:
+            logger.debug(f"Действие '{action_token.get('text', '')}' не имеет участников, пропускаем")
+        
+        return has_participants
     
     def _load_previous_stages_from_cache(self, state: FragmentProcessingState):
         """Загрузить результаты предыдущих этапов из кэша"""
