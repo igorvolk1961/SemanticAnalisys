@@ -1,4 +1,0 @@
-positive_cases:
-  - text:   examples/example2.txt
-    json_p: examples/example2_p.json
-negative_cases:
