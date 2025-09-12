@@ -2,7 +2,9 @@
   "document_id": "doc_plan_dsu",
   "processing_stage": "linguistic_analysis",
   "is_completed": false,
-  "errors": [],
+  "errors": [
+    "Фрагмент: Фрагмент 0: Ошибка в этапе FragmentProcessingStage.ENTITY_BUILDER: Обнаружены необработанные токены: ['t_60', 't_70']. Все не-пунктуационные токены должны быть включены в сущности или действия."
+  ],
   "structure": {
     "type": "document",
     "parser": "plain_doc_to_json",
@@ -14247,9 +14249,11 @@
     "analysis_summary": {
       "total_fragments": 43,
       "processed_fragments": 1,
-      "failed_fragments": 0,
-      "processing_time": 0.25,
-      "errors": []
+      "failed_fragments": 1,
+      "processing_time": 0.3129999999946449,
+      "errors": [
+        "Фрагмент 0: Ошибка в этапе FragmentProcessingStage.ENTITY_BUILDER: Обнаружены необработанные токены: ['t_60', 't_70']. Все не-пунктуационные токены должны быть включены в сущности или действия."
+      ]
     }
   },
   "topic_fragments": {

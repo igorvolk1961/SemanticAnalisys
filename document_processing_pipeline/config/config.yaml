@@ -74,7 +74,7 @@ pipeline:
     entity_builder: true                # 3. Построение сущностей
     simple_coreference: true            # 4. Простая кореференция
     llm_coreference: true               # 5. LLM кореференция
-    simple_ellipsis: true               # 6. Простая эллипсис
+    simple_ellipsis: true               # 6. Простой эллипсис
     llm_ellipsis: false                 # 7. LLM эллипсис - ОТКЛЮЧЕНО
     ner_spacy: false                    # 8. NER SpaCy - ОТКЛЮЧЕНО
     zeroshot_classification: false      # 9. Классификация - ОТКЛЮЧЕНО

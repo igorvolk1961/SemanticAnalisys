@@ -82,7 +82,12 @@ class EntityBuilderResult(BaseModel):
     entities: List[Dict[str, Any]] = Field(default_factory=list, description="Созданные сущности")
     entity_count: int = Field(0, description="Количество созданных сущностей")
     processed_tokens: List[str] = Field(default_factory=list, description="Обработанные токены")
+    unprocessed_tokens: List[str] = Field(default_factory=list, description="Необработанные токены (не пунктуация)")
     entity_types: Dict[str, int] = Field(default_factory=dict, description="Распределение типов сущностей")
+    actions: List[Dict[str, Any]] = Field(default_factory=list, description="Созданные действия")
+    action_count: int = Field(0, description="Количество созданных действий")
+    token_entity_mapping: Dict[str, str] = Field(default_factory=dict, description="Соответствие токенов сущностям (global_id -> entity_id)")
+    token_action_mapping: Dict[str, str] = Field(default_factory=dict, description="Соответствие токенов действиям (global_id -> action_id)")
 
 
 class SyntacticParsingResult(BaseModel):

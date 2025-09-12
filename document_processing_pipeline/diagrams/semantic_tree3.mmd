@@ -1,0 +1,36 @@
+graph TD
+    %% Третье предложение (токены 64-70)
+    
+    %% Токены
+    t65["65: Часть<br/>NOUN/nsubj"]
+    t66["66: аналоговой<br/>ADJ/amod"]
+    t67["67: радиосвязи<br/>NOUN/nmod"]
+    t68["68: составляет<br/>VERB/ROOT"]
+    t69["69: 25-35<br/>NUM/nummod"]
+    t70["70: %<br/>SYM/punct"]
+    t71["71: .<br/>PUNCT/punct"]
+    
+    %% Связи зависимостей
+    t68 --> t65
+    t68 --> t69
+    t68 --> t71
+    
+    t65 --> t66
+    t65 --> t67
+    
+    t69 --> t70
+    
+    %% Стили
+    classDef root fill:#ff9999,stroke:#333,stroke-width:3px
+    classDef noun fill:#99ccff,stroke:#333,stroke-width:2px
+    classDef verb fill:#99ff99,stroke:#333,stroke-width:2px
+    classDef adj fill:#ffcc99,stroke:#333,stroke-width:2px
+    classDef num fill:#cc99ff,stroke:#333,stroke-width:2px
+    classDef punct fill:#cccccc,stroke:#333,stroke-width:1px
+    
+    class t68 root
+    class t65,t67 noun
+    class t68 verb
+    class t66 adj
+    class t69 num
+    class t70,t71 punct

@@ -93,7 +93,12 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 entities=entities_result['entities'],
                 entity_count=entities_result['entity_count'],
                 processed_tokens=entities_result['processed_tokens'],
-                entity_types=entities_result.get('entity_types', {})
+                unprocessed_tokens=entities_result.get('unprocessed_tokens', []),
+                entity_types=entities_result.get('entity_types', {}),
+                actions=entities_result['actions'],
+                action_count=entities_result['action_count'],
+                token_entity_mapping=entities_result['token_entity_mapping'],
+                token_action_mapping=entities_result['token_action_mapping']
             )
             
             # Сохраняем результат
@@ -112,19 +117,54 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         return state
     
     def _build_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict]) -> Dict:
-        """Строит сущности из готовых токенов"""
-        logger.info("=== Сборка сущностей ===")
+        """Строит сущности и действия из готовых токенов"""
+        logger.info("=== Сборка сущностей и действий ===")
         
         # Извлекаем сущности из готовых токенов
         entities_result = self._extract_entities_from_tokens(tokens, sentences)
         
-        logger.info(f"Сборка сущностей завершена. Создано сущностей: {len(entities_result['entities'])}")
+        # Извлекаем действия из токенов
+        actions_result = self._extract_actions_from_tokens(tokens, sentences)
+        
+        logger.info(f"Сборка сущностей и действий завершена. Создано сущностей: {len(entities_result['entities'])}, действий: {len(actions_result['actions'])}")
+        
+        # Объединяем все обработанные токены (из сущностей и действий)
+        all_processed_tokens = set(entities_result['processed_tokens']) | set(actions_result['processed_tokens'])
+        
+        # Создаем полный список всех токенов (исключая пунктуацию)
+        all_tokens = set()
+        sentences_dict = {i: sent for i, sent in enumerate(sentences)}
+        for sentence in sentences_dict.values():
+            token_ids = sentence.get('tokens', [])  # Получаем список индексов токенов
+            for token_id in token_ids:
+                if token_id < len(tokens):
+                    token = tokens[token_id]
+                    token_global_id = int(token.get('global_id', '1').split('_')[1]) if isinstance(token.get('global_id', '1'), str) and '_' in token.get('global_id', '1') else int(token.get('global_id', '1'))
+                    # Исключаем пунктуацию
+                    if token.get('pos') != 'PUNCT':
+                        all_tokens.add(f"t_{token_global_id}")
+        
+        # Необработанные токены = все токены - обработанные токены
+        final_unprocessed_tokens = all_tokens - all_processed_tokens
+        
+        # Проверяем, есть ли необработанные токены
+        if final_unprocessed_tokens:
+            error_msg = f"Обнаружены необработанные токены: {sorted(final_unprocessed_tokens)}. Все не-пунктуационные токены должны быть включены в сущности или действия."
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+        else:
+            logger.info(f"Все токены успешно обработаны. Обработано токенов: {len(all_processed_tokens)}")
         
         return {
             'entities': entities_result['entities'],
             'entity_count': len(entities_result['entities']),
-            'processed_tokens': list(entities_result['processed_tokens']),
-            'entity_types': entities_result.get('entity_types', {})
+            'processed_tokens': list(all_processed_tokens),
+            'unprocessed_tokens': list(final_unprocessed_tokens),
+            'entity_types': entities_result.get('entity_types', {}),
+            'actions': actions_result['actions'],
+            'action_count': len(actions_result['actions']),
+            'token_entity_mapping': entities_result.get('token_entity_mapping', {}),
+            'token_action_mapping': actions_result.get('token_action_mapping', {})
         }
     
     def _extract_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict]) -> Dict:
@@ -287,12 +327,271 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             entity_type = entity.get('type', 'Unknown')
             entity_types[entity_type] = entity_types.get(entity_type, 0) + 1
         
+        # Создаем mapping токенов к сущностям
+        token_entity_mapping = {}
+        for entity in entities:
+            root_token_id = entity.get('root_token_id')
+            if root_token_id:
+                token_entity_mapping[root_token_id] = entity.get('entity_id')
+        
         return {
             'entities': entities,
             'entity_count': len(entities),
             'processed_tokens': list(processed_tokens),
-            'entity_types': entity_types
+            'entity_types': entity_types,
+            'token_entity_mapping': token_entity_mapping
         }
+
+    def _extract_actions_from_tokens(self, tokens: List[Dict], sentences: List[Dict]) -> Dict:
+        """Извлекает действия из токенов"""
+        actions = []
+        action_id_counter = 1
+        processed_action_tokens = set()
+        
+        # Преобразуем предложения в словарь для удобства
+        sentences_dict = {}
+        for i, sentence in enumerate(sentences):
+            sentences_dict[i] = {
+                'text': sentence.get('text', ''),
+                'token_ids': sentence.get('tokens', [])
+            }
+        
+        for sentence_id in sorted(sentences_dict.keys()):
+            sentence = sentences_dict[sentence_id]
+            sentence_tokens = [tokens[token_id] for token_id in sentence['token_ids'] if token_id < len(tokens)]
+            sentence_token_objs = []
+            
+            # Создаем токены для текущего предложения
+            for token in sentence_tokens:
+                token_obj = SimpleNamespace()
+                token_obj.id = int(token.get('global_id', '1').split('_')[1]) if isinstance(token.get('global_id', '1'), str) and '_' in token.get('global_id', '1') else int(token.get('global_id', '1'))
+                token_obj.text = token['text']
+                token_obj.pos = token['pos']
+                token_obj.rel = token.get('spacy_dep', '')
+                
+                # Используем SpaCy head для определения правильной зависимости
+                spacy_head_idx = token.get('spacy_head')
+                if spacy_head_idx is None:
+                    raise ValueError(f"spacy_head отсутствует для токена '{token['text']}' - это ошибка в лингвистическом анализе")
+                
+                # Находим токен-голову среди всех токенов документа по индексу SpaCy
+                head_global_id = None
+                head_token = None
+                
+                for doc_token in tokens:
+                    doc_token_global_id = int(doc_token.get('global_id', '1').split('_')[1]) if isinstance(doc_token.get('global_id', '1'), str) and '_' in doc_token.get('global_id', '1') else int(doc_token.get('global_id', '1'))
+                    
+                    token_position = None
+                    for i, t in enumerate(tokens):
+                        t_global_id = int(t.get('global_id', '1').split('_')[1]) if isinstance(t.get('global_id', '1'), str) and '_' in t.get('global_id', '1') else int(t.get('global_id', '1'))
+                        if t_global_id == doc_token_global_id:
+                            token_position = i
+                            break
+                    
+                    if token_position == spacy_head_idx:
+                        head_global_id = doc_token_global_id
+                        head_token = SimpleNamespace()
+                        head_token.id = head_global_id
+                        head_token.text = doc_token['text']
+                        head_token.pos = doc_token['pos']
+                        break
+                
+                if head_token is None:
+                    raise ValueError(f"Не найден токен-голова с индексом {spacy_head_idx} для токена '{token['text']}'")
+                
+                token_obj.head_id = head_global_id
+                token_obj.feats = token.get('feats', {})
+                token_obj.is_gerund = token.get('is_gerund', False)
+                sentence_token_objs.append(token_obj)
+            
+            # Создаем словарь токенов по ID для быстрого поиска
+            tokens_by_id = {token.id: token for token in sentence_token_objs}
+            
+            # Ищем действия в предложении
+            for token in sentence_token_objs:
+                if f"t_{token.id}" in processed_action_tokens:
+                    continue
+                
+                # Проверяем, является ли токен корнем действия
+                if self._is_action_root_token(token, tokens_by_id):
+                    # Собираем токены для основного действия
+                    action_tokens = self._collect_action_tokens(token, tokens_by_id, sentence_token_objs)
+                    
+                    if action_tokens:
+                        action_text = self._build_action_text(action_tokens, token)
+                        # Используем лемму SpaCy для normalized_text
+                        normalized_text = self._get_spacy_lemma_for_action(action_tokens, token, tokens)
+                        action_type = self._get_action_type(token)
+                        
+                        self._add_action(actions, processed_action_tokens, action_tokens, action_id_counter, 
+                                       action_text, normalized_text, action_type, token)
+                        action_id_counter += 1
+                        
+                        # Создаем отдельные записи для глаголов с conj, связанных с текущим корневым токеном
+                        for conj_token in sentence_token_objs:
+                            if (conj_token.rel == 'conj' and conj_token.head_id == token.id and 
+                                f"t_{conj_token.id}" not in processed_action_tokens):
+                                # Для conj создаем отдельную запись с собственным текстом
+                                conj_text = conj_token.text
+                                conj_normalized = self._get_spacy_lemma_for_action([conj_token], conj_token, tokens)
+                                conj_type = self._get_action_type(conj_token)
+                                
+                                self._add_action(actions, processed_action_tokens, [conj_token], action_id_counter, 
+                                               conj_text, conj_normalized, conj_type, conj_token)
+                                action_id_counter += 1
+        
+        # Создаем mapping токенов к действиям
+        token_action_mapping = {}
+        for action in actions:
+            root_token_id = action.get('root_token_id')
+            if root_token_id:
+                token_action_mapping[root_token_id] = action.get('action_id')
+        
+        return {
+            'actions': actions,
+            'action_count': len(actions),
+            'processed_tokens': list(processed_action_tokens),
+            'token_action_mapping': token_action_mapping
+        }
+
+    def _is_action_root_token(self, token, tokens_by_id):
+        """Определяет, является ли токен корнем действия"""
+        # Глаголы с пустой головой (head пустой) - корни предложений
+        if token.pos in ['VERB', 'AUX'] and (not token.head_id or token.head_id == token.id):
+            return True
+        
+        # Глаголы с типом связи conj - создаем отдельные записи действий
+        if token.pos in ['VERB', 'AUX'] and token.rel == 'conj':
+            return True
+        
+        # Причастия и деепричастия - всегда считаем корнями действий
+        if token.pos in ['VERB']:  # В SpaCy причастия и деепричастия помечаются как VERB
+            # Дополнительная проверка на причастие/деепричастие по морфологическим признакам
+            # Пока используем простую логику: если глагол не является корнем предложения
+            if token.rel in ['acl', 'advcl']:  # причастный оборот, деепричастный оборот
+                return True
+        
+        return False
+
+    def _collect_action_tokens(self, root_token, tokens_by_id, sentence_token_objs):
+        """Собирает токены для действия, используя логику сбора сущностей"""
+        # Создаем словарь зависимостей как в методе сбора сущностей
+        dependents = {}
+        for token in sentence_token_objs:
+            if token.head_id not in dependents:
+                dependents[token.head_id] = []
+            dependents[token.head_id].append(token)
+        
+        # Используем существующий метод сбора групп токенов
+        action_tokens = self._collect_entity_group(root_token, dependents, sentence_token_objs, set())
+        
+        # Фильтруем токены для действий
+        filtered_tokens = [root_token]
+        for token in action_tokens:
+            if token.id != root_token.id:
+                # Для глаголов включаем только определенные типы зависимых
+                if root_token.pos in ['VERB', 'AUX']:
+                    if (token.pos in ['VERB', 'AUX', 'PART'] or token.rel in ['aux', 'auxpass']) and token.rel != 'conj':
+                        filtered_tokens.append(token)
+                else:
+                    # Для причастий и деепричастий включаем все зависимые
+                    filtered_tokens.append(token)
+        
+        return filtered_tokens
+
+    def _collect_entity_group(self, root_token, dependents, sentence_token_objs, processed_tokens):
+        """Собирает группу токенов для сущности рекурсивно"""
+        group_tokens = [root_token]
+        visited = set()
+        
+        def collect_recursive(token):
+            if token.id in visited:
+                return
+            visited.add(token.id)
+            
+            # Собираем всех зависимых от текущего токена
+            if token.id in dependents:
+                for dependent in dependents[token.id]:
+                    if f"t_{dependent.id}" not in processed_tokens:
+                        # Проверяем, не нужно ли оборвать цепочку сбора
+                        if self._should_break_collection_chain(dependent):
+                            group_tokens.append(dependent)
+                            # НЕ продолжаем рекурсию - обрываем цепочку
+                        else:
+                            group_tokens.append(dependent)
+                            collect_recursive(dependent)
+        
+        collect_recursive(root_token)
+        return group_tokens
+
+    def _should_break_collection_chain(self, token):
+        """Определяет, нужно ли оборвать цепочку сбора на данном токене"""
+        # Обрываем цепочку на токенах с признаком is_action
+        if hasattr(token, 'is_action') and token.is_action:
+            return True
+        
+        # Обрываем цепочку на причастиях и деепричастиях
+        if token.pos == 'VERB':
+            # Проверяем морфологические признаки для определения причастий/деепричастий
+            feats = getattr(token, 'feats', {})
+            if isinstance(feats, dict):
+                verb_form = feats.get('VerbForm', '')
+                if verb_form in ['Part', 'Ger']:  # Причастие или деепричастие
+                    return True
+            # Также проверяем по типу связи
+            if token.rel in ['acl', 'advcl']:  # причастный оборот, деепричастный оборот
+                return True
+        
+        return False
+
+    def _build_action_text(self, action_tokens, root_token):
+        """Формирует текст действия"""
+        # Сортируем токены по ID
+        action_tokens.sort(key=lambda t: t.id)
+        return ' '.join(t.text for t in action_tokens)
+
+    def _get_action_type(self, token):
+        """Определяет тип действия"""
+        if token.pos in ['VERB', 'AUX']:
+            if not token.head_id or token.head_id == token.id:
+                return "Main Verb"  # Основной глагол предложения
+            elif token.rel == 'conj':
+                return "Conjugated Verb"  # Связанный глагол
+            else:
+                return "Auxiliary Verb"  # Вспомогательный глагол
+        else:
+            return "Participle/Gerund"  # Причастие/деепричастие
+
+    def _get_spacy_lemma_for_action(self, action_tokens, root_token, sentence_tokens):
+        """Получает лемму SpaCy для действия"""
+        # Ищем исходные данные токена для получения леммы корневого токена
+        for token_data in sentence_tokens:
+            token_global_id = int(token_data.get('global_id', '1').split('_')[1]) if isinstance(token_data.get('global_id', '1'), str) and '_' in token_data.get('global_id', '1') else int(token_data.get('global_id', '1'))
+            if token_global_id == root_token.id:
+                lemma = token_data.get('lemma', root_token.text)
+                return lemma.lower()
+        
+        # Если не нашли, возвращаем текст в нижнем регистре
+        return root_token.text.lower()
+
+    def _add_action(self, actions, processed_tokens, action_tokens, action_id_counter, action_text, normalized_text, action_type, root_token=None):
+        """Добавляет действие в список"""
+        action_id = f"a_{action_id_counter}"
+        
+        action_data = {
+            "action_id": action_id,
+            "id": action_id,  # Оставляем для совместимости
+            "text": action_text,
+            "normalized_text": normalized_text,
+            "type": action_type,
+            "token_ids": [f"t_{t.id}" for t in action_tokens],
+            "root_token_id": f"t_{root_token.id}" if root_token else None,
+            "root_token_text": root_token.text if root_token else None
+        }
+        actions.append(action_data)
+        
+        for t in action_tokens:
+            processed_tokens.add(f"t_{t.id}")
 
     def _is_action_token(self, token):
         """Определяет, является ли токен действием"""
@@ -420,8 +719,10 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
 
     def _add_entity(self, entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, root_token=None):
         """Добавляет сущность в список"""
+        entity_id = f"e_{entity_id_counter}"
         entity_data = {
-            "id": f"e_{entity_id_counter}",
+            "entity_id": entity_id,
+            "id": entity_id,  # Оставляем для совместимости
             "text": entity_text,
             "normalized_text": normalized_text,
             "type": entity_type,

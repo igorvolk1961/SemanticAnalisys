@@ -1,0 +1,53 @@
+graph TD
+    %% Второе предложение (токены 49-63)
+    
+    %% Токены
+    t50["50: Во<br/>ADP/case"]
+    t51["51: всех<br/>DET/det"]
+    t52["52: звеньях<br/>NOUN/obl"]
+    t53["53: управления<br/>NOUN/nmod"]
+    t54["54: КВ<br/>PROPN/nmod"]
+    t55["55: радиосвязь<br/>NOUN/nsubj"]
+    t56["56: является<br/>VERB/ROOT"]
+    t57["57: резервным<br/>ADJ/amod"]
+    t58["58: видом<br/>NOUN/xcomp"]
+    t59["59: связи<br/>NOUN/nmod"]
+    t60["60: и<br/>CCONJ/cc"]
+    t61["61: используется<br/>VERB/conj"]
+    t62["62: ограниченным<br/>ADJ/amod"]
+    t63["63: образом<br/>NOUN/obl"]
+    t64["64: .<br/>PUNCT/punct"]
+    
+    %% Связи зависимостей
+    t56 --> t55
+    t56 --> t58
+    t56 --> t61
+    t56 --> t64
+    
+    t52 --> t50
+    t52 --> t51
+    t52 --> t53
+    t52 --> t54
+    
+    t58 --> t57
+    t58 --> t59
+    
+    t63 --> t62
+    
+    t61 --> t60
+    t61 --> t63
+    
+    %% Стили
+    classDef root fill:#ff9999,stroke:#333,stroke-width:3px
+    classDef noun fill:#99ccff,stroke:#333,stroke-width:2px
+    classDef verb fill:#99ff99,stroke:#333,stroke-width:2px
+    classDef adj fill:#ffcc99,stroke:#333,stroke-width:2px
+    classDef punct fill:#cccccc,stroke:#333,stroke-width:1px
+    classDef other fill:#f9f9f9,stroke:#333,stroke-width:1px
+    
+    class t56 root
+    class t52,t55,t58,t59,t63 noun
+    class t56,t61 verb
+    class t57,t62 adj
+    class t64 punct
+    class t50,t51,t53,t54,t60 other
