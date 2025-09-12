@@ -67,21 +67,21 @@ pipeline:
     topic_fragmentation: true
     structure_enrichment: true
   
-  # Этапы обработки фрагментов
+  # Этапы обработки фрагментов (в порядке выполнения)
   fragment_stages:
-    linguistic_analysis: true
-    simple_coreference: true
-    llm_coreference: true
-    simple_ellipsis: true
-    llm_ellipsis: false         # ОТКЛЮЧЕНО - заглушка
-    ner_spacy: false            # ОТКЛЮЧЕНО - заглушка
-    zeroshot_classification: false  # ОТКЛЮЧЕНО - заглушка
-    rule_based_actions: true
-    llm_actions: false          # ОТКЛЮЧЕНО - заглушка
-    entity_builder: true
-    syntactic_parsing: false    # ОТКЛЮЧЕНО - заглушка
-    rule_based_roles: false     # ОТКЛЮЧЕНО - заглушка
-    llm_roles: false            # ОТКЛЮЧЕНО - заглушка
+    linguistic_analysis: true           # 1. Лингвистический анализ
+    rule_based_actions: true            # 2. Правила действий
+    entity_builder: true                # 3. Построение сущностей
+    simple_coreference: true            # 4. Простая кореференция
+    llm_coreference: true               # 5. LLM кореференция
+    simple_ellipsis: true               # 6. Простая эллипсис
+    llm_ellipsis: false                 # 7. LLM эллипсис - ОТКЛЮЧЕНО
+    ner_spacy: false                    # 8. NER SpaCy - ОТКЛЮЧЕНО
+    zeroshot_classification: false      # 9. Классификация - ОТКЛЮЧЕНО
+    llm_actions: false                  # 10. LLM действия - ОТКЛЮЧЕНО
+    syntactic_parsing: false            # 11. Синтаксический парсинг - ОТКЛЮЧЕНО
+    rule_based_roles: false             # 12. Правила ролей - ОТКЛЮЧЕНО
+    llm_roles: false                    # 13. LLM роли - ОТКЛЮЧЕНО
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:

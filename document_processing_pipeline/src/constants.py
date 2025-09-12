@@ -31,37 +31,37 @@ ALL_STAGES_ORDER = [
     TOPIC_FRAGMENTATION,
     # STRUCTURE_ENRICHMENT,  # Закомментировано: это контейнер для подэтапов, не предшествует им
     
-    # Подэтапы structure_enrichment (этапы обработки фрагментов)
-    LINGUISTIC_ANALYSIS,
-    RULE_BASED_ACTIONS,
-    ENTITY_BUILDER,
-    SIMPLE_COREFERENCE,
-    LLM_COREFERENCE,
-    SIMPLE_ELLIPSIS,
-    LLM_ELLIPSIS,
-    NER_SPACY,
-    ZEROSHOT_CLASSIFICATION,
-    LLM_ACTIONS,
-    SYNTACTIC_PARSING,
-    RULE_BASED_ROLES,
-    LLM_ROLES
+    # Подэтапы structure_enrichment (этапы обработки фрагментов) в порядке выполнения
+    LINGUISTIC_ANALYSIS,      # 1. Лингвистический анализ
+    RULE_BASED_ACTIONS,       # 2. Правила действий
+    ENTITY_BUILDER,           # 3. Построение сущностей
+    SIMPLE_COREFERENCE,       # 4. Простая кореференция
+    LLM_COREFERENCE,          # 5. LLM кореференция
+    SIMPLE_ELLIPSIS,          # 6. Простая эллипсис
+    LLM_ELLIPSIS,             # 7. LLM эллипсис
+    NER_SPACY,                # 8. NER SpaCy
+    ZEROSHOT_CLASSIFICATION,  # 9. Классификация
+    LLM_ACTIONS,              # 10. LLM действия
+    SYNTACTIC_PARSING,        # 11. Синтаксический парсинг
+    RULE_BASED_ROLES,         # 12. Правила ролей
+    LLM_ROLES                 # 13. LLM роли
 ]
 
 # Дополнительные этапы (убрано - кэширование происходит на уровне отдельных этапов)
 
-# Список этапов обработки фрагментов для фильтрации
+# Список этапов обработки фрагментов для фильтрации (в порядке выполнения)
 FRAGMENT_STAGES = [
-    LINGUISTIC_ANALYSIS,
-    SIMPLE_COREFERENCE,
-    LLM_COREFERENCE,
-    SIMPLE_ELLIPSIS,
-    LLM_ELLIPSIS,
-    NER_SPACY,
-    ZEROSHOT_CLASSIFICATION,
-    RULE_BASED_ACTIONS,
-    ENTITY_BUILDER,
-    LLM_ACTIONS,
-    SYNTACTIC_PARSING,
-    RULE_BASED_ROLES,
-    LLM_ROLES
+    LINGUISTIC_ANALYSIS,      # 1. Лингвистический анализ
+    RULE_BASED_ACTIONS,       # 2. Правила действий
+    ENTITY_BUILDER,           # 3. Построение сущностей
+    SIMPLE_COREFERENCE,       # 4. Простая кореференция
+    LLM_COREFERENCE,          # 5. LLM кореференция
+    SIMPLE_ELLIPSIS,          # 6. Простая эллипсис
+    LLM_ELLIPSIS,             # 7. LLM эллипсис
+    NER_SPACY,                # 8. NER SpaCy
+    ZEROSHOT_CLASSIFICATION,  # 9. Классификация
+    LLM_ACTIONS,              # 10. LLM действия
+    SYNTACTIC_PARSING,        # 11. Синтаксический парсинг
+    RULE_BASED_ROLES,         # 12. Правила ролей
+    LLM_ROLES                 # 13. LLM роли
 ]
