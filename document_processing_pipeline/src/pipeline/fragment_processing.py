@@ -394,8 +394,11 @@ class ParallelFragmentProcessor:
                     errors.append(f"Фрагмент {i}: {str(result)}")
                 else:
                     processed_fragments.append(result)
-                    if not result.is_completed:
-                        failed_count += 1
+                    if hasattr(result, 'errors') and result.errors:
+                      failed_count += 1
+                      # Добавляем ошибки из фрагмента
+                      for error in result.errors:
+                          errors.append(f"Фрагмент {i}: {error}")
             
             logger.info(f"Параллельная обработка завершена за {processing_time:.2f} секунд")
             logger.info(f"Обработано: {len(processed_fragments)}, с ошибками: {failed_count}")

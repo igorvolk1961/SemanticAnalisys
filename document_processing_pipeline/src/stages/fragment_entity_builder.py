@@ -133,6 +133,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         entity_id_counter = 1
         processed_tokens = set()
         
+        
         # Преобразуем предложения в словарь для удобства
         sentences_dict = {}
         for i, sentence in enumerate(sentences):
@@ -214,6 +215,20 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     group_tokens = self._collect_entity_group(token, dependents, sentence_token_objs, processed_tokens)
                     if group_tokens:
                         group_tokens.sort(key=lambda t: t.id)
+                        
+                        # Проверяем наличие двоеточий в группе токенов
+                        colon_found = False
+                        for t in group_tokens:
+                            if t.pos == 'PUNCT' and t.text == ':':
+                                colon_found = True
+                                break
+                        
+                        if colon_found:
+                            # Обрабатываем двоеточие - разделяем сущность
+                            group_tokens = self._handle_colon_in_entity(group_tokens, token, entities, processed_tokens, entity_id_counter, dependents, sentence_token_objs)
+                            entity_id_counter += 1
+                            
+                        
                         entity_text = ' '.join(t.text for t in group_tokens)
                         normalized_text = self._normalize_entity_text(entity_text, token.text)
                         entity_type = "Noun Group"
@@ -262,6 +277,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     normalized_text = self._normalize_entity_text(entity_text, main_word)
                     self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
                     entity_id_counter += 1
+        
         
         entities = self._merge_duplicate_entities(entities)
         
@@ -324,6 +340,83 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             if f"t_{child.id}" not in processed_tokens:
                 group_tokens.extend(self._collect_entity_group(child, dependents, combined_tokens, processed_tokens))
         return group_tokens
+
+    def _handle_colon_in_entity(self, group_tokens, root_token, entities, processed_tokens, entity_id_counter, dependents, combined_tokens):
+        """
+        Обрабатывает двоеточие в сущности.
+        
+        Алгоритм:
+        1. Находит двоеточие в группе токенов и обрезает список до двоеточия
+        2. Начиная с токена двоеточия, прослеживает цепочку синтаксических зависимостей
+        3. Ищет первый токен B, который имеет ссылку на корневой токен A
+        4. Создает новую сущность с токеном B как корневым, используя остаток после двоеточия
+        """
+        logger.debug(f"Обработка двоеточия в сущности с корневым токеном '{root_token.text}' (ID: {root_token.id})")
+        
+        # Находим двоеточие в группе токенов
+        colon_index = None
+        colon_token = None
+        for i, t in enumerate(group_tokens):
+            if t.pos == 'PUNCT' and t.text == ':':
+                colon_index = i
+                colon_token = t
+                break
+        
+        if colon_token is None:
+            logger.warning("Двоеточие не найдено в группе токенов")
+            return
+        
+        # Обрезаем группу токенов до двоеточия (исключая само двоеточие)
+        tokens_before_colon = group_tokens[:colon_index]
+        
+        # Получаем остаток после двоеточия (включая само двоеточие)
+        tokens_after_colon = group_tokens[colon_index:]
+        
+        # Ищем токен B, который имеет цепочку зависимостей до корневого токена A, начиная с двоеточия
+        token_b = self._find_token_with_dependency_to_root(colon_token, root_token, dependents, set(), combined_tokens)
+        
+        if token_b:
+            logger.debug(f"Найден токен B: '{token_b.text}' (ID: {token_b.id}) с зависимостью от корневого токена A")
+            
+            # Создаем новую сущность с токеном B как корневым, используя остаток
+            tokens_after_colon.sort(key=lambda t: t.id)
+            entity_text = ' '.join(t.text for t in tokens_after_colon)
+            normalized_text = self._normalize_entity_text(entity_text, token_b.text)
+            entity_type = "Colon Separated Entity"
+            self._add_entity(entities, processed_tokens, tokens_after_colon, entity_id_counter, entity_text, normalized_text, entity_type, token_b)
+        else:
+            logger.debug(f"Не найден токен B с зависимостью от корневого токена A для двоеточия '{colon_token.text}'")
+        
+        # Возвращаем токены до двоеточия для изменения исходной группы
+        return tokens_before_colon
+    
+    def _find_token_with_dependency_to_root(self, token, root_token, dependents, visited, combined_tokens):
+        """
+        Ищет токен с цепочкой зависимостей до корневого токена, начиная с заданного токена.
+        
+        Returns:
+            Найденный токен B или None, если цепочка не найдена
+        """
+        if token.id in visited:
+            return None  # Предотвращаем циклы
+        
+        visited.add(token.id)
+        
+        # Если текущий токен напрямую зависит от корневого токена
+        if token.head_id == root_token.id:
+            return token  # Возвращаем найденный токен B
+        
+        # Находим токен-голову среди всех токенов предложения
+        head_token = None
+        for t in combined_tokens:
+            if t.id == token.head_id:
+                head_token = t
+                break
+        
+        if head_token:
+            return self._find_token_with_dependency_to_root(head_token, root_token, dependents, visited, combined_tokens)
+        
+        return None
 
     def _add_entity(self, entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, root_token=None):
         """Добавляет сущность в список"""

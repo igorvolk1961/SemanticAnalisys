@@ -14247,8 +14247,8 @@
     "analysis_summary": {
       "total_fragments": 43,
       "processed_fragments": 1,
-      "failed_fragments": 1,
-      "processing_time": 0.375,
+      "failed_fragments": 0,
+      "processing_time": 0.25,
       "errors": []
     }
   },

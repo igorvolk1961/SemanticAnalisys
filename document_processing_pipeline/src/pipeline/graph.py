@@ -299,17 +299,23 @@ class DocumentProcessingPipeline:
                 
                 # Проверяем результат на ошибки
                 errors = result.get("errors", [])
+                
+                # Добавляем ошибки из fragment_processing_result
+                fragment_result = result.get("fragment_processing_result")
+                if fragment_result and hasattr(fragment_result, 'errors') and fragment_result.errors:
+                    errors.extend([f"Фрагмент: {error}" for error in fragment_result.errors])
+                
                 if errors:
                     logger.error(f"Пайплайн завершился с ошибками: {errors}")
                     initial_state.errors.extend(errors)
                     # Не прерываем выполнение при ошибках в отдельных этапах
                     # initial_state.processing_stage = ProcessingStage.ERROR
                     # initial_state.is_completed = False
-                    # logger.info(f"Обработка документа {document_id} завершена с ошибками")
+                    logger.error(f"❌ Обработка документа {document_id} завершена С ОШИБКАМИ")
                     # return initial_state
                     logger.info(f"Продолжаем выполнение пайплайна несмотря на ошибки в отдельных этапах")
                 else:
-                    logger.info(f"Пайплайн успешно завершен для документа {document_id}")
+                    logger.info(f"✅ Пайплайн успешно завершен для документа {document_id}")
                     initial_state.processing_stage = ProcessingStage.COMPLETED
                     initial_state.is_completed = True
                 
@@ -321,12 +327,15 @@ class DocumentProcessingPipeline:
                     structure=result.get("structure"),
                     topic_fragments=result.get("topic_fragments"),
                     fragment_processing_result=result.get("fragment_processing_result"),
-                    errors=result.get("errors", []),
+                    errors=errors,  # Используем объединенные ошибки
                     cache_key=result.get("cache_key"),
                     needs_llm=result.get("needs_llm", False),
                     is_completed=result.get("is_completed", True)
                 )
-                logger.info(f"Обработка документа {document_id} завершена успешно")
+                if errors:
+                    logger.error(f"❌ Обработка документа {document_id} завершена С ОШИБКАМИ")
+                else:
+                    logger.info(f"✅ Обработка документа {document_id} завершена успешно")
                 return final_state
             else:
                 # Если результат уже DocumentState
