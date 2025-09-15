@@ -193,13 +193,19 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
         
         # Извлекаем предложения
         sentences = []
-        for sent in doc.sents:
+        for sent_idx, sent in enumerate(doc.sents):
             sentences.append({
                 "text": sent.text,
                 "start": sent.start_char,
                 "end": sent.end_char,
                 "tokens": [token.i for token in sent]
             })
+            
+            # Добавляем sentence_id к токенам этого предложения
+            for token in sent:
+                token_idx = token.i
+                if token_idx < len(tokens):
+                    tokens[token_idx]["sentence_id"] = sent_idx
         
         return {
             "tokens": tokens,
@@ -328,16 +334,25 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 # Используем предложения от razdel из SlovnetResponse
                 sentences = []
                 if hasattr(response, 'sentences') and response.sentences:
-                    for i, sent in enumerate(response.sentences):
+                    for sent_idx, sent in enumerate(response.sentences):
                         sentences.append({
                             "text": sent["text"],
                             "start": sent["start"],
                             "end": sent["stop"],
                             "tokens": sent.get("tokens", [])  # Используем токены от razdel
                         })
+                        
+                        # Добавляем sentence_id к токенам этого предложения
+                        sent_tokens = sent.get("tokens", [])
+                        for token_idx in sent_tokens:
+                            if token_idx < len(tokens):
+                                tokens[token_idx]["sentence_id"] = sent_idx
                 else:
                     # Fallback: используем простое разбиение
                     sentences = TextTools.split_into_sentences_simple(text, tokens)
+                    # Для fallback разбиения добавляем sentence_id = 0 для всех токенов
+                    for token in tokens:
+                        token["sentence_id"] = 0
                 
                 result = {
                     "tokens": tokens,
@@ -408,6 +423,10 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             
             # Разбиваем на предложения (упрощенно)
             sentences = TextTools.split_into_sentences_simple("", tokens)  # Пустой текст для fallback
+            
+            # Добавляем sentence_id = 0 для всех токенов в fallback случае
+            for token in tokens:
+                token["sentence_id"] = 0
             
             result = {
                 "tokens": tokens,

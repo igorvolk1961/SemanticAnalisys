@@ -10,6 +10,9 @@ from typing import List, Dict, Optional, Tuple, Any
 # Добавляем путь к модулям
 sys.path.append(str(Path(__file__).parent.parent))
 
+# Импортируем утилиты морфологии
+from utils.morphology_utils import morphology_helper
+
 from fragment_models.fragment_processing_stages import (
     FragmentProcessingState, 
     FragmentProcessingStage,
@@ -231,6 +234,10 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         if equals_replacement:
             return equals_replacement
         
+        # Проверяем случай замены тире конструкцией с прилагательным
+        adjective_replacement = self._check_adjective_replacement_case(tokens, dash_token_idx)
+        if adjective_replacement:
+            return adjective_replacement
         
         return self._create_unresolved_dash_marker(dash_token_idx, tokens)
     
@@ -238,16 +245,15 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         """Проверить случай замены тире глаголом 'является'/'являются'"""
         
         # Получаем тексты слева и справа от тире до ближайших знаков препинания
-        left_text, left_nouns = self._get_text_and_nouns_before_punctuation(tokens, dash_token_idx)
-        right_text, right_nouns = self._get_text_and_nouns_after_punctuation(tokens, dash_token_idx)
+        left_text, left_nouns, left_tokens = self._get_text_and_nouns_before_punctuation(tokens, dash_token_idx)
+        right_text, right_nouns, right_tokens = self._get_text_and_nouns_after_punctuation(tokens, dash_token_idx)
         
         # Проверяем условия:
         # 1. В обеих частях нет глаголов
-        if self._has_verbs_in_text(left_text, tokens, dash_token_idx, 'left') or \
-           self._has_verbs_in_text(right_text, tokens, dash_token_idx, 'right'):
+        if self._has_verbs_in_tokens(left_tokens) or self._has_verbs_in_tokens(right_tokens):
             return None
         
-        # 2. В обеих частях есть существительные в именительном падеже
+        # 2. В обеих частях есть существительные
         if not left_nouns or not right_nouns:
             return None
         
@@ -276,10 +282,11 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             "description": f"Замена тире глаголом '{verb}'"
         }
     
-    def _get_text_and_nouns_before_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> Tuple[str, List[Dict]]:
-        """Получить текст и существительные слева от тире до знака препинания"""
+    def _get_text_and_nouns_before_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> Tuple[str, List[Dict], List[Dict]]:
+        """Получить текст, существительные и все токены слева от тире до знака препинания"""
         text_parts = []
         nouns = []
+        left_tokens = []
         
         # Идем от тире к началу до знака препинания
         for i in range(dash_token_idx - 1, -1, -1):
@@ -296,17 +303,19 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
                 continue
                 
             text_parts.insert(0, token_text)
+            left_tokens.insert(0, token)  # Добавляем в начало, чтобы сохранить порядок
             
             # Собираем существительные
             if pos == 'NOUN':
                 nouns.insert(0, token)
         
-        return ' '.join(text_parts), nouns
+        return ' '.join(text_parts), nouns, left_tokens
     
-    def _get_text_and_nouns_after_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> Tuple[str, List[Dict]]:
-        """Получить текст и существительные справа от тире до знака препинания"""
+    def _get_text_and_nouns_after_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> Tuple[str, List[Dict], List[Dict]]:
+        """Получить текст, существительные и все токены справа от тире до знака препинания"""
         text_parts = []
         nouns = []
+        right_tokens = []
         
         # Идем от тире к концу до знака препинания
         for i in range(dash_token_idx + 1, len(tokens)):
@@ -323,24 +332,24 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
                 continue
                 
             text_parts.append(token_text)
+            right_tokens.append(token)
             
             # Собираем существительные
             if pos == 'NOUN':
                 nouns.append(token)
         
-        return ' '.join(text_parts), nouns
+        return ' '.join(text_parts), nouns, right_tokens
     
     def _check_equals_replacement_case(self, tokens: List[Dict], dash_token_idx: int) -> Optional[Dict[str, Any]]:
         """Проверить случай замены тире глаголом 'равняется' для чисел/числительных"""
         
         # Получаем тексты слева и справа от тире до ближайших знаков препинания
-        left_text, left_nouns = self._get_text_and_nouns_before_punctuation(tokens, dash_token_idx)
-        right_text, right_numerals = self._get_text_and_numerals_after_punctuation(tokens, dash_token_idx)
+        left_text, left_nouns, left_tokens = self._get_text_and_nouns_before_punctuation(tokens, dash_token_idx)
+        right_text, right_numerals, right_tokens = self._get_text_and_numerals_after_punctuation(tokens, dash_token_idx)
         
         # Проверяем условия:
         # 1. В обеих частях нет глаголов
-        if self._has_verbs_in_text(left_text, tokens, dash_token_idx, 'left') or \
-           self._has_verbs_in_text(right_text, tokens, dash_token_idx, 'right'):
+        if self._has_verbs_in_tokens(left_tokens) or self._has_verbs_in_tokens(right_tokens):
             return None
         
         # 2. Слева есть существительные в именительном падеже
@@ -370,10 +379,11 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             "description": "Замена тире глаголом 'равняется'"
         }
     
-    def _get_text_and_numerals_after_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> Tuple[str, List[Dict]]:
-        """Получить текст и числительные справа от тире до знака препинания"""
+    def _get_text_and_numerals_after_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> Tuple[str, List[Dict], List[Dict]]:
+        """Получить текст, числительные и все токены справа от тире до знака препинания"""
         text_parts = []
         numerals = []
+        right_tokens = []
         
         # Идем от тире к концу до знака препинания
         for i in range(dash_token_idx + 1, len(tokens)):
@@ -390,25 +400,36 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
                 continue
                 
             text_parts.append(token_text)
+            right_tokens.append(token)
             
             # Собираем числительные и числа
             if pos in ['NUM', 'NOUN'] and self._is_numeral_or_number(token):
                 numerals.append(token)
         
-        return ' '.join(text_parts), numerals
+        return ' '.join(text_parts), numerals, right_tokens
+    
+    def _has_verbs_in_tokens(self, tokens: List[Dict]) -> bool:
+        """Проверить, есть ли глаголы в списке токенов"""
+        for token in tokens:
+            pos = token.get('pos', '')
+            
+            # Проверяем, что это глагол
+            if pos == 'VERB':
+                return True
+                
+        return False
     
     def _is_numeral_or_number(self, token: Dict) -> bool:
-        """Проверить, является ли токен числом или числительным"""
+        """Проверить, является ли токен числом или числительным (только надежные случаи)"""
         pos = token.get('pos', '')
         text = token.get('text', '')
         
-        # Проверяем по части речи
+        # Принимаем только явно определенные числительные
         if pos == 'NUM':
             return True
         
-        # Проверяем, если это существительное, то может быть числительным
+        # Для существительных требуем явные морфологические признаки
         if pos == 'NOUN':
-            # Проверяем морфологические признаки
             feats = token.get('feats', {})
             # Числительные часто имеют признаки NumType
             if 'NumType' in feats:
@@ -420,7 +441,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         return False
     
     def _all_numerals_in_nominative(self, numerals: List[Dict]) -> bool:
-        """Проверить, что все числительные в именительном падеже"""
+        """Проверить, что все числительные в именительном падеже (только надежные случаи)"""
         for numeral in numerals:
             case = numeral.get('feats', {}).get('Case', '')
             if case != 'Nom':
@@ -453,12 +474,270 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         return False
     
     def _all_nouns_in_nominative(self, nouns: List[Dict]) -> bool:
-        """Проверить, что все существительные в именительном падеже"""
+        """Проверить, что все существительные в именительном падеже (только надежные случаи)"""
         for noun in nouns:
             case = noun.get('feats', {}).get('Case', '')
-            if case != 'Nom':
+            # Принимаем только явно определенные случаи: Nom и Acc (из-за ошибок SpaCy)
+            # Случаи с неопределенным падежом передаем в LLM
+            if case not in ['Nom', 'Acc']:
                 return False
         return True
+    
+    def _has_nominative_nouns(self, nouns: List[Dict]) -> bool:
+        """Проверить, есть ли хотя бы одно существительное в именительном падеже (только надежные случаи)"""
+        for noun in nouns:
+            case = noun.get('feats', {}).get('Case', '')
+            # Принимаем только явно определенные случаи: Nom и Acc (из-за ошибок SpaCy)
+            # Случаи с неопределенным падежом передаем в LLM
+            if case in ['Nom', 'Acc']:
+                return True
+        return False
+    
+    def _check_adjective_replacement_case(self, tokens: List[Dict], dash_token_idx: int) -> Optional[Dict[str, Any]]:
+        """Проверить случай замены тире конструкцией с прилагательным"""
+        
+        # Получаем токены справа от тире до знака препинания
+        right_text, right_adjectives, right_tokens = self._get_text_and_adjectives_after_punctuation(tokens, dash_token_idx)
+        
+        # Проверяем условия:
+        # 1. Справа нет глаголов
+        if self._has_verbs_in_tokens(right_tokens):
+            return None
+        
+        # 2. Справа есть прилагательные
+        if not right_adjectives:
+            return None
+        
+        # 3. Только одно прилагательное (простая конструкция)
+        if len(right_adjectives) != 1:
+            return None
+        
+        # 4. Нет существительного между тире и следующим знаком препинания, к которому относится прилагательное
+        if self._has_noun_for_adjective(right_tokens, right_adjectives[0]):
+            return None
+        
+        # 5. Ищем двоеточие перед тире и анализируем контекст
+        adjective = right_adjectives[0]
+        adjective_features = adjective.get('feats', {})
+        colon_context = self._find_colon_context(tokens, dash_token_idx, adjective)
+        if not colon_context:
+            return None
+        
+        # 6. Проверяем совпадение падежей
+        if not self._check_case_match(colon_context['noun'], adjective_features):
+            return None
+        
+        # 7. Создаем замену с согласованием
+        replacement_text = self._create_adjective_replacement(
+            colon_context['verb'],
+            adjective,
+            colon_context['noun'],
+            colon_context.get('nmod_nouns', [])
+        )
+        
+        # Создаем маркер эллипсиса
+        return {
+            "type": "adjective_replacement",
+            "start_pos": tokens[dash_token_idx].get('start', 0),
+            "end_pos": tokens[dash_token_idx].get('end', 0),
+            "text": f"— {adjective.get('text', '')}",
+            "replacement": replacement_text,
+            "confidence": 0.8,
+            "needs_llm_resolution": False,
+            "description": f"Замена тире конструкцией '{replacement_text}'"
+        }
+    
+    def _get_text_and_adjectives_after_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> Tuple[str, List[Dict], List[Dict]]:
+        """Получить текст, прилагательные и все токены справа от тире до знака препинания"""
+        text_parts = []
+        adjectives = []
+        right_tokens = []
+        
+        # Идем от тире к концу до знака препинания
+        for i in range(dash_token_idx + 1, len(tokens)):
+            token = tokens[i]
+            token_text = token.get('text', '')
+            pos = token.get('pos', '')
+            
+            # Останавливаемся на знаке препинания (кроме запятой и точки с запятой)
+            if pos == 'PUNCT' and token_text not in [',', ';']:
+                break
+            
+            # Пропускаем пробелы
+            if pos == 'SPACE':
+                continue
+            
+            text_parts.append(token_text)
+            right_tokens.append(token)
+            
+            # Собираем прилагательные
+            if pos == 'ADJ':
+                adjectives.append(token)
+        
+        return ' '.join(text_parts), adjectives, right_tokens
+    
+    def _has_noun_for_adjective(self, tokens: List[Dict], adjective: Dict) -> bool:
+        """Проверить, есть ли существительное, к которому относится прилагательное"""
+        # Простая проверка: если есть существительные в токенах, то прилагательное может к ним относиться
+        for token in tokens:
+            if token.get('pos') == 'NOUN':
+                return True
+        return False
+    
+    def _find_colon_context(self, tokens: List[Dict], dash_token_idx: int, adjective: Dict) -> Optional[Dict]:
+        """Найти контекст двоеточия перед тире в том же предложении"""
+        # Получаем номер предложения для токена тире
+        dash_token = tokens[dash_token_idx]
+        dash_sentence_id = dash_token.get('sentence_id')
+        
+        if dash_sentence_id is None:
+            return None
+        
+        # Получаем падеж прилагательного для сравнения
+        adjective_case = adjective.get('feats', {}).get('Case', '')
+        if not adjective_case:
+            return None
+        
+        # Ищем двоеточие перед тире в том же предложении
+        colon_idx = None
+        for i in range(dash_token_idx - 1, -1, -1):
+            token = tokens[i]
+            token_sentence_id = token.get('sentence_id')
+            
+            # Если токен из другого предложения, прекращаем поиск
+            if token_sentence_id != dash_sentence_id:
+                break
+            
+            # Ищем двоеточие
+            if token.get('pos') == 'PUNCT' and token.get('text') == ':':
+                colon_idx = i
+                break
+        
+        if colon_idx is None:
+            return None
+        
+        # Ищем все существительные перед двоеточием в том же предложении
+        # и берем ближайшее к двоеточию
+        found_nouns = []
+        
+        for i in range(colon_idx - 1, -1, -1):
+            token = tokens[i]
+            pos = token.get('pos', '')
+            token_sentence_id = token.get('sentence_id')
+            
+            # Если токен из другого предложения, прекращаем поиск
+            if token_sentence_id != dash_sentence_id:
+                break
+            
+            # Останавливаемся на знаке препинания (кроме запятой и точки с запятой)
+            if pos == 'PUNCT' and token.get('text') not in [',', ';']:
+                break
+            
+            # Пропускаем пробелы
+            if pos == 'SPACE':
+                continue
+            
+            # Ищем существительные в том же падеже, что и прилагательное
+            if pos == 'NOUN':
+                noun_case = token.get('feats', {}).get('Case', '')
+                if noun_case == adjective_case:
+                    found_nouns.append(token)
+        
+        # Если нашли существительные, берем ближайшее к двоеточию (первое в списке)
+        if found_nouns:
+            noun = found_nouns[0]  # Ближайшее к двоеточию
+            
+            # Определяем глагол по head для этого существительного
+            verb = self._find_verb_by_head(noun, tokens)
+            if verb:
+                # Ищем nmod связи для этого существительного
+                nmod_nouns = self._find_nmod_nouns(noun, tokens)
+                return {
+                    'verb': verb,
+                    'noun': noun,
+                    'nmod_nouns': nmod_nouns
+                }
+        
+        return None
+    
+    def _find_verb_by_head(self, noun: Dict, tokens: List[Dict]) -> Optional[Dict]:
+        """Найти глагол для существительного по значению spacy_head"""
+        noun_head = noun.get('spacy_head')
+        if not noun_head:
+            return None
+        
+        # spacy_head содержит локальный индекс SpaCy (0-based)
+        # Нам нужно найти токен с spacy_local_index равным noun_head
+        # в том же предложении
+        noun_sentence_id = noun.get('sentence_id')
+        
+        for token in tokens:
+            token_sentence_id = token.get('sentence_id')
+            token_local_index = token.get('spacy_local_index')
+            
+            # Проверяем, что токен в том же предложении
+            if token_sentence_id != noun_sentence_id:
+                continue
+                
+            # Проверяем, что это глагол и его локальный индекс соответствует head
+            if (token.get('pos') == 'VERB' and 
+                token_local_index is not None and 
+                token_local_index == noun_head):
+                return token
+        
+        return None
+    
+    def _find_nmod_nouns(self, noun: Dict, tokens: List[Dict]) -> List[Dict]:
+        """Найти существительные с связью nmod в том же предложении"""
+        nmod_nouns = []
+        noun_local_index = noun.get('spacy_local_index')
+        noun_sentence_id = noun.get('sentence_id')
+        
+        for token in tokens:
+            token_sentence_id = token.get('sentence_id')
+            
+            # Проверяем, что токен в том же предложении
+            if token_sentence_id != noun_sentence_id:
+                continue
+            
+            # Проверяем, что это существительное с зависимостью nmod к нашему существительному
+            if (token.get('pos') == 'NOUN' and 
+                token.get('spacy_head') == noun_local_index and 
+                token.get('spacy_dep') == 'nmod'):
+                nmod_nouns.append(token)
+        
+        return nmod_nouns
+    
+    def _check_case_match(self, noun: Dict, adjective_features: Dict) -> bool:
+        """Проверить совпадение падежей существительного и прилагательного"""
+        noun_case = noun.get('feats', {}).get('Case', '')
+        adj_case = adjective_features.get('Case', '')
+        
+        return noun_case == adj_case and noun_case != ''
+    
+    def _create_adjective_replacement(self, verb: Dict, adjective: Dict, noun: Dict, nmod_nouns: List[Dict]) -> str:
+        """Создать фразу замены с согласованием"""
+        try:
+            verb_text = verb.get('text', '')
+            adjective_text = adjective.get('text', '')
+            noun_text = noun.get('text', '')
+            adjective_features = adjective.get('feats', {})
+            
+            # Создаем замену с помощью morphology_helper
+            replacement = morphology_helper.create_replacement_phrase(
+                verb=verb_text,
+                adjective=adjective_text,
+                noun=noun_text,
+                adjective_features=adjective_features,
+                nmod_nouns=[n.get('text', '') for n in nmod_nouns]
+            )
+            
+            return replacement
+            
+        except Exception as e:
+            logger.error(f"Ошибка при создании фразы замены: {e}")
+            # Fallback к простой замене
+            return f"{verb.get('text', '')} {adjective.get('text', '')} {noun.get('text', '')}"
     
     def _create_unresolved_dash_marker(self, dash_token_idx: int, tokens: List[Dict]) -> Dict[str, Any]:
         """Создать маркер неразрешенного тире"""

@@ -1,0 +1,11 @@
+{
+  "document_id": "doc_example",
+  "processing_stage": "error",
+  "is_completed": false,
+  "errors": [
+    "cannot access local variable 'STRUCTURE_EXTRACTION' where it is not associated with a value"
+  ],
+  "structure": null,
+  "topic_fragments": null,
+  "cached_result": null
+}

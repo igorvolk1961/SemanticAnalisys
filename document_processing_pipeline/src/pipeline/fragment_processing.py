@@ -372,7 +372,8 @@ class ParallelFragmentProcessor:
                 task = self.fragment_pipeline.process_fragment(fragment_data, document_id, stages_to_skip)
                 tasks.append(task)
             else:
-                logger.info(f"Пропускаем фрагмент {fragment_data.get('fragment_number', 'unknown')} (не в зоне отладки)")
+                # logger.info(f"Пропускаем фрагмент {fragment_data.get('fragment_number', 'unknown')} (не в зоне отладки)")
+                pass
         
         # Запускаем параллельную обработку
         logger.info("Запуск параллельной обработки фрагментов...")

@@ -175,13 +175,14 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
                 # Ищем существительные и местоимения как участников
                 if token_pos in ['NOUN', 'PROPN', 'PRON']:
                     participants.append(token)
-                    logger.debug(f"Найден участник действия '{action_token.get('text', '')}': '{token.get('text', '')}' (pos: {token_pos})")
+                    # logger.debug(f"Найден участник действия '{action_token.get('text', '')}': '{token.get('text', '')}' (pos: {token_pos})")
         
         # Действие считается действием, если у него есть хотя бы один участник
         has_participants = len(participants) > 0
         
         if has_participants:
-            logger.debug(f"Действие '{action_token.get('text', '')}' имеет {len(participants)} участников")
+            # logger.debug(f"Действие '{action_token.get('text', '')}' имеет {len(participants)} участников")
+            pass
         else:
             logger.debug(f"Действие '{action_token.get('text', '')}' не имеет участников, пропускаем")
         
