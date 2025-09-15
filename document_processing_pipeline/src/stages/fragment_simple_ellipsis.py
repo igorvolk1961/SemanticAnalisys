@@ -271,12 +271,21 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         number = right_noun.get('feats', {}).get('Number', 'Sing')
         verb = "являются" if number == 'Plur' else "является"
         
+        # Формируем текст: тире + существительное
+        dash_text = tokens[dash_token_idx].get('text', '')
+        noun_text = right_noun.get('text', '')
+        text_with_noun = f"{dash_text} {noun_text}"
+        
+        # Формируем замену: глагол + существительное в творительном падеже
+        inflected_noun = morphology_helper.inflect_word(noun_text, 'Ins', number)
+        if inflected_noun:
+            noun_text = inflected_noun
+        replacement_with_noun = f"{verb} {noun_text}"
+        
         return {
             "type": "verb_replacement",
-            "start_pos": tokens[dash_token_idx].get('start', 0),
-            "end_pos": tokens[dash_token_idx].get('end', 0),
-            "text": tokens[dash_token_idx].get('text', ''),
-            "replacement": verb,
+            "text": text_with_noun,
+            "replacement": replacement_with_noun,
             "confidence": 0.8,
             "needs_llm_resolution": False,
             "description": f"Замена тире глаголом '{verb}'"
@@ -370,8 +379,6 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         
         return {
             "type": "equals_replacement",
-            "start_pos": tokens[dash_token_idx].get('start', 0),
-            "end_pos": tokens[dash_token_idx].get('end', 0),
             "text": tokens[dash_token_idx].get('text', ''),
             "replacement": "равняется",
             "confidence": 0.8,
@@ -538,8 +545,6 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         # Создаем маркер эллипсиса
         return {
             "type": "adjective_replacement",
-            "start_pos": tokens[dash_token_idx].get('start', 0),
-            "end_pos": tokens[dash_token_idx].get('end', 0),
             "text": f"— {adjective.get('text', '')}",
             "replacement": replacement_text,
             "confidence": 0.8,
@@ -744,8 +749,6 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         dash_token = tokens[dash_token_idx]
         return {
             "type": "unresolved_dash",
-            "start_pos": dash_token.get('start', 0),
-            "end_pos": dash_token.get('end', 0),
             "text": dash_token.get('text', ''),
             "description": f"Неразрешенное тире: {dash_token.get('text', '')}",
             "confidence": 0.5,
