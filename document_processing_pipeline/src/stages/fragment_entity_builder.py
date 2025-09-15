@@ -131,7 +131,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         # Объединяем все обработанные токены (из сущностей и действий)
         all_processed_tokens = set(entities_result['processed_tokens']) | set(actions_result['processed_tokens'])
         
-        # Создаем полный список всех токенов (исключая пунктуацию)
+        # Создаем полный список всех токенов (исключая пунктуацию, символы и союзы)
         all_tokens = set()
         sentences_dict = {i: sent for i, sent in enumerate(sentences)}
         for sentence in sentences_dict.values():
@@ -140,8 +140,9 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 if token_id < len(tokens):
                     token = tokens[token_id]
                     token_global_id = int(token.get('global_id', '1').split('_')[1]) if isinstance(token.get('global_id', '1'), str) and '_' in token.get('global_id', '1') else int(token.get('global_id', '1'))
-                    # Исключаем пунктуацию
-                    if token.get('pos') != 'PUNCT':
+                    # Исключаем пунктуацию, символы и союзы
+                    pos = token.get('pos', '')
+                    if pos not in ['PUNCT', 'SYM', 'CCONJ', 'SCONJ']:
                         all_tokens.add(f"t_{token_global_id}")
         
         # Необработанные токены = все токены - обработанные токены
