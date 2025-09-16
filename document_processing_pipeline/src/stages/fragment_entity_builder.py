@@ -54,7 +54,6 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         # Проверяем, нужно ли пропустить этот этап
         if "entity_builder" in state.stages_to_skip:
-            logger.info(f"Пропускаем entity_builder для фрагмента {state.fragment_id}")
             state.current_stage = self.stage_name
             return state
         
@@ -784,7 +783,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             if cached_linguistic:
                 from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
                 state.linguistic_analysis = LinguisticAnalysisResult(**cached_linguistic)
-                logger.info("Лингвистический анализ загружен из кэша")
+                logger.debug("Лингвистический анализ загружен из кэша")
             else:
                 logger.warning("Лингвистический анализ не найден в кэше")
                 

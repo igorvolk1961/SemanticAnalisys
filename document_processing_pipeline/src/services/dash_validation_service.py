@@ -27,7 +27,7 @@ class DashValidationService:
         self.full_prompt = self._load_full_prompt()
         self.compact_prompt = self._load_compact_prompt()
     
-    def validate_dash_replacements(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
+    async def validate_dash_replacements(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
         """
         Валидирует замены тире в фрагменте
         
@@ -48,11 +48,11 @@ class DashValidationService:
         logger.info(f"Используем стратегию анализа: {strategy} для {len(dash_replacements)} тире")
         
         if strategy == "batch":
-            return self._validate_batch(fragment_text, dash_replacements)
+            return await self._validate_batch(fragment_text, dash_replacements)
         else:
-            return self._validate_individual(fragment_text, dash_replacements)
+            return await self._validate_individual(fragment_text, dash_replacements)
     
-    def _validate_batch(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
+    async def _validate_batch(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
         """Batch валидация - анализируем все тире сразу"""
         try:
             # Формируем промпт для batch анализа
@@ -63,7 +63,8 @@ class DashValidationService:
             )
             
             # Отправляем запрос к LLM
-            response = self.llm_backend.generate_response(prompt)
+            response_data = await self.llm_backend.generate_single(prompt)
+            response = response_data.get('content', '') if response_data.get('success') else ''
             
             # Парсим ответ
             result = self._parse_llm_response(response)
@@ -73,10 +74,12 @@ class DashValidationService:
             
         except Exception as e:
             logger.error(f"Ошибка batch валидации: {e}")
-            return self._create_fallback_results(dash_replacements)
+            # Позволяем ошибке всплыть до уровня FragmentLLMEllipsisValidationStage
+            raise Exception(f"Ошибка batch валидации: {e}")
     
-    def _validate_individual(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
+    async def _validate_individual(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
         """Individual валидация - анализируем каждое тире отдельно"""
+        logger.info(f"Начинаем individual валидацию для {len(dash_replacements)} тире")
         results = []
         
         for replacement in dash_replacements:
@@ -92,7 +95,12 @@ class DashValidationService:
                 )
                 
                 # Отправляем запрос к LLM
-                response = self.llm_backend.generate_response(prompt)
+                response_data = await self.llm_backend.generate_single(prompt)
+                response = response_data.get('content', '') if response_data.get('success') else ''
+                
+                # Логируем ответ для отладки
+                logger.info(f"LLM ответ для тире {i+1}: '{response}'")
+                logger.info(f"Длина ответа: {len(response)} символов")
                 
                 # Парсим ответ
                 result = self._parse_llm_response(response)
@@ -109,7 +117,8 @@ class DashValidationService:
                     
             except Exception as e:
                 logger.error(f"Ошибка individual валидации для тире: {e}")
-                results.append(self._create_fallback_result(replacement))
+                # Позволяем ошибке всплыть до уровня FragmentLLMEllipsisValidationStage
+                raise Exception(f"Ошибка валидации тире: {e}")
         
         return results
     
@@ -123,12 +132,23 @@ class DashValidationService:
     def _parse_llm_response(self, response: str) -> Optional[Dict]:
         """Парсит ответ LLM"""
         try:
+            logger.info(f"Парсим ответ LLM: '{response}'")
             # Ищем JSON в ответе
             start_idx = response.find('{')
             end_idx = response.rfind('}') + 1
             
             if start_idx != -1 and end_idx > start_idx:
                 json_str = response[start_idx:end_idx]
+                
+                # Проверяем, не обрезан ли JSON
+                if not json_str.strip().endswith('}'):
+                    logger.warning("JSON обрезан, пытаемся дополнить")
+                    # Пытаемся найти последнюю закрывающую скобку
+                    if '"validations"' in json_str and not json_str.strip().endswith(']'):
+                        json_str += ']'
+                    if not json_str.strip().endswith('}'):
+                        json_str += '}'
+                
                 return json.loads(json_str)
             else:
                 logger.warning("Не найден JSON в ответе LLM")
@@ -136,6 +156,7 @@ class DashValidationService:
                 
         except json.JSONDecodeError as e:
             logger.error(f"Ошибка парсинга JSON: {e}")
+            logger.error(f"Проблемный JSON: {json_str}")
             return None
     
     def _merge_validation_results(self, dash_replacements: List[Dict], validation_result: Dict) -> List[Dict]:

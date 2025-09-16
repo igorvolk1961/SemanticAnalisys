@@ -150,7 +150,7 @@ class BaseFragmentStage(ABC):
                         # Удаляем служебные поля, которые мы добавили для удобства разработчика
                         result_data = {k: v for k, v in cached_data.items() 
                                      if k not in ['global_fragment_number', 'document_id', 'fragment_number']}
-                        logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
+                        logger.debug(f"Результат этапа {self.stage_name} загружен из кэша")
                         return result_data
                 else:
                     # Fallback для старых ключей
@@ -159,7 +159,7 @@ class BaseFragmentStage(ABC):
                     if cached_data:
                         result_data = {k: v for k, v in cached_data.items() 
                                      if k not in ['global_fragment_number', 'document_id', 'fragment_number']}
-                        logger.info(f"Результат этапа {self.stage_name} загружен из кэша")
+                        logger.debug(f"Результат этапа {self.stage_name} загружен из кэша")
                         return result_data
             else:
                 # Fallback для старых ключей

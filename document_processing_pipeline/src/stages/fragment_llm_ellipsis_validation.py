@@ -66,7 +66,7 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
                 })
             
             # Валидируем с помощью LLM
-            validated_replacements = self.dash_validation_service.validate_dash_replacements(
+            validated_replacements = await self.dash_validation_service.validate_dash_replacements(
                 state.content, dash_replacements
             )
             
@@ -95,7 +95,10 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
             
         except Exception as e:
             logger.error(f"Ошибка LLM валидации эллипсисов: {e}")
-            # В случае ошибки оставляем исходные маркеры
+            # В случае ошибки оставляем исходные маркеры и добавляем ошибку в состояние
+            if not hasattr(state, 'errors'):
+                state.errors = []
+            state.errors.append(f"LLM валидация эллипсисов: {e}")
             pass
         
         self._log_stage_end(state)

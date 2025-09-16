@@ -323,14 +323,14 @@ class DocumentProcessingPipeline:
                 final_state = DocumentState(
                     document_id=result.get("document_id", document_id),
                     text=result.get("text", text),
-                    processing_stage=result.get("processing_stage", ProcessingStage.COMPLETED),
+                    processing_stage=ProcessingStage.ERROR if errors else ProcessingStage.COMPLETED,
                     structure=result.get("structure"),
                     topic_fragments=result.get("topic_fragments"),
                     fragment_processing_result=result.get("fragment_processing_result"),
                     errors=errors,  # Используем объединенные ошибки
                     cache_key=result.get("cache_key"),
                     needs_llm=result.get("needs_llm", False),
-                    is_completed=result.get("is_completed", True)
+                    is_completed=False if errors else True
                 )
                 if errors:
                     logger.error(f"❌ Обработка документа {document_id} завершена С ОШИБКАМИ")

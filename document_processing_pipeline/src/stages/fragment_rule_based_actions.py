@@ -123,7 +123,7 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
                 logger.debug(f"Найдено действие: {action['text']} (slovnet_id: {slovnet_id}, позиция {action['start']}-{action['end']})")
         
         
-        logger.info(f"Найдено {len(actions)} уникальных действий-существительных")
+        # logger.info(f"Найдено {len(actions)} уникальных действий-существительных")
         return actions
     
     def _is_action_token(self, token: Dict[str, Any], all_tokens: List[Dict[str, Any]]) -> bool:
@@ -197,7 +197,7 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
             if cached_linguistic:
                 from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
                 state.linguistic_analysis = LinguisticAnalysisResult(**cached_linguistic)
-                logger.info("Лингвистический анализ загружен из кэша")
+                logger.debug("Лингвистический анализ загружен из кэша")
             else:
                 logger.warning("Лингвистический анализ не найден в кэше")
                 

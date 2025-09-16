@@ -25,16 +25,12 @@ class BaseBackend(ABC):
         if config_key not in cls._instances:
             instance = super(BaseBackend, cls).__new__(cls)
             cls._instances[config_key] = instance
-            logger.info(f"✅ Создан новый экземпляр {cls.__name__} (синглтон)")
-        else:
-            logger.info(f"♻️ Используется существующий экземпляр {cls.__name__} (синглтон)")
 
         return cls._instances[config_key]
     
     def __init__(self, config: BackendConfig):
         # Проверяем, не инициализирован ли уже этот экземпляр
         if hasattr(self, '_initialized') and self._initialized:
-            logger.info(f"♻️ Экземпляр {self.__class__.__name__} уже инициализирован, пропускаем повторную инициализацию")
             # Убеждаемся, что config обновлен
             self.config = config
             return

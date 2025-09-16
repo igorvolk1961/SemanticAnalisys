@@ -407,7 +407,7 @@ class ParallelFragmentProcessor:
             # Здесь просто извлекаем фрагменты для обработки
             self._extract_fragments(topic_fragments, all_fragments)
         
-        logger.info(f"Найдено {len(all_fragments)} фрагментов для обработки")
+        # logger.info(f"Найдено {len(all_fragments)} фрагментов для обработки")
         
         # Создаем задачи для параллельной обработки
         tasks = []
@@ -576,7 +576,7 @@ class ParallelFragmentProcessor:
                                 fragment["subsection_title"] = data["subsection_title"]
                             
                             fragments.append(fragment)
-                            logger.debug(f"Найден фрагмент {fragment.get('fragment_number', 'unknown')} (глобальный №{fragment['global_fragment_number']}) в {path}")
+                            # logger.debug(f"Найден фрагмент {fragment.get('fragment_number', 'unknown')} (глобальный №{fragment['global_fragment_number']}) в {path}")
                 
                 # Рекурсивно обрабатываем все значения
                 for key, value in data.items():

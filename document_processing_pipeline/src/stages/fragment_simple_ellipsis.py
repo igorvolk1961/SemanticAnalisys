@@ -115,7 +115,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             if analysis_result:
                 ellipsis_markers.append(analysis_result)
         
-        logger.info(f"Найдено {len(ellipsis_markers)} маркеров эллипсисов")
+        # logger.info(f"Найдено {len(ellipsis_markers)} маркеров эллипсисов")
         return ellipsis_markers
     
     
@@ -207,7 +207,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             if cached_linguistic:
                 from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
                 state.linguistic_analysis = LinguisticAnalysisResult(**cached_linguistic)
-                logger.info("Лингвистический анализ загружен из кэша")
+                logger.debug("Лингвистический анализ загружен из кэша")
             else:
                 logger.warning("Лингвистический анализ не найден в кэше")
                 

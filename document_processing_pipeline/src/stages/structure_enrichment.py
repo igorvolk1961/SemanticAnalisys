@@ -61,7 +61,7 @@ class StructureEnrichmentStage(BaseStage):
         if hasattr(state, 'topic_fragments') and state.topic_fragments:
             logger.info("Используем фрагменты, загруженные из кэша в cache_check")
             fragments = state.topic_fragments
-            logger.info(f"Найдено {len(fragments)} фрагментов, загруженных из кэша")
+            # logger.info(f"Найдено {len(fragments)} фрагментов, загруженных из кэша")
         else:
             # Если фрагменты не загружены, ищем их в кэше
             from cache.manager import cache_manager

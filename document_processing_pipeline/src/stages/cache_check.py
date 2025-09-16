@@ -91,7 +91,7 @@ class CacheCheckStage(BaseStage):
                                     elif stage == STRUCTURE_ENRICHMENT:
                                         state.linguistic_analysis = cached_data
                                         stages_actually_skipped.append(stage)
-                                        logger.info("Лингвистический анализ загружен из кэша (этап можно пропустить)")
+                                        logger.debug("Лингвистический анализ загружен из кэша (этап можно пропустить)")
                                 else:
                                     logger.warning(f"Этап {stage} не может быть пропущен - нет данных в кэше")
                             except Exception as e:
@@ -208,7 +208,7 @@ class CacheCheckStage(BaseStage):
                 
                 if STRUCTURE_ENRICHMENT in cached_results:
                     state.linguistic_analysis = cached_results[STRUCTURE_ENRICHMENT]
-                    logger.info("Лингвистический анализ загружен из кэша")
+                    logger.debug("Лингвистический анализ загружен из кэша")
                 
 
             else:

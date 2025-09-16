@@ -102,8 +102,8 @@
         "proposed_replacement": "предложенная замена",
         "reasoning": "1) Определяю тип функции тире, 2) Проверяю нужна ли замена, 3) Оцениваю корректность",
         "dash_function": "тип функции тире",
-        "replacement_needed": true/false,
-        "replacement_correct": true/false,
+        "replacement_needed": true,  // or false
+        "replacement_correct": true, // or false
         "correct_replacement": "правильная замена (если нужна)",
         "confidence": 0.0-1.0
       }

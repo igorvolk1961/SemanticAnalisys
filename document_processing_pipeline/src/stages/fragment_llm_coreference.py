@@ -57,7 +57,6 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
         
         # Проверяем, нужно ли пропустить этот этап
         if "llm_coreference" in state.stages_to_skip:
-            logger.info(f"Пропускаем llm_coreference для фрагмента {state.fragment_id}")
             state.current_stage = self.stage_name
             return state
         
@@ -72,7 +71,7 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
             cached_simple_result = self._load_from_cache(state, simple_cache_key, ignore_force_restart=True)
             if cached_simple_result:
                 state.simple_coreference = CoreferenceResult(**cached_simple_result)
-                logger.info("simple_coreference загружен из кэша")
+                logger.debug("simple_coreference загружен из кэша")
             else:
                 logger.warning("simple_coreference не найден в кэше")
         
@@ -84,7 +83,7 @@ class FragmentLLMCoreferenceStage(BaseFragmentStage):
             if cached_linguistic_result:
                 from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
                 state.linguistic_analysis = LinguisticAnalysisResult(**cached_linguistic_result)
-                logger.info("linguistic_analysis загружен из кэша")
+                logger.debug("linguistic_analysis загружен из кэша")
             else:
                 logger.warning("linguistic_analysis не найден в кэше")
         

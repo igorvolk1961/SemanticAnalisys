@@ -65,7 +65,6 @@ class FragmentSimpleCoreferenceStage(BaseFragmentStage):
         
         # Проверяем, нужно ли пропустить этот этап
         if "simple_coreference" in state.stages_to_skip:
-            logger.info(f"Пропускаем simple_coreference для фрагмента {state.fragment_id}")
             state.current_stage = self.stage_name
             return state
         

@@ -43,7 +43,7 @@ class ConfigManager:
             with open(self.config_path, 'r', encoding='utf-8') as f:
                 self._config = yaml.safe_load(f)
                 
-            logger.info(f"Конфигурация загружена из {self.config_path}")
+            logger.debug(f"Конфигурация загружена из {self.config_path}")
             
         except Exception as e:
             logger.error(f"Ошибка загрузки конфигурации: {e}")
