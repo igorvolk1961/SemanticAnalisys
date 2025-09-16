@@ -62,50 +62,7 @@ class DashAnalysisStrategy:
         else:
             return "individual"
     
-    def get_context_for_dash(self, fragment_text: str, dash_position: int, context_sentences: int = 2) -> str:
-        """
-        Получает контекст вокруг конкретного тире для individual анализа
-        
-        Args:
-            fragment_text: Полный текст фрагмента
-            dash_position: Позиция тире
-            context_sentences: Количество предложений контекста с каждой стороны
-            
-        Returns:
-            Контекстный текст вокруг тире
-        """
-        # Простое разделение на предложения по знакам препинания
-        sentences = self._split_into_sentences(fragment_text)
-        
-        # Находим предложение с тире
-        dash_sentence_idx = self._find_sentence_with_dash(sentences, dash_position)
-        
-        if dash_sentence_idx == -1:
-            return fragment_text  # Fallback на весь текст
-        
-        # Получаем контекстные предложения
-        start_idx = max(0, dash_sentence_idx - context_sentences)
-        end_idx = min(len(sentences), dash_sentence_idx + context_sentences + 1)
-        
-        context_sentences = sentences[start_idx:end_idx]
-        return " ".join(context_sentences)
-    
-    def _split_into_sentences(self, text: str) -> List[str]:
-        """Простое разделение на предложения"""
-        import re
-        # Разделяем по знакам окончания предложения
-        sentences = re.split(r'[.!?]+', text)
-        return [s.strip() for s in sentences if s.strip()]
-    
-    def _find_sentence_with_dash(self, sentences: List[str], dash_position: int) -> int:
-        """Находит индекс предложения, содержащего тире"""
-        current_pos = 0
-        for i, sentence in enumerate(sentences):
-            sentence_end = current_pos + len(sentence)
-            if current_pos <= dash_position < sentence_end:
-                return i
-            current_pos = sentence_end + 1  # +1 для пробела между предложениями
-        return -1
+    # Методы для работы с контекстом удалены, так как теперь используется полный текст фрагмента
 
 
 def create_default_model_configs() -> Dict[str, ModelConfig]:

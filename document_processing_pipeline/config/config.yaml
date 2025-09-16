@@ -123,7 +123,8 @@ manual_mode:
 
 # Настройки отладки и принудительного перезапуска
 debug:
-  force_restart_from_stage: "simple_ellipsis" # Принудительно перезапустить с указанного этапа (или null)
+  force_restart_from_stage: "llm_ellipsis" # Принудительно перезапустить с указанного этапа (или null)
+#  force_restart_from_stage: "simple_ellipsis" 
 #  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "entity_builder" 
 #  force_restart_from_stage: "linguistic_analysis" 

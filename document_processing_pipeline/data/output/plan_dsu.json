@@ -1,10 +1,8 @@
 {
   "document_id": "doc_plan_dsu",
-  "processing_stage": "error",
-  "is_completed": false,
-  "errors": [
-    "Фрагмент: Фрагмент 0: LLM валидация эллипсисов: Ошибка валидации тире: '\\n  \"validations\"'"
-  ],
+  "processing_stage": "completed",
+  "is_completed": true,
+  "errors": [],
   "structure": {
     "type": "document",
     "parser": "plain_doc_to_json",
@@ -14704,11 +14702,9 @@
     "analysis_summary": {
       "total_fragments": 43,
       "processed_fragments": 1,
-      "failed_fragments": 1,
-      "processing_time": 0.0779999999795109,
-      "errors": [
-        "Фрагмент 0: LLM валидация эллипсисов: Ошибка валидации тире: '\\n  \"validations\"'"
-      ]
+      "failed_fragments": 0,
+      "processing_time": 21.655999999959022,
+      "errors": []
     }
   },
   "topic_fragments": {

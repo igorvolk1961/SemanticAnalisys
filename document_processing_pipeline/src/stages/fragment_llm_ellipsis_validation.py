@@ -31,7 +31,19 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
         """Валидация эллипсисов с помощью LLM"""
         self._log_stage_start(state)
         
+        # Импортируем EllipsisResult в начале метода
+        from fragment_models.fragment_processing_stages import EllipsisResult
+        
         try:
+            # Проверяем кэш
+            cache_key = f"{self.stage_name.value}:{state.document_id}:{state.global_fragment_number}"
+            cached_result = self._load_from_cache(state, cache_key)
+            if cached_result:
+                state.simple_ellipsis = EllipsisResult(**cached_result)
+                state.current_stage = self.stage_name
+                self._log_stage_end(state)
+                return state
+            
             # Проверяем, есть ли эллипсисы для валидации
             if not state.simple_ellipsis or not state.simple_ellipsis.ellipsis_markers:
                 logger.info("Нет эллипсисов для LLM валидации")
@@ -70,10 +82,18 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
                 state.content, dash_replacements
             )
             
+            logger.info(f"LLM валидация вернула {len(validated_replacements)} результатов")
+            for i, result in enumerate(validated_replacements):
+                logger.info(f"Результат {i+1}: {result}")
+            
             # Обновляем маркеры на основе валидации
             updated_markers = self._update_markers_with_validation(
                 ellipsis_markers, validated_replacements
             )
+            
+            logger.info(f"Обновлено {len(updated_markers)} маркеров после LLM валидации")
+            for i, marker in enumerate(updated_markers):
+                logger.info(f"Обновленный маркер {i+1}: type={marker.get('type')}, replacement={marker.get('replacement')}")
             
             # Пересчитываем статистику
             resolved_count = sum(1 for marker in updated_markers if marker.get('replacement') is not None)
@@ -90,6 +110,10 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
             # Обновляем состояние
             state.simple_ellipsis = updated_result
             state.current_stage = self.stage_name
+            
+            # Сохраняем результат в кэш
+            cache_key = f"{self.stage_name.value}:{state.document_id}:{state.global_fragment_number}"
+            self._save_to_cache(state, cache_key, updated_result)
             
             logger.info(f"LLM валидация завершена. Разрешено: {resolved_count}, неразрешено: {unresolved_count}")
             
