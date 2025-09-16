@@ -27,15 +27,29 @@ class DateTimeEncoder(json.JSONEncoder):
 
 
 class CacheManager:
-    """Менеджер кэширования"""
+    """Менеджер кэширования (синглтон)"""
+    
+    _instance = None
+    _initialized = False
+    
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super(CacheManager, cls).__new__(cls)
+        return cls._instance
     
     def __init__(self):
+        # Инициализируем только один раз
+        if self._initialized:
+            return
+            
         self.cache_config = config.get_cache_config()
         self.redis_client = None
         self.memory_cache = {}  # Fallback in-memory кэш
         self.cache_file = Path("cache/persistent_cache.json")
         self._init_redis()
         self._load_persistent_cache()
+        
+        self._initialized = True
     
     def _init_redis(self):
         """Инициализация Redis соединения"""
@@ -443,6 +457,12 @@ class CacheManager:
             logger.info("Persistent кэш успешно сохранен")
         except Exception as e:
             logger.error(f"Ошибка сохранения кэша при завершении: {e}")
+    
+    @classmethod
+    def reset_singleton(cls):
+        """Сброс синглтона (для тестов)"""
+        cls._instance = None
+        cls._initialized = False
     
     def __del__(self):
         """Деструктор - автоматическое сохранение при удалении объекта"""

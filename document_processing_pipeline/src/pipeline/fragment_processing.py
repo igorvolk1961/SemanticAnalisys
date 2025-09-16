@@ -21,6 +21,7 @@ from stages.fragment_linguistic_analysis import FragmentLinguisticAnalysisStage
 from stages.fragment_simple_coreference import FragmentSimpleCoreferenceStage
 from stages.fragment_llm_coreference import FragmentLLMCoreferenceStage
 from stages.fragment_simple_ellipsis import FragmentSimpleEllipsisStage
+from stages.fragment_llm_ellipsis_validation import FragmentLLMEllipsisValidationStage
 from stages.fragment_rule_based_actions import FragmentRuleBasedActionsStage
 from stages.fragment_entity_builder import FragmentEntityBuilderStage
 from config import config
@@ -56,10 +57,10 @@ class FragmentProcessingPipeline:
             SIMPLE_COREFERENCE: FragmentSimpleCoreferenceStage,
             LLM_COREFERENCE: FragmentLLMCoreferenceStage,
             SIMPLE_ELLIPSIS: FragmentSimpleEllipsisStage,
+            LLM_ELLIPSIS: FragmentLLMEllipsisValidationStage,
             RULE_BASED_ACTIONS: FragmentRuleBasedActionsStage,
             ENTITY_BUILDER: FragmentEntityBuilderStage,
             # TODO: Добавить остальные этапы
-            # "llm_ellipsis": FragmentLLMEllipsisStage,
             # "ner_spacy": FragmentNERSpacyStage,
             # "zeroshot_classification": FragmentZeroShotClassificationStage,
             # "llm_actions": FragmentLLMActionsStage,
@@ -72,8 +73,21 @@ class FragmentProcessingPipeline:
         for stage_name, stage_class in available_stages.items():
             enabled = fragment_stages_config.get(stage_name, False)
             if enabled:
-                self.stages[stage_name] = stage_class()
-                logger.info(f"Этап фрагмента {stage_name}: включен")
+                # Специальная логика для LLM этапов
+                if stage_name in [LLM_COREFERENCE, LLM_ELLIPSIS]:
+                    try:
+                        # Создаем LLM бэкенд
+                        llm_backend = self._create_llm_backend()
+                        if llm_backend:
+                            self.stages[stage_name] = stage_class(llm_backend)
+                            logger.info(f"Этап фрагмента {stage_name}: включен с LLM бэкендом")
+                        else:
+                            logger.warning(f"Не удалось создать LLM бэкенд для {stage_name} - этап отключен")
+                    except Exception as e:
+                        logger.error(f"Ошибка создания LLM этапа {stage_name}: {e} - этап отключен")
+                else:
+                    self.stages[stage_name] = stage_class()
+                    logger.info(f"Этап фрагмента {stage_name}: включен")
             else:
                 logger.info(f"Этап фрагмента {stage_name}: отключен")
     
@@ -98,12 +112,34 @@ class FragmentProcessingPipeline:
         
         logger.info("Граф обработки фрагмента построен")
     
+    def _create_llm_backend(self):
+        """Создает LLM бэкенд на основе конфигурации"""
+        try:
+            from backends.base import create_backend
+            
+            # Получаем конфигурацию бэкенда
+            backend_config = config.get_backend_config()
+            
+            # Создаем бэкенд
+            llm_backend = create_backend(backend_config)
+            
+            if llm_backend:
+                logger.info(f"LLM бэкенд создан: {type(llm_backend).__name__}")
+                return llm_backend
+            else:
+                logger.error("Не удалось создать LLM бэкенд")
+                return None
+                
+        except Exception as e:
+            logger.error(f"Ошибка создания LLM бэкенда: {e}")
+            return None
+    
     def _add_edges(self):
         """Добавление связей между узлами фрагмента"""
         
         # Определяем первый узел для entrypoint
         first_node = None
-        for stage_name in [LINGUISTIC_ANALYSIS, RULE_BASED_ACTIONS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS]:
+        for stage_name in [LINGUISTIC_ANALYSIS, RULE_BASED_ACTIONS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS]:
             if stage_name in self.stages:
                 first_node = stage_name
                 break
@@ -169,13 +205,27 @@ class FragmentProcessingPipeline:
                 logger.info(f"Добавлена связь фрагмента: {LLM_COREFERENCE} -> end")
         
         if SIMPLE_ELLIPSIS in self.stages:
-            next_stage = self._get_next_enabled_stage(SIMPLE_ELLIPSIS)
-            if next_stage:
-                self.graph.add_edge(SIMPLE_ELLIPSIS, next_stage)
-                logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> {next_stage}")
+            # SIMPLE_ELLIPSIS должен идти перед LLM_ELLIPSIS
+            if LLM_ELLIPSIS in self.stages:
+                self.graph.add_edge(SIMPLE_ELLIPSIS, LLM_ELLIPSIS)
+                logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> {LLM_ELLIPSIS}")
             else:
-                self.graph.add_edge(SIMPLE_ELLIPSIS, END)
-                logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> end")
+                next_stage = self._get_next_enabled_stage(SIMPLE_ELLIPSIS)
+                if next_stage:
+                    self.graph.add_edge(SIMPLE_ELLIPSIS, next_stage)
+                    logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> {next_stage}")
+                else:
+                    self.graph.add_edge(SIMPLE_ELLIPSIS, END)
+                    logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> end")
+        
+        if LLM_ELLIPSIS in self.stages:
+            next_stage = self._get_next_enabled_stage(LLM_ELLIPSIS)
+            if next_stage:
+                self.graph.add_edge(LLM_ELLIPSIS, next_stage)
+                logger.info(f"Добавлена связь фрагмента: {LLM_ELLIPSIS} -> {next_stage}")
+            else:
+                self.graph.add_edge(LLM_ELLIPSIS, END)
+                logger.info(f"Добавлена связь фрагмента: {LLM_ELLIPSIS} -> end")
         
         
         logger.info("Все связи между узлами фрагмента добавлены")
@@ -270,6 +320,8 @@ class FragmentProcessingPipeline:
                     linguistic_analysis=result.get(LINGUISTIC_ANALYSIS),
                     simple_coreference=result.get(SIMPLE_COREFERENCE),
                     llm_coreference=result.get(LLM_COREFERENCE),
+                    simple_ellipsis=result.get(SIMPLE_ELLIPSIS),
+                    llm_ellipsis=result.get(LLM_ELLIPSIS),
                     errors=result.get("errors", []),
                     cache_key=result.get("cache_key"),
                     is_completed=result.get("is_completed", len(result.get("errors", [])) == 0)

@@ -60,9 +60,7 @@ class VerbReplacementHandler(BaseReplacementHandler):
         # Создаем согласованный глагол
         agreed_verb = self.morphology_helper.inflect_verb(
             verb_text,
-            number=noun_number,
-            gender=noun_gender,
-            original_feats=verb_feats
+            number=noun_number
         )
         
         # Формируем результат

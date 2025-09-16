@@ -22,8 +22,9 @@ from .fragment_base import BaseFragmentStage
 class FragmentLLMCoreferenceStage(BaseFragmentStage):
     """Этап LLM разрешения кореференций для неразрешенных местоимений"""
     
-    def __init__(self):
+    def __init__(self, llm_backend=None):
         super().__init__(FragmentProcessingStage.LLM_COREFERENCE)
+        self.llm_backend = llm_backend
         self.llm_processor = None
         # Убираем вызов _init_llm_processor() из конструктора
         # Инициализация будет происходить лениво при необходимости

@@ -16,7 +16,7 @@ sys.path.append(str(Path(__file__).parent.parent.parent))
 
 from src.models import ProcessingRequest, ProcessingResponse, DocumentState
 from src.pipeline.graph import pipeline
-from src.cache.manager import cache_manager
+from cache.manager import cache_manager
 from src.config import config
 
 

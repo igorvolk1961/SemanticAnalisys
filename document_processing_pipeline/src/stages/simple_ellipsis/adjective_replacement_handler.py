@@ -114,7 +114,6 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
         # Ищем существительные перед двоеточием в том же падеже, что и прилагательное
         adjective_feats = adjective.get('feats', {})
         adjective_case = adjective_feats.get('Case', '')
-        adjective_number = adjective_feats.get('Number', '')
         
         matching_nouns = []
         for i in range(colon_idx - 1, -1, -1):
@@ -122,10 +121,22 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
             if token.get('pos') == 'NOUN':
                 token_feats = token.get('feats', {})
                 token_case = token_feats.get('Case', '')
-                token_number = token_feats.get('Number', '')
                 
                 # Проверяем совпадение падежа и числа
-                if token_case == adjective_case and token_number == adjective_number:
+                # Если прилагательное в именительном, проверяем и винительный падеж существительного
+                # Если прилагательное в винительном, проверяем и именительный падеж существительного
+                case_match = False
+                if adjective_case == 'Nom':
+                    # Прилагательное в именительном - проверяем именительный или винительный существительного
+                    case_match = token_case in ['Nom', 'Acc']
+                elif adjective_case == 'Acc':
+                    # Прилагательное в винительном - проверяем именительный или винительный существительного
+                    case_match = token_case in ['Nom', 'Acc']
+                else:
+                    # Для других падежей проверяем точное совпадение
+                    case_match = token_case == adjective_case
+                
+                if case_match:
                     matching_nouns.append((i, token))
         
         if not matching_nouns:
@@ -183,11 +194,11 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
         
         # Создаем согласованную фразу
         replacement_phrase = self.morphology_helper.create_replacement_phrase(
-            verb_text=verb.get('text', ''),
-            adjective_text=adjective.get('text', ''),
-            noun_text=noun.get('text', ''),
-            nmod_nouns_texts=[nmod.get('text', '') for nmod in nmod_nouns],
-            adjective_feats=adjective.get('feats', {})
+            verb=verb.get('text', ''),
+            adjective=adjective.get('text', ''),
+            noun=noun.get('text', ''),
+            adjective_features=adjective.get('feats', {}),
+            nmod_nouns=[nmod.get('text', '') for nmod in nmod_nouns]
         )
         
         return {

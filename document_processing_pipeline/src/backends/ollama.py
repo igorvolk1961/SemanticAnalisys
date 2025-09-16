@@ -7,7 +7,7 @@ from typing import List, Dict, Any
 from loguru import logger
 
 from .base import BaseBackend
-from ..models import BackendConfig
+from models import BackendConfig
 
 
 class OllamaBackend(BaseBackend):

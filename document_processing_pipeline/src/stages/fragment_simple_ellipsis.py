@@ -43,20 +43,24 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             # Определяем ключ кэша
             cache_key = f"simple_ellipsis:{state.document_id}:{state.global_fragment_number}"
             
-            # Проверяем кэш (метод _load_from_cache уже учитывает флаг force_restart)
-            cached_result = self._load_from_cache(state, cache_key)
-            if cached_result:
-                state.simple_ellipsis = EllipsisResult(**cached_result)
-                state.current_stage = self.stage_name
-                self._log_stage_end(state)
-                return state
-            
             # Если force_restart=True, загружаем результаты предыдущих этапов из кэша
             if state.force_restart:
                 self._load_previous_stages_from_cache(state)
+                # При force_restart всегда пересоздаем маркеры эллипсисов
+                ellipsis_markers = self._detect_ellipsis_markers(state.linguistic_analysis)
+            else:
+                # Проверяем кэш только если force_restart=False
+                cached_result = self._load_from_cache(state, cache_key)
+                if cached_result:
+                    state.simple_ellipsis = EllipsisResult(**cached_result)
+                    state.current_stage = self.stage_name
+                    self._log_stage_end(state)
+                    return state
+                
+                # Выявляем эллипсисы в тексте
+                ellipsis_markers = self._detect_ellipsis_markers(state.linguistic_analysis)
             
-            # Выявляем эллипсисы в тексте
-            ellipsis_markers = self._detect_ellipsis_markers(state.linguistic_analysis)
+            # LLM валидация теперь выполняется в отдельном этапе FragmentLLMEllipsisValidationStage
             
             # Проверяем, есть ли неразрешенные тире, требующие LLM обработки
             unresolved_dashes = [marker for marker in ellipsis_markers if marker.get("needs_llm_resolution", False)]
@@ -234,6 +238,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         
         # Если ни один обработчик не подошел, создаем неразрешенный маркер
         return self._create_unresolved_dash_marker(dash_token_idx, tokens)
+    
     
     def _check_verb_replacement_case(self, tokens: List[Dict], dash_token_idx: int) -> Optional[Dict[str, Any]]:
         """Проверить случай замены тире глаголом 'является'/'являются'"""
@@ -639,7 +644,20 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             # Ищем существительные в том же падеже, что и прилагательное
             if pos == 'NOUN':
                 noun_case = token.get('feats', {}).get('Case', '')
-                if noun_case == adjective_case:
+                
+                # Проверяем совпадение падежа с учетом взаимозаменяемости именительного и винительного
+                case_match = False
+                if adjective_case == 'Nom':
+                    # Прилагательное в именительном - проверяем именительный или винительный существительного
+                    case_match = noun_case in ['Nom', 'Acc']
+                elif adjective_case == 'Acc':
+                    # Прилагательное в винительном - проверяем именительный или винительный существительного
+                    case_match = noun_case in ['Nom', 'Acc']
+                else:
+                    # Для других падежей проверяем точное совпадение
+                    case_match = noun_case == adjective_case
+                
+                if case_match:
                     found_nouns.append(token)
         
         # Если нашли существительные, берем ближайшее к двоеточию (первое в списке)
@@ -712,7 +730,18 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         noun_case = noun.get('feats', {}).get('Case', '')
         adj_case = adjective_features.get('Case', '')
         
-        return noun_case == adj_case and noun_case != ''
+        # Проверяем совпадение падежа с учетом взаимозаменяемости именительного и винительного
+        if adj_case == 'Nom':
+            # Прилагательное в именительном - проверяем именительный или винительный существительного
+            case_match = noun_case in ['Nom', 'Acc']
+        elif adj_case == 'Acc':
+            # Прилагательное в винительном - проверяем именительный или винительный существительного
+            case_match = noun_case in ['Nom', 'Acc']
+        else:
+            # Для других падежей проверяем точное совпадение
+            case_match = noun_case == adj_case
+        
+        return case_match and noun_case != ''
     
     def _create_adjective_replacement(self, verb: Dict, adjective: Dict, noun: Dict, nmod_nouns: List[Dict]) -> str:
         """Создать фразу замены с согласованием"""

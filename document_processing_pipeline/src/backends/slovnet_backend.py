@@ -1,6 +1,6 @@
 import asyncio
 from typing import Dict, Any
-from ....src.core.backends.base_backend import BaseBackend
+from backends.base_backend import BaseBackend
 from loguru import logger
 
 
