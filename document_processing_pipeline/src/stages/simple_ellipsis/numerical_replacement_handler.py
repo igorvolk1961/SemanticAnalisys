@@ -128,6 +128,6 @@ class NumericalReplacementHandler(BaseReplacementHandler):
             "type": "numerical_replacement",
             "text": f"— {right_text}",
             "replacement": f"равняется {right_text}",
-            "needs_llm_resolution": False,
+            "needs_llm_resolution": True,
             "description": "Замена тире глаголом 'равняется' в числовом выражении"
         }

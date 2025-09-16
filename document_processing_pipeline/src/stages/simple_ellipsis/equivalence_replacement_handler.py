@@ -137,6 +137,6 @@ class EquivalenceReplacementHandler(BaseReplacementHandler):
             "type": "verb_replacement",
             "text": text_with_noun,
             "replacement": replacement_with_noun,
-            "needs_llm_resolution": False,
+            "needs_llm_resolution": True,
             "description": f"Замена тире глаголом '{verb_text}'"
         }

@@ -70,7 +70,7 @@ class VerbReplacementHandler(BaseReplacementHandler):
             "type": "verb_replacement",
             "text": f"— {left_text}",
             "replacement": f"{agreed_verb} {left_text}",
-            "needs_llm_resolution": False,
+            "needs_llm_resolution": True,
             "description": f"Замена тире согласованным глаголом '{agreed_verb}'"
         }
     

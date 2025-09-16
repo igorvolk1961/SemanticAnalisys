@@ -194,6 +194,6 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
             "type": "adjective_replacement",
             "text": f"— {right_text}",
             "replacement": replacement_phrase,
-            "needs_llm_resolution": False,
+            "needs_llm_resolution": True,
             "description": f"Замена тире прилагательным '{adjective.get('text', '')}'"
         }
