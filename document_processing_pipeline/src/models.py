@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 # Импортируем модели фрагментов
-from fragment_models.fragment_state import FragmentState, FragmentProcessingResult
-from fragment_models.fragment_processing_stages import FragmentProcessingState, FragmentProcessingStage
+from src.fragment_models.fragment_state import FragmentState, FragmentProcessingResult
+from src.fragment_models.fragment_processing_stages import FragmentProcessingState, FragmentProcessingStage
 
 
 class ProcessingStage(str, Enum):

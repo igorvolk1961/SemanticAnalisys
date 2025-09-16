@@ -12,12 +12,12 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 
 # Добавляем путь к модулям
-sys.path.append(str(Path(__file__).parent.parent))
+sys.path.append(str(Path(__file__).parent.parent.parent))
 
-from models import ProcessingRequest, ProcessingResponse, DocumentState
-from pipeline.graph import pipeline
-from cache.manager import cache_manager
-from config import config
+from src.models import ProcessingRequest, ProcessingResponse, DocumentState
+from src.pipeline.graph import pipeline
+from src.cache.manager import cache_manager
+from src.config import config
 
 
 # Создание FastAPI приложения

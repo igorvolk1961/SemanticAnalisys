@@ -13,6 +13,9 @@ sys.path.append(str(Path(__file__).parent.parent))
 # Импортируем утилиты морфологии
 from utils.morphology_utils import morphology_helper
 
+# Импортируем фабрику обработчиков замен
+from .simple_ellipsis.replacement_handler_factory import ReplacementHandlerFactory
+
 from fragment_models.fragment_processing_stages import (
     FragmentProcessingState, 
     FragmentProcessingStage,
@@ -26,6 +29,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
     
     def __init__(self):
         super().__init__(FragmentProcessingStage.SIMPLE_ELLIPSIS)
+        self.replacement_handler_factory = ReplacementHandlerFactory()
         
     
     async def process(self, state: FragmentProcessingState) -> FragmentProcessingState:
@@ -216,29 +220,19 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         return dash_tokens
     
     def _analyze_dash_token(self, dash_token_idx: int, tokens: List[Dict], sentences: List[Dict]) -> Optional[Dict[str, Any]]:
-        """Анализ конкретного токена тире"""
+        """Анализ конкретного токена тире с помощью модульных обработчиков"""
         
         # Получаем токены вокруг тире
         if dash_token_idx + 1 >= len(tokens):
             return None
         
-        token_after_dash = tokens[dash_token_idx + 1]
+        # Используем фабрику обработчиков для поиска подходящего обработчика
+        result = self.replacement_handler_factory.process_dash(tokens, dash_token_idx, sentences)
         
-        # Проверяем случай замены тире глаголом "является"/"являются"
-        verb_replacement = self._check_verb_replacement_case(tokens, dash_token_idx)
-        if verb_replacement:
-            return verb_replacement
+        if result:
+            return result
         
-        # Проверяем случай замены тире глаголом "равняется" для чисел/числительных
-        equals_replacement = self._check_equals_replacement_case(tokens, dash_token_idx)
-        if equals_replacement:
-            return equals_replacement
-        
-        # Проверяем случай замены тире конструкцией с прилагательным
-        adjective_replacement = self._check_adjective_replacement_case(tokens, dash_token_idx)
-        if adjective_replacement:
-            return adjective_replacement
-        
+        # Если ни один обработчик не подошел, создаем неразрешенный маркер
         return self._create_unresolved_dash_marker(dash_token_idx, tokens)
     
     def _check_verb_replacement_case(self, tokens: List[Dict], dash_token_idx: int) -> Optional[Dict[str, Any]]:
