@@ -274,7 +274,7 @@ class DashValidationService:
             after_text = self._join_tokens_with_spaces(tokens, token_indices[-1] + 1, len(tokens))
             
             # Создаем контекст с угловыми скобками
-            context_text = before_text + f"<<{fragment_text_content}>>" + after_text
+            context_text = before_text + f" <<{fragment_text_content}>>" + after_text
             
             logger.info(f"Выделен фрагмент по индексам токенов: <<{fragment_text_content}>>")
         

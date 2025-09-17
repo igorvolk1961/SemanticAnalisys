@@ -195,21 +195,31 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
         if 'description' in updated_marker:
             del updated_marker['description']
         
+        # Убираем атрибут needs_llm_resolution - он не нужен
+        if 'needs_llm_resolution' in updated_marker:
+            del updated_marker['needs_llm_resolution']
+        
         if validation.get('replacement_correct', True):
             # Замена корректна, оставляем как есть
-            updated_marker['needs_llm_resolution'] = False
             updated_marker['validation_reasoning'] = validation.get('reasoning', '')
         else:
             # Замена некорректна, обновляем или удаляем
             correct_replacement = validation.get('correct_replacement')
             if correct_replacement:
                 updated_marker['replacement'] = correct_replacement
-                updated_marker['needs_llm_resolution'] = False
                 updated_marker['validation_reasoning'] = validation.get('reasoning', '')
             else:
-                # Удаляем некорректную замену
+                # Замена была отменена - убираем token_indices и dash_position, меняем type на dash_function
+                if 'token_indices' in updated_marker:
+                    del updated_marker['token_indices']
+                if 'dash_position' in updated_marker:
+                    del updated_marker['dash_position']
+                
+                # Меняем type на значение dash_function из результата LLM
+                dash_function = validation.get('dash_function', 'dash_cancelled')
+                updated_marker['type'] = dash_function
+                
                 updated_marker['replacement'] = None
-                updated_marker['needs_llm_resolution'] = False
                 updated_marker['validation_reasoning'] = validation.get('reasoning', '')
         
         return updated_marker
