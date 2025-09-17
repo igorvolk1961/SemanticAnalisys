@@ -770,10 +770,16 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
     def _create_unresolved_dash_marker(self, dash_token_idx: int, tokens: List[Dict]) -> Dict[str, Any]:
         """Создать маркер неразрешенного тире"""
         dash_token = tokens[dash_token_idx]
+        
+        # Определяем индексы токенов для замены (только тире)
+        token_indices = [dash_token_idx]
+        
         return {
             "type": "unresolved_dash",
             "text": dash_token.get('text', ''),
             "description": f"Неразрешенное тире: {dash_token.get('text', '')}",
             "confidence": 0.5,
-            "needs_llm_resolution": True
+            "needs_llm_resolution": True,
+            "dash_position": dash_token.get('start', 0),
+            "token_indices": token_indices
         }

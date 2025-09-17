@@ -58,6 +58,11 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
             llm_markers = [marker for marker in ellipsis_markers 
                           if marker.get('needs_llm_resolution', False)]
             
+            # Логируем информацию о фильтрации
+            total_markers = len(ellipsis_markers)
+            logger.info(f"Всего маркеров эллипсисов: {total_markers}")
+            logger.info(f"Маркеров, требующих LLM валидации: {len(llm_markers)}")
+            
             if not llm_markers:
                 logger.info("Нет маркеров, требующих LLM валидации")
                 state.current_stage = self.stage_name
@@ -74,8 +79,14 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
                     'replacement': marker.get('replacement', ''),
                     'dash_position': marker.get('dash_position', 0),
                     'type': marker.get('type', ''),
-                    'description': marker.get('description', '')
+                    'description': marker.get('description', ''),
+                    'token_indices': marker.get('token_indices', [])
                 })
+            
+            # Добавляем токены к каждому маркеру для создания контекста
+            tokens = state.linguistic_analysis.tokens if hasattr(state.linguistic_analysis, 'tokens') else []
+            for replacement in dash_replacements:
+                replacement['tokens'] = tokens
             
             # Валидируем с помощью LLM
             validated_replacements = await self.dash_validation_service.validate_dash_replacements(
@@ -90,10 +101,6 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
             updated_markers = self._update_markers_with_validation(
                 ellipsis_markers, validated_replacements
             )
-            
-            logger.info(f"Обновлено {len(updated_markers)} маркеров после LLM валидации")
-            for i, marker in enumerate(updated_markers):
-                logger.info(f"Обновленный маркер {i+1}: type={marker.get('type')}, replacement={marker.get('replacement')}")
             
             # Пересчитываем статистику
             resolved_count = sum(1 for marker in updated_markers if marker.get('replacement') is not None)
@@ -141,6 +148,7 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
             Обновленные маркеры эллипсисов
         """
         updated_markers = []
+        llm_updated_count = 0
         
         for marker in ellipsis_markers:
             if marker.get('needs_llm_resolution', False):
@@ -151,13 +159,15 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
                     # Обновляем маркер на основе валидации
                     updated_marker = self._apply_validation_to_marker(marker, validation)
                     updated_markers.append(updated_marker)
+                    llm_updated_count += 1
                 else:
                     # Валидация не найдена, оставляем как есть
                     updated_markers.append(marker)
             else:
-                # Маркер не требует LLM валидации
+                # Маркер не требует LLM валидации - просто копируем без изменений
                 updated_markers.append(marker)
         
+        logger.info(f"Обновлено {llm_updated_count} маркеров после LLM валидации (из {len(validated_replacements)} обработанных)")
         return updated_markers
     
     def _find_validation_for_marker(self, marker: Dict, validated_replacements: List[Dict]) -> Optional[Dict]:
@@ -180,6 +190,10 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
             Обновленный маркер
         """
         updated_marker = marker.copy()
+        
+        # Убираем поле description, так как оно относится к исходной, возможно неправильной замене
+        if 'description' in updated_marker:
+            del updated_marker['description']
         
         if validation.get('replacement_correct', True):
             # Замена корректна, оставляем как есть

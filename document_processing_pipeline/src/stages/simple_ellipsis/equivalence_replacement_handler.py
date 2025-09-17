@@ -33,7 +33,7 @@ class EquivalenceReplacementHandler(BaseReplacementHandler):
         except Exception as e:
             return False, None
     
-    def _create_replacement(self, analysis_data: Dict) -> Optional[Dict]:
+    def _create_replacement(self, analysis_data: Dict, dash_token_idx: int, tokens: List[Dict]) -> Optional[Dict]:
         """Создает замену тире глаголом 'является'"""
         if not analysis_data:
             return None
@@ -51,7 +51,7 @@ class EquivalenceReplacementHandler(BaseReplacementHandler):
         right_noun = right_nouns[0]  # Первое существительное справа
         
         # Создаем замену
-        return self._create_verb_replacement(left_noun, right_noun, left_text, right_text)
+        return self._create_verb_replacement(left_noun, right_noun, left_text, right_text, dash_token_idx, tokens)
     
     def _get_text_and_nouns_before_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> tuple:
         """Получает текст и существительные слева от тире до предыдущего знака препинания"""
@@ -112,7 +112,23 @@ class EquivalenceReplacementHandler(BaseReplacementHandler):
                 return False
         return True
     
-    def _create_verb_replacement(self, left_noun: Dict, right_noun: Dict, left_text: str, right_text: str) -> Dict:
+    def _get_replacement_token_indices(self, dash_token_idx: int, tokens: List[Dict], right_text: str) -> List[int]:
+        """Определяет индексы токенов, которые нужно заменить"""
+        indices = [dash_token_idx]  # Начинаем с тире
+        
+        # Добавляем токены справа от тире до следующего знака препинания
+        for i in range(dash_token_idx + 1, len(tokens)):
+            token = tokens[i]
+            pos = token.get('pos', '')
+            
+            if pos in ['PUNCT', 'SYM']:
+                break
+                
+            indices.append(i)
+        
+        return indices
+    
+    def _create_verb_replacement(self, left_noun: Dict, right_noun: Dict, left_text: str, right_text: str, dash_token_idx: int, tokens: List[Dict]) -> Dict:
         """Создает замену тире глаголом 'является'"""
         # Определяем число глагола по числу левого существительного
         left_feats = left_noun.get('feats', {})
@@ -133,10 +149,15 @@ class EquivalenceReplacementHandler(BaseReplacementHandler):
         text_with_noun = f"— {right_text}"
         replacement_with_noun = f"{verb_text} {right_noun_instrumental}"
         
+        # Определяем индексы токенов для замены
+        token_indices = self._get_replacement_token_indices(dash_token_idx, tokens, right_text)
+        
         return {
             "type": "verb_replacement",
             "text": text_with_noun,
             "replacement": replacement_with_noun,
             "needs_llm_resolution": True,
-            "description": f"Замена тире глаголом '{verb_text}'"
+            "description": f"Замена тире глаголом '{verb_text}'",
+            "dash_position": tokens[dash_token_idx].get('start', 0),
+            "token_indices": token_indices
         }

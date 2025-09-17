@@ -34,7 +34,7 @@ class BaseReplacementHandler(ABC):
             return None
         
         # Создаем замену на основе данных анализа
-        return self._create_replacement(analysis_data)
+        return self._create_replacement(analysis_data, dash_token_idx, tokens)
     
     @abstractmethod
     def _can_handle_with_data(self, tokens: List[Dict], dash_token_idx: int, sentences: List[Dict]) -> Tuple[bool, Optional[Dict]]:
@@ -52,12 +52,14 @@ class BaseReplacementHandler(ABC):
         pass
     
     @abstractmethod
-    def _create_replacement(self, analysis_data: Dict) -> Optional[Dict]:
+    def _create_replacement(self, analysis_data: Dict, dash_token_idx: int, tokens: List[Dict]) -> Optional[Dict]:
         """
         Создает результат замены на основе данных анализа
         
         Args:
             analysis_data: Данные, полученные при анализе
+            dash_token_idx: Индекс токена с тире
+            tokens: Список всех токенов
             
         Returns:
             Dict: Результат замены или None

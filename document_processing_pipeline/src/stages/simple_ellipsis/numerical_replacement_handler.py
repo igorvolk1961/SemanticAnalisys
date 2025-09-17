@@ -31,7 +31,7 @@ class NumericalReplacementHandler(BaseReplacementHandler):
         except Exception as e:
             return False, None
     
-    def _create_replacement(self, analysis_data: Dict) -> Optional[Dict]:
+    def _create_replacement(self, analysis_data: Dict, dash_token_idx: int, tokens: List[Dict]) -> Optional[Dict]:
         """Создает замену тире в числовом выражении"""
         if not analysis_data:
             return None
@@ -40,7 +40,7 @@ class NumericalReplacementHandler(BaseReplacementHandler):
         right_text = analysis_data.get('right_text', '')
         
         # Создаем замену
-        return self._create_numerical_replacement(left_text, right_text)
+        return self._create_numerical_replacement(left_text, right_text, dash_token_idx, tokens)
     
     def _get_text_and_numerals_before_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> tuple:
         """Получает текст и числительные слева от тире до предыдущего знака препинания"""
@@ -122,12 +122,33 @@ class NumericalReplacementHandler(BaseReplacementHandler):
                 return False
         return True
     
-    def _create_numerical_replacement(self, left_text: str, right_text: str) -> Dict:
+    def _get_replacement_token_indices(self, dash_token_idx: int, tokens: List[Dict], right_text: str) -> List[int]:
+        """Определяет индексы токенов, которые нужно заменить"""
+        indices = [dash_token_idx]  # Начинаем с тире
+        
+        # Добавляем токены справа от тире до следующего знака препинания
+        for i in range(dash_token_idx + 1, len(tokens)):
+            token = tokens[i]
+            pos = token.get('pos', '')
+            
+            if pos in ['PUNCT', 'SYM']:
+                break
+                
+            indices.append(i)
+        
+        return indices
+    
+    def _create_numerical_replacement(self, left_text: str, right_text: str, dash_token_idx: int, tokens: List[Dict]) -> Dict:
         """Создает замену тире в числовом выражении"""
+        # Определяем индексы токенов для замены
+        token_indices = self._get_replacement_token_indices(dash_token_idx, tokens, right_text)
+        
         return {
             "type": "numerical_replacement",
             "text": f"— {right_text}",
             "replacement": f"равняется {right_text}",
-            "needs_llm_resolution": True,
-            "description": "Замена тире глаголом 'равняется' в числовом выражении"
+            "needs_llm_resolution": False,
+            "description": "Замена тире глаголом 'равняется' в числовом выражении",
+            "dash_position": tokens[dash_token_idx].get('start', 0),
+            "token_indices": token_indices
         }

@@ -36,7 +36,7 @@ class VerbReplacementHandler(BaseReplacementHandler):
         except Exception as e:
             return False, None
     
-    def _create_replacement(self, analysis_data: Dict) -> Optional[Dict]:
+    def _create_replacement(self, analysis_data: Dict, dash_token_idx: int, tokens: List[Dict]) -> Optional[Dict]:
         """Создает замену тире согласованным глаголом"""
         if not analysis_data:
             return None
@@ -63,14 +63,35 @@ class VerbReplacementHandler(BaseReplacementHandler):
             number=noun_number
         )
         
+        # Определяем индексы токенов для замены
+        token_indices = self._get_replacement_token_indices(dash_token_idx, tokens, left_text)
+        
         # Формируем результат
         return {
             "type": "verb_replacement",
             "text": f"— {left_text}",
             "replacement": f"{agreed_verb} {left_text}",
             "needs_llm_resolution": True,
-            "description": f"Замена тире согласованным глаголом '{agreed_verb}'"
+            "description": f"Замена тире согласованным глаголом '{agreed_verb}'",
+            "dash_position": tokens[dash_token_idx].get('start', 0),
+            "token_indices": token_indices
         }
+    
+    def _get_replacement_token_indices(self, dash_token_idx: int, tokens: List[Dict], left_text: str) -> List[int]:
+        """Определяет индексы токенов, которые нужно заменить"""
+        indices = [dash_token_idx]  # Начинаем с тире
+        
+        # Добавляем токены справа от тире до конца правой части
+        for i in range(dash_token_idx + 1, len(tokens)):
+            token = tokens[i]
+            pos = token.get('pos', '')
+            
+            if pos in ['PUNCT', 'SYM']:
+                break
+                
+            indices.append(i)
+        
+        return indices
     
     def _get_text_before_punctuation_in_sentence(self, tokens: List[Dict], dash_token_idx: int, sentence_id: int) -> Tuple[str, List[Dict]]:
         """Получает текст и токены слева от тире до предыдущего знака препинания в том же предложении"""

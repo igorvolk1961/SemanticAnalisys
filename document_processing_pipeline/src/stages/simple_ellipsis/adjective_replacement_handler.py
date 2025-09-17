@@ -41,7 +41,7 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
         except Exception as e:
             return False, None
     
-    def _create_replacement(self, analysis_data: Dict) -> Optional[Dict]:
+    def _create_replacement(self, analysis_data: Dict, dash_token_idx: int, tokens: List[Dict]) -> Optional[Dict]:
         """Создает замену тире прилагательным"""
         if not analysis_data:
             return None
@@ -57,7 +57,7 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
         adjective = right_adjectives[0]
         
         # Создаем замену
-        return self._create_adjective_replacement(colon_context, adjective, right_text)
+        return self._create_adjective_replacement(colon_context, adjective, right_text, dash_token_idx, tokens)
     
     def _get_text_and_adjectives_after_punctuation(self, tokens: List[Dict], dash_token_idx: int) -> tuple:
         """Получает текст и прилагательные справа от тире до следующего знака препинания"""
@@ -186,7 +186,23 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
         
         return nmod_nouns
     
-    def _create_adjective_replacement(self, context: Dict, adjective: Dict, right_text: str) -> Dict:
+    def _get_replacement_token_indices(self, dash_token_idx: int, tokens: List[Dict], right_text: str) -> List[int]:
+        """Определяет индексы токенов, которые нужно заменить"""
+        indices = [dash_token_idx]  # Начинаем с тире
+        
+        # Добавляем токены справа от тире до следующего знака препинания
+        for i in range(dash_token_idx + 1, len(tokens)):
+            token = tokens[i]
+            pos = token.get('pos', '')
+            
+            if pos in ['PUNCT', 'SYM']:
+                break
+                
+            indices.append(i)
+        
+        return indices
+    
+    def _create_adjective_replacement(self, context: Dict, adjective: Dict, right_text: str, dash_token_idx: int, tokens: List[Dict]) -> Dict:
         """Создает замену тире прилагательным"""
         verb = context['verb']
         noun = context['noun']
@@ -201,10 +217,15 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
             nmod_nouns=[nmod.get('text', '') for nmod in nmod_nouns]
         )
         
+        # Определяем индексы токенов для замены
+        token_indices = self._get_replacement_token_indices(dash_token_idx, tokens, right_text)
+        
         return {
             "type": "adjective_replacement",
             "text": f"— {right_text}",
             "replacement": replacement_phrase,
-            "needs_llm_resolution": True,
-            "description": f"Замена тире прилагательным '{adjective.get('text', '')}'"
+            "needs_llm_resolution": False,
+            "description": f"Замена тире прилагательным '{adjective.get('text', '')}'",
+            "dash_position": tokens[dash_token_idx].get('start', 0),
+            "token_indices": token_indices
         }

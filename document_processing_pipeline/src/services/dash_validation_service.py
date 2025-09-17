@@ -11,7 +11,6 @@ from loguru import logger
 # Добавляем путь к модулям
 sys.path.append(str(Path(__file__).parent.parent))
 
-from utils.dash_analysis_strategy import DashAnalysisStrategy, ModelConfig, create_default_model_configs
 from backends.base_backend import BaseBackend
 
 
@@ -20,15 +19,13 @@ class DashValidationService:
     
     def __init__(self, llm_backend: BaseBackend, model_type: str = "medium"):
         self.llm_backend = llm_backend
-        self.model_configs = create_default_model_configs()
-        self.strategy = DashAnalysisStrategy(self.model_configs[model_type])
         
         # Загружаем промпт
         self.full_prompt = self._load_full_prompt()
     
     async def validate_dash_replacements(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
         """
-        Валидирует замены тире в фрагменте
+        Валидирует замены тире в фрагменте (индивидуальная обработка)
         
         Args:
             fragment_text: Текст фрагмента
@@ -40,41 +37,8 @@ class DashValidationService:
         if not dash_replacements:
             return []
         
-        # Определяем стратегию анализа
-        dash_positions = [replacement.get('dash_position', 0) for replacement in dash_replacements]
-        strategy = self.strategy.get_analysis_strategy(fragment_text, dash_positions)
-        
-        logger.info(f"Используем стратегию анализа: {strategy} для {len(dash_replacements)} тире")
-        
-        if strategy == "batch":
-            return await self._validate_batch(fragment_text, dash_replacements)
-        else:
-            return await self._validate_individual(fragment_text, dash_replacements)
-    
-    async def _validate_batch(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
-        """Batch валидация - анализируем все тире сразу"""
-        try:
-            # Формируем промпт для batch анализа
-            replacements_text = self._format_replacements_for_prompt(dash_replacements)
-            prompt = self.full_prompt.format(
-                text=fragment_text,
-                replacements=replacements_text
-            )
-            
-            # Отправляем запрос к LLM
-            response_data = await self.llm_backend.generate_single(prompt)
-            response = response_data.get('content', '') if response_data.get('success') else ''
-            
-            # Парсим ответ
-            result = self._parse_llm_response(response)
-            
-            # Объединяем результаты с исходными данными
-            return self._merge_validation_results(dash_replacements, result)
-            
-        except Exception as e:
-            logger.error(f"Ошибка batch валидации: {e}")
-            # Позволяем ошибке всплыть до уровня FragmentLLMEllipsisValidationStage
-            raise Exception(f"Ошибка batch валидации: {e}")
+        logger.info(f"Валидируем {len(dash_replacements)} тире индивидуально")
+        return await self._validate_individual(fragment_text, dash_replacements)
     
     async def _validate_individual(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
         """Individual валидация - анализируем каждое тире отдельно"""
@@ -88,17 +52,12 @@ class DashValidationService:
                 logger.info(f"Предложенная замена: '{replacement.get('replacement', '')}'")
                 
                 # Используем полный текст фрагмента как контекст
-                logger.info(f"Полный текст фрагмента: '{fragment_text}'")
                 
-                # Формируем промпт для individual анализа (используем полный промпт)
-                replacements_text = self._format_replacements_for_prompt([replacement])
-                prompt = self.full_prompt.format(
-                    text=fragment_text,
-                    replacements=replacements_text
-                )
+                # Формируем JSON промпт для individual анализа
+                prompt = self._create_json_prompt(fragment_text, [replacement])
                 
                 logger.info(f"=== Промпт для LLM ===")
-                logger.info(f"Промпт (первые 500 символов): {prompt[:500]}...")
+                logger.info(f"Промпт ({len(prompt)} символов, первые 500 символов): {prompt[:500]}...")
                 
                 # Отправляем запрос к LLM
                 logger.info("Отправляем запрос к LLM...")
@@ -116,14 +75,14 @@ class DashValidationService:
                 result = self._parse_llm_response(response)
                 
                 # Добавляем результат
-                if result and result.get('validations'):
-                    validation = result['validations'][0]
+                if result:
                     results.append({
                         **replacement,
-                        'validation': validation
+                        'validation': result
                     })
                 else:
-                    results.append(self._create_fallback_result(replacement))
+                    logger.warning(f"❌ LLM не вернул валидацию для маркера: text='{replacement.get('text')}', replacement='{replacement.get('replacement')}'")
+                    # Не добавляем маркер в результаты, если нет валидации от LLM
                     
             except Exception as e:
                 logger.error(f"Ошибка individual валидации для тире: {e}")
@@ -169,7 +128,6 @@ class DashValidationService:
                 
                 logger.info(f"Пытаемся распарсить JSON...")
                 result = json.loads(json_str)
-                logger.info(f"JSON успешно распарсен: {result}")
                 return result
             else:
                 logger.warning("Не найден JSON в ответе LLM")
@@ -190,43 +148,54 @@ class DashValidationService:
         results = []
         validations = validation_result.get('validations', [])
         
+        logger.info(f"Сопоставляем {len(dash_replacements)} маркеров с {len(validations)} валидациями")
+        
         for i, replacement in enumerate(dash_replacements):
-            if i < len(validations):
-                validation = validations[i]
+            logger.info(f"Маркер {i+1}: text='{replacement.get('text')}', replacement='{replacement.get('replacement')}'")
+            
+            # Ищем соответствующую валидацию по тексту и замене
+            matching_validation = None
+            for j, validation in enumerate(validations):
+                logger.info(f"  Валидация {j+1}: original_text='{validation.get('original_text')}', proposed_replacement='{validation.get('proposed_replacement')}'")
+                if (validation.get('original_text') == replacement.get('text') and 
+                    validation.get('proposed_replacement') == replacement.get('replacement')):
+                    matching_validation = validation
+                    logger.info(f"  ✅ Найдено совпадение!")
+                    break
+            
+            if matching_validation:
                 results.append({
                     **replacement,
-                    'validation': validation
+                    'validation': matching_validation
                 })
+                logger.info(f"  ✅ Использована валидация от LLM")
             else:
-                results.append(self._create_fallback_result(replacement))
+                # Если валидация не найдена, НЕ создаем fallback результат
+                logger.warning(f"  ❌ Валидация не найдена для маркера: text='{replacement.get('text')}', replacement='{replacement.get('replacement')}'")
+                # Не добавляем маркер в результаты, если нет валидации от LLM
         
         return results
     
-    def _create_fallback_results(self, dash_replacements: List[Dict]) -> List[Dict]:
-        """Создает fallback результаты при ошибке"""
-        return [self._create_fallback_result(replacement) for replacement in dash_replacements]
-    
-    def _create_fallback_result(self, replacement: Dict) -> Dict:
-        """Создает fallback результат для одного тире"""
-        return {
-            **replacement,
-            'validation': {
-                'replacement_needed': True,
-                'replacement_correct': True,
-                'correct_replacement': replacement.get('replacement'),
-                'reasoning': "Ошибка валидации - принята предложенная замена"
-            }
-        }
     
     def _load_full_prompt(self) -> str:
         """Загружает полный промпт"""
         prompt_path = Path(__file__).parent.parent.parent / "prompts" / "prompt_validate_dash_replacements.json5"
         try:
+            import json5
             with open(prompt_path, 'r', encoding='utf-8') as f:
-                prompt_data = json.load(f)
+                prompt_data = json5.load(f)
                 return self._format_full_prompt(prompt_data)
+        except ImportError:
+            # Fallback: попробуем обычный JSON
+            try:
+                with open(prompt_path, 'r', encoding='utf-8') as f:
+                    prompt_data = json.load(f)
+                    return self._format_full_prompt(prompt_data)
+            except Exception as e:
+                logger.error(f"Ошибка загрузки полного промпта (JSON): {e}")
+                return self._get_default_prompt()
         except Exception as e:
-            logger.error(f"Ошибка загрузки полного промпта: {e}")
+            logger.error(f"Ошибка загрузки полного промпта (JSON5): {e}")
             return self._get_default_prompt()
     
     def _format_full_prompt(self, prompt_data: Dict) -> str:
@@ -278,6 +247,113 @@ class DashValidationService:
 {{replacements}}
 
 Ответ в формате JSON согласно шаблону выше."""
+    
+    def _create_context_with_brackets(self, fragment_text: str, dash_replacements: List[Dict], tokens: List[Dict]) -> str:
+        """Создает контекст с выделением заменяемых фрагментов угловыми скобками"""
+        # Создаем копию текста для модификации
+        context_text = fragment_text
+        
+        # Сортируем замены по позиции в тексте (от конца к началу, чтобы не сбить индексы)
+        sorted_replacements = sorted(dash_replacements, key=lambda x: x.get('dash_position', 0), reverse=True)
+        
+        for replacement in sorted_replacements:
+            token_indices = replacement.get('token_indices', [])
+            if not token_indices:
+                # Если нет индексов токенов, выбрасываем исключение
+                logger.error("Отсутствуют индексы токенов для маркера")
+                raise ValueError("Отсутствуют обязательные индексы токенов для маркера тире")
+            
+            # Собираем текст по индексам токенов
+            # Сначала собираем текст до первого индекса
+            before_text = self._join_tokens_with_spaces(tokens, 0, token_indices[0])
+            
+            # Собираем текст заменяемого фрагмента
+            fragment_text_content = self._join_tokens_with_spaces(tokens, token_indices[0], token_indices[-1] + 1)
+            
+            # Собираем текст после последнего индекса
+            after_text = self._join_tokens_with_spaces(tokens, token_indices[-1] + 1, len(tokens))
+            
+            # Создаем контекст с угловыми скобками
+            context_text = before_text + f"<<{fragment_text_content}>>" + after_text
+            
+            logger.info(f"Выделен фрагмент по индексам токенов: <<{fragment_text_content}>>")
+        
+        return context_text
+    
+    def _join_tokens_with_spaces(self, tokens: List[Dict], start_idx: int, end_idx: int) -> str:
+        """Соединяет токены с пробелами, кроме знаков препинания"""
+        if start_idx >= end_idx or start_idx >= len(tokens):
+            return ""
+        
+        result_parts = []
+        open_bracket_marks = {'{', '[', '('}
+        punctuation_marks_after = {',', '.', '!', '?', '…', ':', ';','}', ']', ')'}
+        
+        for i in range(start_idx, min(end_idx, len(tokens))):
+            token_text = tokens[i].get('text', '')
+            if token_text:
+                result_parts.append(token_text)
+                
+                # Добавляем пробел, если следующий токен не является знаком препинания из списка и сам токен не является открывающей скобкой
+                if i + 1 < end_idx and i + 1 < len(tokens):
+                    next_token_text = tokens[i + 1].get('text', '')
+                    if next_token_text and next_token_text not in punctuation_marks_after:
+                        if tokens[i].get('text', '') not in open_bracket_marks:
+                            result_parts.append(' ')
+        
+        return ''.join(result_parts)
+    
+    def _create_json_prompt(self, fragment_text: str, dash_replacements: List[Dict]) -> str:
+        """Создает структурированный JSON промпт для LLM"""
+        # Загружаем JSON5 как текст, сохраняя комментарии и диапазоны
+        prompt_path = Path(__file__).parent.parent.parent / "prompts" / "prompt_validate_dash_replacements.json5"
+        
+        with open(prompt_path, 'r', encoding='utf-8') as f:
+            prompt_template = f.read()
+        
+        # Создаем контекст с угловыми скобками
+        # Получаем токены из первого маркера (они должны быть одинаковыми для всех маркеров)
+        tokens = dash_replacements[0].get('tokens', []) if dash_replacements else []
+        context_with_brackets = self._create_context_with_brackets(fragment_text, dash_replacements, tokens)
+        
+        logger.info(f"=== КОНТЕКСТ С УГЛОВЫМИ СКОБКАМИ ===")
+        logger.info(context_with_brackets)
+        
+        # Заменяем placeholders в шаблоне
+        prompt_template = prompt_template.replace('{{full_fragment_text}}', json.dumps(context_with_brackets, ensure_ascii=False))
+        
+        # Для каждого replacement создаем отдельный промпт
+        prompts = []
+        for replacement in dash_replacements:
+            current_prompt = prompt_template.replace('{{original_text}}', json.dumps(replacement.get('text', ''), ensure_ascii=False))
+            current_prompt = current_prompt.replace('{{proposed_replacement}}', json.dumps(replacement.get('replacement', ''), ensure_ascii=False))
+            prompts.append(current_prompt)
+        
+        # Если один replacement, возвращаем его как строку
+        if len(prompts) == 1:
+            return prompts[0]
+        # Если несколько, возвращаем как массив
+        else:
+            return json.dumps(prompts, ensure_ascii=False, indent=2)
+    
+    def _load_prompt_data(self) -> Dict:
+        """Загружает данные промпта из JSON5 файла"""
+        prompt_path = Path(__file__).parent.parent.parent / "prompts" / "prompt_validate_dash_replacements.json5"
+        try:
+            import json5
+            with open(prompt_path, 'r', encoding='utf-8') as f:
+                return json5.load(f)
+        except ImportError:
+            # Fallback: попробуем обычный JSON
+            try:
+                with open(prompt_path, 'r', encoding='utf-8') as f:
+                    return json.load(f)
+            except Exception as e:
+                logger.error(f"Ошибка загрузки промпта (JSON): {e}")
+                return {}
+        except Exception as e:
+            logger.error(f"Ошибка загрузки промпта (JSON5): {e}")
+            return {}
     
     def _get_default_prompt(self) -> str:
         """Возвращает промпт по умолчанию"""
