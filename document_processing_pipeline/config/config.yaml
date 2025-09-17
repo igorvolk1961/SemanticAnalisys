@@ -70,9 +70,9 @@ pipeline:
   # Этапы обработки фрагментов (в порядке выполнения)
   fragment_stages:
     linguistic_analysis: true           # 1. Лингвистический анализ
-    rule_based_actions: true            # 2. Правила действий
-    entity_builder: true                # 3. Построение сущностей
-    simple_coreference: true            # 4. Простая кореференция
+    rule_based_actions: false            # 2. Правила действий
+    entity_builder: false                # 3. Построение сущностей
+    simple_coreference: true        # 4. Простая кореференция
     llm_coreference: true               # 5. LLM кореференция
     simple_ellipsis: true               # 6. Простой эллипсис
     llm_ellipsis: true                  # 7. LLM эллипсис

@@ -91,7 +91,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             logger.warning(f"Ошибка инициализации Slovnet: {e}")
             self.slovnet_backend = None
     
-    async def process(self, state: FragmentProcessingState) -> FragmentProcessingState:
+    async def process(self, state: FragmentProcessingState, save_to_cache: bool = True) -> FragmentProcessingState:
         """Лингвистический анализ фрагмента"""
         self._log_stage_start(state)
         
@@ -144,9 +144,10 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             state.linguistic_analysis = result
             state.current_stage = self.stage_name
             
-            # Сохраняем в кэш
-            cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
-            self._save_to_cache(state, cache_key, result.dict())
+            # Сохраняем в кэш только если save_to_cache=True
+            if save_to_cache:
+                cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
+                self._save_to_cache(state, cache_key, result.dict())
             
             self._log_stage_end(state)
             logger.info(f"Лингвистический анализ завершен: {len(combined_result['tokens'])} токенов, {len(combined_result['sentences'])} предложений")

@@ -460,9 +460,6 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         return True
     
     
-    
-    
-    
     def _has_verbs_in_text(self, text: str, tokens: List[Dict], dash_token_idx: int, direction: str) -> bool:
         """Проверить, есть ли глаголы в указанном тексте"""
         if direction == 'left':
