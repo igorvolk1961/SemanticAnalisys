@@ -126,17 +126,6 @@ class FragmentTextUpdateStage(BaseFragmentStage):
         """Собирает все замены из этапов эллипсисов и кореференций"""
         replacements = []
         
-        # Собираем замены из simple_ellipsis
-        if state.simple_ellipsis and state.simple_ellipsis.ellipsis_markers:
-            for marker in state.simple_ellipsis.ellipsis_markers:
-                if marker.get('replacement') and not marker.get('needs_llm_resolution', True):
-                    replacements.append({
-                        'type': 'ellipsis',
-                        'text': marker.get('text', ''),
-                        'replacement': marker.get('replacement', ''),
-                        'dash_position': marker.get('dash_position', 0),
-                        'token_indices': marker.get('token_indices', [])
-                    })
         
         # Собираем замены из llm_ellipsis (если есть)
         if state.llm_ellipsis and state.llm_ellipsis.ellipsis_markers:
@@ -144,6 +133,17 @@ class FragmentTextUpdateStage(BaseFragmentStage):
                 if marker.get('replacement'):
                     replacements.append({
                         'type': 'llm_ellipsis',
+                        'text': marker.get('text', ''),
+                        'replacement': marker.get('replacement', ''),
+                        'dash_position': marker.get('dash_position', 0),
+                        'token_indices': marker.get('token_indices', [])
+                    })
+        elif state.simple_ellipsis and state.simple_ellipsis.ellipsis_markers:
+        # Собираем замены из simple_ellipsis
+            for marker in state.simple_ellipsis.ellipsis_markers:
+                if marker.get('replacement') and not marker.get('needs_llm_resolution', True):
+                    replacements.append({
+                        'type': 'ellipsis',
                         'text': marker.get('text', ''),
                         'replacement': marker.get('replacement', ''),
                         'dash_position': marker.get('dash_position', 0),
@@ -272,48 +272,4 @@ class FragmentTextUpdateStage(BaseFragmentStage):
     
     def _load_previous_stages_from_cache(self, state: FragmentProcessingState):
         """Загрузить результаты предыдущих этапов из кэша"""
-        try:
-            # Загружаем лингвистический анализ из кэша
-            linguistic_cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
-            cached_linguistic = self._load_from_cache(state, linguistic_cache_key, ignore_force_restart=True)
-            if cached_linguistic:
-                from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
-                state.linguistic_analysis = LinguisticAnalysisResult(**cached_linguistic)
-                logger.debug("Лингвистический анализ загружен из кэша")
-            else:
-                logger.warning("Лингвистический анализ не найден в кэше")
-            
-            # Загружаем результаты rule_based_actions из кэша
-            actions_cache_key = f"rule_based_actions:{state.document_id}:{state.global_fragment_number}"
-            cached_actions = self._load_from_cache(state, actions_cache_key, ignore_force_restart=True)
-            if cached_actions:
-                from fragment_models.fragment_processing_stages import ActionExtractionResult
-                state.rule_based_actions = ActionExtractionResult(**cached_actions)
-                logger.debug("Результаты rule_based_actions загружены из кэша")
-            
-            # Загружаем результаты entity_builder из кэша
-            entity_cache_key = f"entity_builder:{state.document_id}:{state.global_fragment_number}"
-            cached_entity = self._load_from_cache(state, entity_cache_key, ignore_force_restart=True)
-            if cached_entity:
-                from fragment_models.fragment_processing_stages import EntityBuilderResult
-                state.entity_builder = EntityBuilderResult(**cached_entity)
-                logger.debug("Результаты entity_builder загружены из кэша")
-            
-            # Загружаем результаты simple_coreference из кэша
-            coreference_cache_key = f"simple_coreference:{state.document_id}:{state.global_fragment_number}"
-            cached_coreference = self._load_from_cache(state, coreference_cache_key, ignore_force_restart=True)
-            if cached_coreference:
-                from fragment_models.fragment_processing_stages import CoreferenceResult
-                state.simple_coreference = CoreferenceResult(**cached_coreference)
-                logger.debug("Результаты simple_coreference загружены из кэша")
-            
-            # Загружаем результаты simple_ellipsis из кэша
-            ellipsis_cache_key = f"simple_ellipsis:{state.document_id}:{state.global_fragment_number}"
-            cached_ellipsis = self._load_from_cache(state, ellipsis_cache_key, ignore_force_restart=True)
-            if cached_ellipsis:
-                from fragment_models.fragment_processing_stages import EllipsisResult
-                state.simple_ellipsis = EllipsisResult(**cached_ellipsis)
-                logger.debug("Результаты simple_ellipsis загружены из кэша")
-                
-        except Exception as e:
-            logger.warning(f"Ошибка загрузки предыдущих этапов из кэша: {e}")
+        super()._load_previous_stages_from_cache(state)

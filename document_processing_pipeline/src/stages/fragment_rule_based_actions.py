@@ -195,16 +195,4 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
     
     def _load_previous_stages_from_cache(self, state: FragmentProcessingState):
         """Загрузить результаты предыдущих этапов из кэша"""
-        try:
-            # Загружаем лингвистический анализ из кэша
-            linguistic_cache_key = f"linguistic_analysis:{state.document_id}:{state.global_fragment_number}"
-            cached_linguistic = self._load_from_cache(state, linguistic_cache_key, ignore_force_restart=True)
-            if cached_linguistic:
-                from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
-                state.linguistic_analysis = LinguisticAnalysisResult(**cached_linguistic)
-                logger.debug("Лингвистический анализ загружен из кэша")
-            else:
-                logger.warning("Лингвистический анализ не найден в кэше")
-                
-        except Exception as e:
-            logger.warning(f"Ошибка при загрузке предыдущих этапов из кэша: {e}")
+        super()._load_previous_stages_from_cache(state)

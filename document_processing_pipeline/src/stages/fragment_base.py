@@ -17,6 +17,38 @@ from fragment_models.fragment_processing_stages import FragmentProcessingStage, 
 class BaseFragmentStage(ABC):
     """Базовый класс для этапов обработки фрагментов"""
     
+    # Маппинг этапов на классы результатов (производный от ALL_STAGES_ORDER)
+    _STAGE_RESULT_CLASSES = {
+        "linguistic_analysis": "LinguisticAnalysisResult",
+        "rule_based_actions": "ActionExtractionResult", 
+        "entity_builder": "EntityBuilderResult",
+        "simple_coreference": "CoreferenceResult",
+        "llm_coreference": "CoreferenceResult",
+        "simple_ellipsis": "EllipsisResult",
+        "llm_ellipsis": "EllipsisResult",
+        "text_update": "LinguisticAnalysisResult",
+        "ner_spacy": "NERResult",
+        "zeroshot_classification": "ClassificationResult",
+        "llm_actions": "ActionExtractionResult",
+        "syntactic_parsing": "SyntacticParsingResult",
+        "rule_based_roles": "RoleExtractionResult",
+        "llm_roles": "RoleExtractionResult"
+    }
+    
+    @classmethod
+    def get_stage_order(cls):
+        """Получить порядок этапов обработки фрагментов (производный от ALL_STAGES_ORDER)"""
+        from constants import ALL_STAGES_ORDER
+        
+        # Фильтруем только этапы обработки фрагментов из ALL_STAGES_ORDER
+        fragment_stages = []
+        for stage in ALL_STAGES_ORDER:
+            if stage in cls._STAGE_RESULT_CLASSES:
+                result_class = cls._STAGE_RESULT_CLASSES[stage]
+                fragment_stages.append((stage, result_class, stage))
+        
+        return fragment_stages
+    
     def __init__(self, stage_name: FragmentProcessingStage):
         self.stage_name = stage_name
         self.enabled = True
@@ -195,3 +227,62 @@ class BaseFragmentStage(ABC):
         except Exception as e:
             logger.warning(f"Ошибка при проверке force_restart: {e}")
             return False
+    
+    def _load_previous_stages_from_cache(self, state: FragmentProcessingState):
+        """Загрузить результаты предыдущих этапов из кэша
+        
+        Автоматически загружает все этапы, которые предшествуют текущему этапу в ALL_STAGES_ORDER
+        """
+        try:
+            # Получаем порядок этапов (производный от ALL_STAGES_ORDER)
+            stage_order = self.get_stage_order()
+            
+            # Находим индекс текущего этапа
+            current_stage_index = None
+            for i, (stage_key, _, cache_stage_name) in enumerate(stage_order):
+                if cache_stage_name == self.stage_name.value:
+                    current_stage_index = i
+                    break
+            
+            if current_stage_index is None:
+                logger.warning(f"Этап {self.stage_name.value} не найден в порядке этапов")
+                return
+            
+            # Загружаем только предшествующие этапы
+            for i in range(current_stage_index):
+                stage_key, result_class, cache_stage_name = stage_order[i]
+                cache_key = f"{cache_stage_name}:{state.document_id}:{state.global_fragment_number}"
+                cached_data = self._load_from_cache(state, cache_key, ignore_force_restart=True)
+                
+                if cached_data:
+                    # Динамически импортируем класс результата
+                    from fragment_models.fragment_processing_stages import (
+                        LinguisticAnalysisResult,
+                        ActionExtractionResult, 
+                        EntityBuilderResult,
+                        CoreferenceResult,
+                        EllipsisResult
+                    )
+                    
+                    # Создаем маппинг имен классов на классы
+                    class_mapping = {
+                        "LinguisticAnalysisResult": LinguisticAnalysisResult,
+                        "ActionExtractionResult": ActionExtractionResult,
+                        "EntityBuilderResult": EntityBuilderResult,
+                        "CoreferenceResult": CoreferenceResult,
+                        "EllipsisResult": EllipsisResult
+                    }
+                    
+                    # Создаем экземпляр класса результата
+                    result_class_obj = class_mapping.get(result_class)
+                    if result_class_obj:
+                        result_instance = result_class_obj(**cached_data)
+                        setattr(state, stage_key, result_instance)
+                        logger.debug(f"Результаты {stage_key} загружены из кэша")
+                    else:
+                        logger.warning(f"Неизвестный класс результата: {result_class}")
+                else:
+                    logger.warning(f"{stage_key} не найден в кэше")
+                    
+        except Exception as e:
+            logger.warning(f"Ошибка загрузки предыдущих этапов из кэша: {e}")
