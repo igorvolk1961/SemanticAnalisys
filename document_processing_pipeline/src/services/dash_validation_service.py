@@ -19,9 +19,6 @@ class DashValidationService:
     
     def __init__(self, llm_backend: BaseBackend, model_type: str = "medium"):
         self.llm_backend = llm_backend
-        
-        # Загружаем промпт
-        self.full_prompt = self._load_full_prompt()
     
     async def validate_dash_replacements(self, fragment_text: str, dash_replacements: List[Dict]) -> List[Dict]:
         """
@@ -176,28 +173,7 @@ class DashValidationService:
         
         return results
     
-    
-    def _load_full_prompt(self) -> str:
-        """Загружает полный промпт"""
-        prompt_path = Path(__file__).parent.parent.parent / "prompts" / "prompt_validate_dash_replacements.json5"
-        try:
-            import json5
-            with open(prompt_path, 'r', encoding='utf-8') as f:
-                prompt_data = json5.load(f)
-                return self._format_full_prompt(prompt_data)
-        except ImportError:
-            # Fallback: попробуем обычный JSON
-            try:
-                with open(prompt_path, 'r', encoding='utf-8') as f:
-                    prompt_data = json.load(f)
-                    return self._format_full_prompt(prompt_data)
-            except Exception as e:
-                logger.error(f"Ошибка загрузки полного промпта (JSON): {e}")
-                return self._get_default_prompt()
-        except Exception as e:
-            logger.error(f"Ошибка загрузки полного промпта (JSON5): {e}")
-            return self._get_default_prompt()
-    
+        
     def _format_full_prompt(self, prompt_data: Dict) -> str:
         """Форматирует полный промпт из JSON"""
         system = prompt_data.get('system', '')

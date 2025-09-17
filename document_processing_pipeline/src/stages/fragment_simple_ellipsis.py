@@ -36,6 +36,11 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
         """Обработка фрагмента для выявления эллипсисов"""
         self._log_stage_start(state)
         
+        # Проверяем, нужно ли пропустить этот этап
+        if "simple_ellipsis" in state.stages_to_skip:
+            state.current_stage = self.stage_name
+            return state
+        
         try:
             # Проверяем и устанавливаем флаг force_restart
             self._check_and_set_force_restart(state)

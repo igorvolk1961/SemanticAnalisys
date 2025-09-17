@@ -70,46 +70,11 @@ class OpenAIvLLMBackend(BaseBackend):
             "max_attempts": getattr(self.config, 'max_attempts', 5)
         }
         
-        # Initialize SSH tunnel if remote host is specified
+        # Инициализируем параметры SSH туннеля, но не создаем его сразу (ленивая инициализация)
         if self.remote_host and SSH_TUNNEL_AVAILABLE:
-            # Проверяем, не создан ли уже SSH-туннель
-            if hasattr(self, 'tunnel') and self.tunnel is not None:
-                # Проверяем, что туннель активен
-                if hasattr(self.tunnel, 'pty') and self.tunnel.pty is not None:
-                    try:
-                        is_alive = self.tunnel.pty.isalive()
-                        if is_alive:
-                            logger.info("♻️ SSH-туннель активен, используем существующий")
-                            self.base_url = f"http://localhost:{self.vllm_port}/v1"
-                            return
-                        else:
-                            logger.warning("⚠️ SSH-туннель неактивен, пересоздаем")
-                    except Exception as e:
-                        logger.warning(f"⚠️ Ошибка проверки SSH-туннеля: {e}, пересоздаем")
-                else:
-                    logger.warning("⚠️ SSH-туннель не имеет pty, пересоздаем")
-            
-            logger.info("Инициализация SSH-туннеля...")
-            
-            try:
-                self.tunnel = SSHTunnel(
-                    ssh_host=self.remote_host,
-                    ssh_port=self.remote_port,
-                    ssh_user=self.ssh_user,
-                    ssh_password=self.ssh_password,
-                    vllm_port=self.vllm_port,
-                    timeouts=self.timeouts
-                )
-                
-                self.tunnel.start()
-                self.base_url = f"http://localhost:{self.vllm_port}/v1"
-                logger.info(f"✅ SSH-туннель установлен. URL: {self.base_url}")
-                
-            except Exception as e:
-                logger.error(f"❌ Ошибка установки SSH-туннеля: {e}")
-                import traceback
-                logger.error(f"Трассировка: {traceback.format_exc()}")
-                raise
+            logger.info("SSH-туннель будет создан при первом запросе (ленивая инициализация)")
+            # Устанавливаем URL для локального подключения
+            self.base_url = f"http://localhost:{self.vllm_port}/v1"
         elif self.remote_host and not SSH_TUNNEL_AVAILABLE:
             logger.error("❌ SSH-туннель недоступен, но указан remote_host")
             raise RuntimeError("SSH-туннель недоступен")
@@ -124,6 +89,48 @@ class OpenAIvLLMBackend(BaseBackend):
         self._initialized = True
         logger.info("OpenAI vLLM бэкенд инициализирован")
     
+    def _ensure_ssh_tunnel(self):
+        """Ленивое создание SSH туннеля при необходимости"""
+        if not self.remote_host or not SSH_TUNNEL_AVAILABLE:
+            return
+        
+        # Проверяем, не создан ли уже SSH-туннель
+        if hasattr(self, 'tunnel') and self.tunnel is not None:
+            # Проверяем, что туннель активен
+            if hasattr(self.tunnel, 'pty') and self.tunnel.pty is not None:
+                try:
+                    is_alive = self.tunnel.pty.isalive()
+                    if is_alive:
+                        logger.info("♻️ SSH-туннель активен, используем существующий")
+                        return
+                    else:
+                        logger.warning("⚠️ SSH-туннель неактивен, пересоздаем")
+                except Exception as e:
+                    logger.warning(f"⚠️ Ошибка проверки SSH-туннеля: {e}, пересоздаем")
+            else:
+                logger.warning("⚠️ SSH-туннель не имеет pty, пересоздаем")
+        
+        logger.info("Создание SSH-туннеля при первом запросе...")
+        
+        try:
+            self.tunnel = SSHTunnel(
+                ssh_host=self.remote_host,
+                ssh_port=self.remote_port,
+                ssh_user=self.ssh_user,
+                ssh_password=self.ssh_password,
+                vllm_port=self.vllm_port,
+                timeouts=self.timeouts
+            )
+            
+            self.tunnel.start()
+            logger.info(f"✅ SSH-туннель создан. URL: {self.base_url}")
+            
+        except Exception as e:
+            logger.error(f"❌ Ошибка создания SSH-туннеля: {e}")
+            import traceback
+            logger.error(f"Трассировка: {traceback.format_exc()}")
+            raise
+    
     async def _ensure_session(self):
         """Обеспечение инициализации async сессии"""
         if self.async_session is None:
@@ -132,6 +139,9 @@ class OpenAIvLLMBackend(BaseBackend):
     async def _send_request(self, message: str, request_id: str) -> Dict:
         """Отправка запроса к vLLM через OpenAI-compatible API"""
         await self._ensure_session()
+        
+        # Ленивое создание SSH туннеля при необходимости
+        self._ensure_ssh_tunnel()
         
         # Проверяем состояние SSH-туннеля перед запросом
         if self.tunnel:

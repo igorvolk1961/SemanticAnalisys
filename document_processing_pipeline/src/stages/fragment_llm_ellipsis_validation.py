@@ -31,13 +31,21 @@ class FragmentLLMEllipsisValidationStage(BaseFragmentStage):
         """Валидация эллипсисов с помощью LLM"""
         self._log_stage_start(state)
         
+        # Проверяем, нужно ли пропустить этот этап
+        if "llm_ellipsis" in state.stages_to_skip:
+            state.current_stage = self.stage_name
+            return state
+        
         # Импортируем EllipsisResult в начале метода
         from fragment_models.fragment_processing_stages import EllipsisResult
         
         try:
             # Проверяем кэш
             cache_key = f"{self.stage_name.value}:{state.document_id}:{state.global_fragment_number}"
+            logger.info(f"🔍 Проверяем кэш для ключа: {cache_key}")
+            logger.info(f"🔍 force_restart: {state.force_restart}")
             cached_result = self._load_from_cache(state, cache_key)
+            logger.info(f"🔍 Результат загрузки из кэша: {cached_result is not None}")
             if cached_result:
                 state.simple_ellipsis = EllipsisResult(**cached_result)
                 state.current_stage = self.stage_name

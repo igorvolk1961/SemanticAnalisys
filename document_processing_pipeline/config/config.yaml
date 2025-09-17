@@ -76,12 +76,13 @@ pipeline:
     llm_coreference: true               # 5. LLM кореференция
     simple_ellipsis: true               # 6. Простой эллипсис
     llm_ellipsis: true                  # 7. LLM эллипсис
-    ner_spacy: false                    # 8. NER SpaCy - ОТКЛЮЧЕНО
-    zeroshot_classification: false      # 9. Классификация - ОТКЛЮЧЕНО
-    llm_actions: false                  # 10. LLM действия - ОТКЛЮЧЕНО
-    syntactic_parsing: false            # 11. Синтаксический парсинг - ОТКЛЮЧЕНО
-    rule_based_roles: false             # 12. Правила ролей - ОТКЛЮЧЕНО
-    llm_roles: false                    # 13. LLM роли - ОТКЛЮЧЕНО
+    text_update: true                   # 8. Обновление текста на основе замен
+    ner_spacy: false                    # 9. NER SpaCy - ОТКЛЮЧЕНО
+    zeroshot_classification: false      # 10. Классификация - ОТКЛЮЧЕНО
+    llm_actions: false                  # 11. LLM действия - ОТКЛЮЧЕНО
+    syntactic_parsing: false            # 12. Синтаксический парсинг - ОТКЛЮЧЕНО
+    rule_based_roles: false             # 13. Правила ролей - ОТКЛЮЧЕНО
+    llm_roles: false                    # 14. LLM роли - ОТКЛЮЧЕНО
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:
@@ -123,8 +124,9 @@ manual_mode:
 
 # Настройки отладки и принудительного перезапуска
 debug:
-#  force_restart_from_stage: "llm_ellipsis" # Принудительно перезапустить с указанного этапа (или null)
-  force_restart_from_stage: "simple_ellipsis" 
+  force_restart_from_stage: "text_update" # Принудительно перезапустить с указанного этапа (или null)
+#  force_restart_from_stage: "llm_ellipsis" 
+#  force_restart_from_stage: "simple_ellipsis" 
 #  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "entity_builder" 
 #  force_restart_from_stage: "linguistic_analysis" 

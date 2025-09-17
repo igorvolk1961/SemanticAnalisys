@@ -14,6 +14,7 @@ SIMPLE_COREFERENCE = "simple_coreference"
 LLM_COREFERENCE = "llm_coreference"
 SIMPLE_ELLIPSIS = "simple_ellipsis"
 LLM_ELLIPSIS = "llm_ellipsis"
+TEXT_UPDATE = "text_update"
 NER_SPACY = "ner_spacy"
 ZEROSHOT_CLASSIFICATION = "zeroshot_classification"
 RULE_BASED_ACTIONS = "rule_based_actions"
@@ -39,7 +40,8 @@ ALL_STAGES_ORDER = [
     LLM_COREFERENCE,          # 5. LLM кореференция
     SIMPLE_ELLIPSIS,          # 6. Простая эллипсис
     LLM_ELLIPSIS,             # 7. LLM эллипсис
-    NER_SPACY,                # 8. NER SpaCy
+    TEXT_UPDATE,              # 8. Обновление текста на основе замен
+    NER_SPACY,                # 9. NER SpaCy
     ZEROSHOT_CLASSIFICATION,  # 9. Классификация
     LLM_ACTIONS,              # 10. LLM действия
     SYNTACTIC_PARSING,        # 11. Синтаксический парсинг
@@ -58,7 +60,8 @@ FRAGMENT_STAGES = [
     LLM_COREFERENCE,          # 5. LLM кореференция
     SIMPLE_ELLIPSIS,          # 6. Простая эллипсис
     LLM_ELLIPSIS,             # 7. LLM эллипсис
-    NER_SPACY,                # 8. NER SpaCy
+    TEXT_UPDATE,              # 8. Обновление текста на основе замен
+    NER_SPACY,                # 9. NER SpaCy
     ZEROSHOT_CLASSIFICATION,  # 9. Классификация
     LLM_ACTIONS,              # 10. LLM действия
     SYNTACTIC_PARSING,        # 11. Синтаксический парсинг
