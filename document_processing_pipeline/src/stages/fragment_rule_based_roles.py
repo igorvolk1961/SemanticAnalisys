@@ -77,15 +77,17 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             tokens = get_tokens(state)
             sentences = get_sentences(state)
             
-            # Определяем роли для всех сущностей
-            roles = self._extract_roles(state.entity_builder.entities, tokens, sentences)
+            # Обогащаем сущности ролями
+            enriched_entities = self._extract_roles(state.entity_builder.entities, tokens, sentences)
             
-            # Определяем, нужна ли LLM обработка
-            needs_llm_resolution = any(role.get("role") is None for role in roles)
+            # Определяем, нужна ли LLM обработка (есть ли сущности с неопределенными ролями)
+            needs_llm_resolution = any(
+                entity.get("role") is None for entity in enriched_entities
+            )
             
-            # Создаем результат
+            # Создаем результат с обогащенными сущностями
             result = RoleExtractionResult(
-                roles=roles,
+                entities=enriched_entities,  # Это обогащенные сущности
                 needs_llm_resolution=needs_llm_resolution
             )
             
@@ -105,44 +107,54 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             return state
 
     def _extract_roles(self, entities: List[Dict], tokens: List[Dict], sentences: List[Dict]) -> List[Dict]:
-        """Извлекает роли для всех сущностей"""
-        roles = []
+        """Обогащает сущности информацией о ролях"""
+        enriched_entities = []
         
         for entity in entities:
             entity_id = entity.get("entity_id")
             entity_text = entity.get("text", "")
-            entity_token_ids = entity.get("token_ids", [])
+            root_token_id = entity.get("root_token_id", "")
             
-            # Находим токены сущности
-            entity_tokens = self._find_entity_tokens(entity, tokens)
+            # Создаем копию сущности
+            enriched_entity = entity.copy()
             
-            if not entity_tokens:
-                logger.warning(f"Не найдены токены для сущности {entity_id}: {entity_text}")
+            # Находим корневой токен сущности
+            root_token = None
+            for token in tokens:
+                if f"t_{token.get('global_id', '')}" == root_token_id:
+                    root_token = token
+                    break
+            
+            if not root_token:
+                logger.warning(f"Не найден корневой токен {root_token_id} для сущности {entity_id}: {entity_text}")
+                enriched_entities.append(enriched_entity)
                 continue
             
-            # Определяем роли для каждого токена сущности
-            for token in entity_tokens:
-                # Находим связанное действие
-                action_id = self._find_related_action(token, tokens, sentences)
-                
-                if not action_id:
-                    continue
-                
-                # Определяем залог действия
-                voice = self._determine_voice(action_id, tokens)
-                
-                # Определяем роль токена
-                role_info = self._determine_role(token, action_id, voice)
-                
-                if role_info:
-                    role_info.update({
-                        "action_id": action_id,
-                        "entity_id": entity_id,
-                        "entity_text": entity_text
-                    })
-                    roles.append(role_info)
+            # Находим связанное действие для корневого токена
+            action_id = self._find_related_action(root_token, tokens, sentences)
+            
+            if not action_id:
+                enriched_entities.append(enriched_entity)
+                continue
+            
+            # Добавляем action_id на уровень сущности
+            enriched_entity["action_id"] = action_id
+            
+            # Определяем залог действия
+            voice = self._determine_voice(action_id, tokens)
+            
+            # Определяем роль для корневого токена (роль сущности)
+            role_info = self._determine_role(root_token, action_id, voice, tokens)
+            
+            logger.debug(f"Сущность {entity_id}: корневой токен '{root_token.get('text', '')}', case='{root_token.get('feats', {}).get('case', '')}', dep='{root_token.get('spacy_dep', '')}', voice='{voice}', role_info={role_info}")
+            
+            if role_info:
+                # Добавляем информацию о роли на уровень сущности
+                enriched_entity.update(role_info)
+            
+            enriched_entities.append(enriched_entity)
         
-        return roles
+        return enriched_entities
 
     def _find_entity_tokens(self, entity: Dict, tokens: List[Dict]) -> List[Dict]:
         """Находит токены, принадлежащие сущности"""
@@ -163,8 +175,9 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         for t in tokens:
             if (t.get("sentence_id") == sentence_id and 
                 t.get("pos") == "VERB" and 
-                t.get("dep") in ["root", "acl", "advcl"]):
-                return f"a_{t.get('id', '')}"
+                t.get("spacy_dep") in ["ROOT", "root", "acl", "advcl"]):
+                action_id = f"a_{t.get('global_id', '')}"
+                return action_id
         
         return None
 
@@ -173,33 +186,50 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         # Упрощенное определение залога
         # В реальной реализации нужно анализировать морфологию глагола
         for token in tokens:
-            if f"a_{token.get('id', '')}" == action_id:
+            if f"a_{token.get('global_id', '')}" == action_id:
                 # Проверяем наличие творительного падежа в предложении
                 sentence_id = token.get("sentence_id")
                 for t in tokens:
                     if (t.get("sentence_id") == sentence_id and 
-                        t.get("case") == "ins" and 
-                        t.get("dep") == "obl"):
+                        t.get("feats", {}).get("case") == "ins" and 
+                        t.get("spacy_dep") == "obl"):
                         return "passive"
                 return "active"
         return "active"
 
-    def _determine_role(self, token: Dict, action_id: str, voice: str) -> Optional[Dict]:
+    def _find_preposition_for_token(self, token: Dict, tokens: List[Dict]) -> Optional[str]:
+        """Находит предлог, связанный с токеном через синтаксические зависимости"""
+        token_global_id = token.get("global_id", "")
+        
+        # Ищем токены с зависимостью "case", которые указывают на наш токен
+        for t in tokens:
+            if (t.get("spacy_dep") == "case" and 
+                t.get("spacy_head") == int(token_global_id) and
+                t.get("pos") == "ADP"):  # Предлог
+                return t.get("text", "").lower()
+        
+        return None
+
+    def _determine_role(self, token: Dict, action_id: str, voice: str, tokens: List[Dict]) -> Optional[Dict]:
         """Определяет роль токена"""
-        case = token.get("case")
-        dep = token.get("dep")
-        preposition = token.get("preposition")
+        # Извлекаем падеж из морфологических признаков (на английском)
+        case = token.get("feats", {}).get("Case", "")
+        
+        dep = token.get("spacy_dep")
+        
+        # Находим предлог, связанный с этим токеном
+        preposition = self._find_preposition_for_token(token, tokens)
         
         # 1. Гарантированные случаи по морфологии и залогу
         if voice == "active":
-            if case == "nom" and dep == "nsubj":
+            if case == "Nom" and dep == "nsubj":
                 return {"role": "agent", "confidence": "high"}
-            elif case == "acc" and dep == "obj":
+            elif case == "Acc" and dep == "obj":
                 return {"role": "patient", "confidence": "high"}
         elif voice == "passive":
-            if case == "ins" and dep == "obl":
+            if case == "Ins" and dep == "obl":
                 return {"role": "agent", "confidence": "high"}
-            elif case == "nom" and dep == "nsubj":
+            elif case == "Nom" and dep == "nsubj":
                 return {"role": "patient", "confidence": "high"}
         
         # 2. Поиск по предлогам

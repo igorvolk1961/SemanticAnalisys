@@ -64,7 +64,7 @@ class EllipsisResult(BaseModel):
 
 class RoleExtractionResult(BaseModel):
     """Результат извлечения ролей участников действий"""
-    roles: List[Dict[str, Any]] = Field(default_factory=list, description="Список ролей участников")
+    entities: List[Dict[str, Any]] = Field(default_factory=list, description="Обогащенные сущности с ролями")
     needs_llm_resolution: bool = Field(False, description="Требуется ли LLM разрешение для неопределенных ролей")
 
 

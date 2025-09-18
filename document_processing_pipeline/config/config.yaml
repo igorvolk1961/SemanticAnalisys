@@ -150,86 +150,86 @@ debug:
 rule_based_roles:
   preposition_roles:
     "в": 
-      "acc": ["direction", "location", "time"]
-      "loc": ["location", "time"]
+      "Acc": ["direction", "location", "time"]
+      "Loc": ["location", "time"]
     "на":
-      "acc": ["direction", "location", "time"] 
-      "loc": ["location", "time"]
+      "Acc": ["direction", "location", "time"] 
+      "Loc": ["location", "time"]
     "к":
-      "dat": ["direction", "purpose"]
+      "Dat": ["direction", "purpose"]
     "от":
-      "gen": ["source", "cause"]
+      "Gen": ["source", "cause"]
     "из":
-      "gen": ["source"]
+      "Gen": ["source"]
     "для":
-      "gen": ["purpose", "beneficiary"]
+      "Gen": ["purpose", "beneficiary"]
     "с":
-      "ins": ["instrument", "accompaniment"]
+      "Ins": ["instrument", "accompaniment"]
     "без":
-      "gen": ["absence"]
+      "Gen": ["absence"]
     "у":
-      "gen": ["location", "source"]
+      "Gen": ["location", "source"]
     "при":
-      "loc": ["location", "time", "condition"]
+      "Loc": ["location", "time", "condition"]
     "за":
-      "acc": ["direction", "purpose"]
-      "ins": ["instrument"]
+      "Acc": ["direction", "purpose"]
+      "Ins": ["instrument"]
     "под":
-      "acc": ["direction", "location"]
-      "ins": ["instrument"]
+      "Acc": ["direction", "location"]
+      "Ins": ["instrument"]
     "по":
-      "dat": ["direction", "manner"]
-      "loc": ["location", "time"]
+      "Dat": ["direction", "manner"]
+      "Loc": ["location", "time"]
     "из-за":
-      "gen": ["cause", "reason"]
+      "Gen": ["cause", "reason"]
     "по поводу":
-      "gen": ["topic", "reason"]
+      "Gen": ["topic", "reason"]
     "вместо":
-      "gen": ["substitution"]
+      "Gen": ["substitution"]
     "кроме":
-      "gen": ["exception"]
+      "Gen": ["exception"]
     "среди":
-      "gen": ["location", "accompaniment"]
+      "Gen": ["location", "accompaniment"]
     "между":
-      "ins": ["location", "accompaniment"]
+      "Ins": ["location", "accompaniment"]
     "около":
-      "gen": ["location", "time"]
+      "Gen": ["location", "time"]
     "вокруг":
-      "gen": ["location"]
+      "Gen": ["location"]
     "внутри":
-      "gen": ["location"]
+      "Gen": ["location"]
     "снаружи":
-      "gen": ["location"]
+      "Gen": ["location"]
     "сверху":
-      "gen": ["location"]
+      "Gen": ["location"]
     "снизу":
-      "gen": ["location"]
+      "Gen": ["location"]
     "спереди":
-      "gen": ["location"]
+      "Gen": ["location"]
     "сзади":
-      "gen": ["location"]
+      "Gen": ["location"]
     "слева":
-      "gen": ["location"]
+      "Gen": ["location"]
     "справа":
-      "gen": ["location"]
+      "Gen": ["location"]
     "впереди":
-      "gen": ["location"]
+      "Gen": ["location"]
     "позади":
-      "gen": ["location"]
+      "Gen": ["location"]
     "рядом":
-      "ins": ["location"]
+      "Ins": ["location"]
     "вдоль":
-      "gen": ["direction", "location"]
+      "Gen": ["direction", "location"]
     "поперек":
-      "gen": ["direction", "location"]
+      "Gen": ["direction", "location"]
     "через":
-      "acc": ["direction", "location", "time"]
+      "Acc": ["direction", "location", "time"]
     "мимо":
-      "gen": ["direction", "location"]
+      "Gen": ["direction", "location"]
     null:  # отсутствие предлога
-      "nom": ["agent", "patient"]  # зависит от залога
-      "acc": ["patient", "direction"]
-      "ins": ["instrument", "manner"]
-      "gen": ["source", "purpose"]
-      "dat": ["direction", "beneficiary"]
-      "loc": ["location", "time"] 
+      "Nom": ["agent", "patient"]  # зависит от залога
+      "Acc": ["patient", "direction"]
+      "Ins": ["instrument", "manner"]
+      "Gen": ["source", "purpose"]
+      "Dat": ["direction", "beneficiary"]
+      "Loc": ["location", "time"] 
