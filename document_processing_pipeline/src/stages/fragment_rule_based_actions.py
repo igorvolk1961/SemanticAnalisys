@@ -16,6 +16,7 @@ from fragment_models.fragment_processing_stages import (
     ActionExtractionResult
 )
 from .fragment_base import BaseFragmentStage
+from utils.linguistic_analysis_utils import get_linguistic_analysis
 from constants import RULE_BASED_ACTIONS
 
 
@@ -64,8 +65,8 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
             if state.force_restart:
                 self._load_previous_stages_from_cache(state)
             
-            # Извлекаем действия из токенов
-            actions = self._extract_actions(state.linguistic_analysis)
+            # Извлекаем действия из токенов (используем актуальные результаты)
+            actions = self._extract_actions(get_linguistic_analysis(state))
             
             # Создаем результат
             result = ActionExtractionResult(

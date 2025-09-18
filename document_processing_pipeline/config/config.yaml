@@ -70,13 +70,13 @@ pipeline:
   # Этапы обработки фрагментов (в порядке выполнения)
   fragment_stages:
     linguistic_analysis: true           # 1. Лингвистический анализ
-    rule_based_actions: false            # 2. Правила действий
-    entity_builder: false                # 3. Построение сущностей
-    simple_coreference: true        # 4. Простая кореференция
-    llm_coreference: true               # 5. LLM кореференция
-    simple_ellipsis: true               # 6. Простой эллипсис
-    llm_ellipsis: true                  # 7. LLM эллипсис
-    text_update: true                   # 8. Обновление текста на основе замен
+    simple_coreference: true            # 2. Простая кореференция
+    llm_coreference: true               # 3. LLM кореференция
+    simple_ellipsis: true               # 4. Простой эллипсис
+    llm_ellipsis: true                  # 5. LLM эллипсис
+    text_update: true                   # 6. Обновление текста на основе замен
+    rule_based_actions: true            # 7. Правила действий
+    entity_builder: true                # 8. Построение сущностей
     ner_spacy: false                    # 9. NER SpaCy - ОТКЛЮЧЕНО
     zeroshot_classification: false      # 10. Классификация - ОТКЛЮЧЕНО
     llm_actions: false                  # 11. LLM действия - ОТКЛЮЧЕНО

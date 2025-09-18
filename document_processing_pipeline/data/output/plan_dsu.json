@@ -14745,7 +14745,7 @@
       "total_fragments": 43,
       "processed_fragments": 1,
       "failed_fragments": 0,
-      "processing_time": 11.656000000075437,
+      "processing_time": 0.35999999998603016,
       "errors": []
     }
   },

@@ -137,98 +137,34 @@ class FragmentProcessingPipeline:
             return None
     
     def _add_edges(self):
-        """Добавление связей между узлами фрагмента"""
+        """Добавление связей между узлами фрагмента на основе ALL_STAGES_ORDER"""
         
-        # Определяем первый узел для entrypoint
-        first_node = None
-        for stage_name in [LINGUISTIC_ANALYSIS, RULE_BASED_ACTIONS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS]:
+        # Получаем только включенные этапы фрагментов в правильном порядке
+        enabled_fragment_stages = []
+        for stage_name in FRAGMENT_STAGES:
             if stage_name in self.stages:
-                first_node = stage_name
-                break
+                enabled_fragment_stages.append(stage_name)
         
-        if not first_node:
+        if not enabled_fragment_stages:
             logger.warning("Нет активных этапов для обработки фрагмента")
             return
         
-        # Устанавливаем entrypoint
+        # Устанавливаем entrypoint (первый включенный этап)
+        first_node = enabled_fragment_stages[0]
         self.graph.set_entry_point(first_node)
         logger.info(f"Установлен entrypoint фрагмента: {first_node}")
         
-        # Добавляем последовательные связи
-        if LINGUISTIC_ANALYSIS in self.stages:
-            next_stage = self._get_next_enabled_stage(LINGUISTIC_ANALYSIS)
-            if next_stage:
-                self.graph.add_edge(LINGUISTIC_ANALYSIS, next_stage)
-                logger.info(f"Добавлена связь фрагмента: {LINGUISTIC_ANALYSIS} -> {next_stage}")
+        # Добавляем последовательные связи между включенными этапами
+        for i, current_stage in enumerate(enabled_fragment_stages):
+            if i + 1 < len(enabled_fragment_stages):
+                # Есть следующий этап
+                next_stage = enabled_fragment_stages[i + 1]
+                self.graph.add_edge(current_stage, next_stage)
+                logger.info(f"Добавлена связь фрагмента: {current_stage} -> {next_stage}")
             else:
-                self.graph.add_edge(LINGUISTIC_ANALYSIS, END)
-                logger.info(f"Добавлена связь фрагмента: {LINGUISTIC_ANALYSIS} -> end")
-        
-        if RULE_BASED_ACTIONS in self.stages:
-            # Поскольку LLM_ACTIONS отключен, следующий этап - ENTITY_BUILDER
-            if ENTITY_BUILDER in self.stages:
-                self.graph.add_edge(RULE_BASED_ACTIONS, ENTITY_BUILDER)
-                logger.info(f"Добавлена связь фрагмента: {RULE_BASED_ACTIONS} -> {ENTITY_BUILDER}")
-            else:
-                # Если ENTITY_BUILDER тоже отключен, идем к SIMPLE_COREFERENCE
-                next_stage = self._get_next_enabled_stage(RULE_BASED_ACTIONS)
-                if next_stage:
-                    self.graph.add_edge(RULE_BASED_ACTIONS, next_stage)
-                    logger.info(f"Добавлена связь фрагмента: {RULE_BASED_ACTIONS} -> {next_stage}")
-                else:
-                    self.graph.add_edge(RULE_BASED_ACTIONS, END)
-                    logger.info(f"Добавлена связь фрагмента: {RULE_BASED_ACTIONS} -> end")
-        
-        if ENTITY_BUILDER in self.stages:
-            next_stage = self._get_next_enabled_stage(ENTITY_BUILDER)
-            if next_stage:
-                self.graph.add_edge(ENTITY_BUILDER, next_stage)
-                logger.info(f"Добавлена связь фрагмента: {ENTITY_BUILDER} -> {next_stage}")
-            else:
-                self.graph.add_edge(ENTITY_BUILDER, END)
-                logger.info(f"Добавлена связь фрагмента: {ENTITY_BUILDER} -> end")
-        
-        if SIMPLE_COREFERENCE in self.stages:
-            next_stage = self._get_next_enabled_stage(LLM_COREFERENCE)
-            if next_stage:
-                self.graph.add_edge(SIMPLE_COREFERENCE, next_stage)
-                logger.info(f"Добавлена связь фрагмента: {SIMPLE_COREFERENCE} -> {next_stage}")
-            else:
-                self.graph.add_edge(SIMPLE_COREFERENCE, END)
-                logger.info(f"Добавлена связь фрагмента: {SIMPLE_COREFERENCE} -> end")
-        
-        if LLM_COREFERENCE in self.stages:
-            next_stage = self._get_next_enabled_stage(SIMPLE_ELLIPSIS)
-            if next_stage:
-                self.graph.add_edge(LLM_COREFERENCE, next_stage)
-                logger.info(f"Добавлена связь фрагмента: {LLM_COREFERENCE} -> {next_stage}")
-            else:
-                self.graph.add_edge(LLM_COREFERENCE, END)
-                logger.info(f"Добавлена связь фрагмента: {LLM_COREFERENCE} -> end")
-        
-        if SIMPLE_ELLIPSIS in self.stages:
-            # SIMPLE_ELLIPSIS должен идти перед LLM_ELLIPSIS
-            if LLM_ELLIPSIS in self.stages:
-                self.graph.add_edge(SIMPLE_ELLIPSIS, LLM_ELLIPSIS)
-                logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> {LLM_ELLIPSIS}")
-            else:
-                next_stage = self._get_next_enabled_stage(SIMPLE_ELLIPSIS)
-                if next_stage:
-                    self.graph.add_edge(SIMPLE_ELLIPSIS, next_stage)
-                    logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> {next_stage}")
-                else:
-                    self.graph.add_edge(SIMPLE_ELLIPSIS, END)
-                    logger.info(f"Добавлена связь фрагмента: {SIMPLE_ELLIPSIS} -> end")
-        
-        if LLM_ELLIPSIS in self.stages:
-            next_stage = self._get_next_enabled_stage(LLM_ELLIPSIS)
-            if next_stage:
-                self.graph.add_edge(LLM_ELLIPSIS, next_stage)
-                logger.info(f"Добавлена связь фрагмента: {LLM_ELLIPSIS} -> {next_stage}")
-            else:
-                self.graph.add_edge(LLM_ELLIPSIS, END)
-                logger.info(f"Добавлена связь фрагмента: {LLM_ELLIPSIS} -> end")
-        
+                # Это последний этап - ведем к END
+                self.graph.add_edge(current_stage, END)
+                logger.info(f"Добавлена связь фрагмента: {current_stage} -> end")
         
         logger.info("Все связи между узлами фрагмента добавлены")
     

@@ -17,6 +17,7 @@ from fragment_models.fragment_processing_stages import (
     EntityBuilderResult
 )
 from .fragment_base import BaseFragmentStage
+from utils.linguistic_analysis_utils import get_linguistic_analysis, get_tokens, get_sentences
 
 
 class FragmentEntityBuilderStage(BaseFragmentStage):
@@ -76,15 +77,15 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             return state
         
         try:
-            # Проверяем наличие необходимых данных
-            if not state.linguistic_analysis or not state.linguistic_analysis.tokens:
+            # Проверяем наличие необходимых данных (используем актуальные результаты)
+            if not get_tokens(state):
                 self._handle_error(state, Exception("Отсутствуют результаты лингвистического анализа"))
                 return state
             
-            # Строим сущности из токенов
+            # Строим сущности из токенов (используем актуальные результаты)
             entities_result = self._build_entities_from_tokens(
-                state.linguistic_analysis.tokens, 
-                state.linguistic_analysis.sentences
+                get_tokens(state), 
+                get_sentences(state)
             )
             
             # Создаем результат
