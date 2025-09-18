@@ -25,11 +25,12 @@ from stages.fragment_llm_ellipsis_validation import FragmentLLMEllipsisValidatio
 from stages.fragment_text_update import FragmentTextUpdateStage
 from stages.fragment_rule_based_actions import FragmentRuleBasedActionsStage
 from stages.fragment_entity_builder import FragmentEntityBuilderStage
+from stages.fragment_rule_based_roles import FragmentRuleBasedRolesStage
 from config import config
 from constants import (
     LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS, TEXT_UPDATE,
-    RULE_BASED_ACTIONS, ENTITY_BUILDER, LLM_ACTIONS, NER_SPACY, ZEROSHOT_CLASSIFICATION, 
-    SYNTACTIC_PARSING, RULE_BASED_ROLES, LLM_ROLES,
+    RULE_BASED_ACTIONS, ENTITY_BUILDER, RULE_BASED_ROLES, LLM_ACTIONS, NER_SPACY, ZEROSHOT_CLASSIFICATION, 
+    SYNTACTIC_PARSING, LLM_ROLES,
     ALL_STAGES_ORDER, FRAGMENT_STAGES
 )
 
@@ -62,12 +63,12 @@ class FragmentProcessingPipeline:
             TEXT_UPDATE: FragmentTextUpdateStage,
             RULE_BASED_ACTIONS: FragmentRuleBasedActionsStage,
             ENTITY_BUILDER: FragmentEntityBuilderStage,
+            RULE_BASED_ROLES: FragmentRuleBasedRolesStage,
             # TODO: Добавить остальные этапы
             # "ner_spacy": FragmentNERSpacyStage,
             # "zeroshot_classification": FragmentZeroShotClassificationStage,
             # "llm_actions": FragmentLLMActionsStage,
             # "syntactic_parsing": FragmentSyntacticParsingStage,
-            # "rule_based_roles": FragmentRuleBasedRolesStage,
             # "llm_roles": FragmentLLMRolesStage
         }
         

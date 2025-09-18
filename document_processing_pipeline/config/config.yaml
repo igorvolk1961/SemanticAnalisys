@@ -81,7 +81,7 @@ pipeline:
     zeroshot_classification: false      # 10. Классификация - ОТКЛЮЧЕНО
     llm_actions: false                  # 11. LLM действия - ОТКЛЮЧЕНО
     syntactic_parsing: false            # 12. Синтаксический парсинг - ОТКЛЮЧЕНО
-    rule_based_roles: false             # 13. Правила ролей - ОТКЛЮЧЕНО
+    rule_based_roles: true              # 13. Правила ролей
     llm_roles: false                    # 14. LLM роли - ОТКЛЮЧЕНО
   
   # Конфигурация лингвистического анализа
@@ -124,7 +124,8 @@ manual_mode:
 
 # Настройки отладки и принудительного перезапуска
 debug:
-  force_restart_from_stage: "text_update" # Принудительно перезапустить с указанного этапа (или null)
+  force_restart_from_stage: "rule_based_roles" # Принудительно перезапустить с указанного этапа (или null)
+#  force_restart_from_stage: "text_update"
 #  force_restart_from_stage: "llm_ellipsis" 
 #  force_restart_from_stage: "simple_ellipsis" 
 #  force_restart_from_stage: "rule_based_actions" 
@@ -143,4 +144,92 @@ debug:
   output_format: "json"
   
   # Создавать директории автоматически
-  create_directories: true 
+  create_directories: true
+
+# Конфигурация правил ролей
+rule_based_roles:
+  preposition_roles:
+    "в": 
+      "acc": ["direction", "location", "time"]
+      "loc": ["location", "time"]
+    "на":
+      "acc": ["direction", "location", "time"] 
+      "loc": ["location", "time"]
+    "к":
+      "dat": ["direction", "purpose"]
+    "от":
+      "gen": ["source", "cause"]
+    "из":
+      "gen": ["source"]
+    "для":
+      "gen": ["purpose", "beneficiary"]
+    "с":
+      "ins": ["instrument", "accompaniment"]
+    "без":
+      "gen": ["absence"]
+    "у":
+      "gen": ["location", "source"]
+    "при":
+      "loc": ["location", "time", "condition"]
+    "за":
+      "acc": ["direction", "purpose"]
+      "ins": ["instrument"]
+    "под":
+      "acc": ["direction", "location"]
+      "ins": ["instrument"]
+    "по":
+      "dat": ["direction", "manner"]
+      "loc": ["location", "time"]
+    "из-за":
+      "gen": ["cause", "reason"]
+    "по поводу":
+      "gen": ["topic", "reason"]
+    "вместо":
+      "gen": ["substitution"]
+    "кроме":
+      "gen": ["exception"]
+    "среди":
+      "gen": ["location", "accompaniment"]
+    "между":
+      "ins": ["location", "accompaniment"]
+    "около":
+      "gen": ["location", "time"]
+    "вокруг":
+      "gen": ["location"]
+    "внутри":
+      "gen": ["location"]
+    "снаружи":
+      "gen": ["location"]
+    "сверху":
+      "gen": ["location"]
+    "снизу":
+      "gen": ["location"]
+    "спереди":
+      "gen": ["location"]
+    "сзади":
+      "gen": ["location"]
+    "слева":
+      "gen": ["location"]
+    "справа":
+      "gen": ["location"]
+    "впереди":
+      "gen": ["location"]
+    "позади":
+      "gen": ["location"]
+    "рядом":
+      "ins": ["location"]
+    "вдоль":
+      "gen": ["direction", "location"]
+    "поперек":
+      "gen": ["direction", "location"]
+    "через":
+      "acc": ["direction", "location", "time"]
+    "мимо":
+      "gen": ["direction", "location"]
+    null:  # отсутствие предлога
+      "nom": ["agent", "patient"]  # зависит от залога
+      "acc": ["patient", "direction"]
+      "ins": ["instrument", "manner"]
+      "gen": ["source", "purpose"]
+      "dat": ["direction", "beneficiary"]
+      "loc": ["location", "time"] 

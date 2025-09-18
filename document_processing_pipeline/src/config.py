@@ -142,6 +142,10 @@ class ConfigManager:
         pipeline_config = self._config.get("pipeline", {})
         return PipelineConfig(**pipeline_config)
     
+    def get_rule_based_roles_config(self) -> Dict[str, Any]:
+        """Получение конфигурации правил ролей"""
+        return self._config.get("rule_based_roles", {})
+    
     def get_logging_config(self) -> Dict[str, Any]:
         """Получение конфигурации логирования"""
         return self._config.get("logging", {})

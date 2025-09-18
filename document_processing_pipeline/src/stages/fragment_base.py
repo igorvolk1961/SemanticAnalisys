@@ -27,11 +27,11 @@ class BaseFragmentStage(ABC):
         "simple_ellipsis": "EllipsisResult",
         "llm_ellipsis": "EllipsisResult",
         "text_update": "LinguisticAnalysisResult",
+        "rule_based_roles": "RoleExtractionResult",
         "ner_spacy": "NERResult",
         "zeroshot_classification": "ClassificationResult",
         "llm_actions": "ActionExtractionResult",
         "syntactic_parsing": "SyntacticParsingResult",
-        "rule_based_roles": "RoleExtractionResult",
         "llm_roles": "RoleExtractionResult"
     }
     
@@ -261,7 +261,8 @@ class BaseFragmentStage(ABC):
                         ActionExtractionResult, 
                         EntityBuilderResult,
                         CoreferenceResult,
-                        EllipsisResult
+                        EllipsisResult,
+                        RoleExtractionResult
                     )
                     
                     # Создаем маппинг имен классов на классы
@@ -270,7 +271,8 @@ class BaseFragmentStage(ABC):
                         "ActionExtractionResult": ActionExtractionResult,
                         "EntityBuilderResult": EntityBuilderResult,
                         "CoreferenceResult": CoreferenceResult,
-                        "EllipsisResult": EllipsisResult
+                        "EllipsisResult": EllipsisResult,
+                        "RoleExtractionResult": RoleExtractionResult
                     }
                     
                     # Создаем экземпляр класса результата

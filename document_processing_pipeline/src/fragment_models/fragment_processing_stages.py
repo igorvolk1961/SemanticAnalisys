@@ -62,6 +62,12 @@ class EllipsisResult(BaseModel):
     needs_llm_resolution: bool = Field(False, description="Нужна ли обработка LLM")
 
 
+class RoleExtractionResult(BaseModel):
+    """Результат извлечения ролей участников действий"""
+    roles: List[Dict[str, Any]] = Field(default_factory=list, description="Список ролей участников")
+    needs_llm_resolution: bool = Field(False, description="Требуется ли LLM разрешение для неопределенных ролей")
+
+
 class EntityRecognitionResult(BaseModel):
     """Результат распознавания именованных сущностей"""
     entities: List[Dict[str, Any]] = Field(default_factory=list, description="Найденные сущности")
@@ -126,6 +132,7 @@ class FragmentProcessingState(BaseModel):
     llm_coreference: Optional[CoreferenceResult] = Field(None, description="LLM разрешение кореференций")
     simple_ellipsis: Optional[EllipsisResult] = Field(None, description="Простое разрешение эллипсисов")
     llm_ellipsis: Optional[EllipsisResult] = Field(None, description="LLM разрешение эллипсисов")
+    text_update: Optional[LinguisticAnalysisResult] = Field(None, description="Обновление текста на основе замен")
     updated_text: Optional[str] = Field(None, description="Обновленный текст фрагмента после применения замен")
     updated_linguistic_analysis: Optional[LinguisticAnalysisResult] = Field(None, description="Обновленный лингвистический анализ")
     ner_spacy: Optional[EntityRecognitionResult] = Field(None, description="NER SpaCy")
@@ -134,8 +141,8 @@ class FragmentProcessingState(BaseModel):
     entity_builder: Optional[EntityBuilderResult] = Field(None, description="Сборка сущностей из токенов")
     llm_actions: Optional[ActionExtractionResult] = Field(None, description="LLM для действий")
     syntactic_parsing: Optional[SyntacticParsingResult] = Field(None, description="Синтаксический парсинг")
-    rule_based_roles: Optional[RoleAssignmentResult] = Field(None, description="Правила для ролей")
-    llm_roles: Optional[RoleAssignmentResult] = Field(None, description="LLM для ролей")
+    rule_based_roles: Optional[RoleExtractionResult] = Field(None, description="Правила для ролей")
+    llm_roles: Optional[RoleExtractionResult] = Field(None, description="LLM для ролей")
     
     # Метаданные
     current_stage: Optional[FragmentProcessingStage] = Field(None, description="Текущий этап")
