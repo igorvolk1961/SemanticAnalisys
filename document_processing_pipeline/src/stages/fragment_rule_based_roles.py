@@ -183,28 +183,23 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
 
     def _determine_voice(self, action_id: str, tokens: List[Dict]) -> str:
         """Определяет залог действия"""
-        # Упрощенное определение залога
-        # В реальной реализации нужно анализировать морфологию глагола
         for token in tokens:
             if f"a_{token.get('global_id', '')}" == action_id:
-                # Проверяем наличие творительного падежа в предложении
-                sentence_id = token.get("sentence_id")
-                for t in tokens:
-                    if (t.get("sentence_id") == sentence_id and 
-                        t.get("feats", {}).get("case") == "ins" and 
-                        t.get("spacy_dep") == "obl"):
-                        return "passive"
+                # Используем атрибут voice токена
+                voice = token.get("voice", "").lower()
+                if voice in ["pass", "passive"]:
+                    return "passive"
                 return "active"
         return "active"
 
     def _find_preposition_for_token(self, token: Dict, tokens: List[Dict]) -> Optional[str]:
         """Находит предлог, связанный с токеном через синтаксические зависимости"""
-        token_global_id = token.get("global_id", "")
+        token_local_index = token.get("spacy_local_index", -1)
         
         # Ищем токены с зависимостью "case", которые указывают на наш токен
         for t in tokens:
             if (t.get("spacy_dep") == "case" and 
-                t.get("spacy_head") == int(token_global_id) and
+                t.get("spacy_head") == token_local_index and
                 t.get("pos") == "ADP"):  # Предлог
                 return t.get("text", "").lower()
         
@@ -222,14 +217,18 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         
         # 1. Гарантированные случаи по морфологии и залогу
         if voice == "active":
-            if case == "Nom" and dep == "nsubj":
+            # Подлежащее в активном залоге - это агент
+            if case == "Nom" and dep in ["nsubj", "nsubj:pass"]:
                 return {"role": "agent", "confidence": "high"}
-            elif case == "Acc" and dep == "obj":
+            # Прямое дополнение в активном залоге - это пациент
+            elif case == "Acc" and dep in ["obj", "dobj", "iobj"]:
                 return {"role": "patient", "confidence": "high"}
         elif voice == "passive":
-            if case == "Ins" and dep == "obl":
+            # Творительный падеж в пассивном залоге - это агент
+            if case == "Ins" and dep in ["obl", "obl:agent"]:
                 return {"role": "agent", "confidence": "high"}
-            elif case == "Nom" and dep == "nsubj":
+            # Подлежащее в пассивном залоге - это пациент
+            elif case == "Nom" and dep in ["nsubj", "nsubj:pass"]:
                 return {"role": "patient", "confidence": "high"}
         
         # 2. Поиск по предлогам

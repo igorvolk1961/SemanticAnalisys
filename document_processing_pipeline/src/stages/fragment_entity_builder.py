@@ -690,6 +690,40 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         # Возвращаем токены до двоеточия для изменения исходной группы
         return tokens_before_colon
     
+    def _is_valid_entity_root_token(self, token, combined_tokens):
+        """
+        Определяет, может ли токен быть корневым токеном сущности.
+        
+        Корнем сущности является токен, который:
+        1. Указывает своим head на действие (глагол, причастие, деепричастие или токен с признаком is_action)
+        2. ИЛИ имеет dep = ROOT
+        
+        Знаки пунктуации не могут быть корневыми токенами.
+        """
+        # Знаки пунктуации не могут быть корневыми токенами
+        if token.pos == 'PUNCT':
+            return False
+        
+        # Токены с dep = ROOT могут быть корневыми
+        if token.rel == 'ROOT':
+            return True
+            
+        # Токены, указывающие на действие (глагол, причастие, деепричастие)
+        head_token = None
+        for t in combined_tokens:
+            if t.id == token.head_id:
+                head_token = t
+                break
+                
+        if head_token:
+            # Проверяем, указывает ли токен на действие
+            if (head_token.pos in ['VERB', 'AUX'] or 
+                head_token.rel in ['acl', 'advcl'] or  # причастие, деепричастие
+                getattr(head_token, 'is_action', False)):
+                return True
+        
+        return False
+
     def _find_token_with_dependency_to_root(self, token, root_token, dependents, visited, combined_tokens):
         """
         Ищет токен с цепочкой зависимостей до корневого токена, начиная с заданного токена.
@@ -704,7 +738,10 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         # Если текущий токен напрямую зависит от корневого токена
         if token.head_id == root_token.id:
-            return token  # Возвращаем найденный токен B
+            # Проверяем, может ли этот токен быть корневым токеном сущности
+            if self._is_valid_entity_root_token(token, combined_tokens):
+                return token  # Возвращаем найденный токен B
+            # Если токен не подходит, продолжаем поиск дальше по цепочке
         
         # Находим токен-голову среди всех токенов предложения
         head_token = None
@@ -714,7 +751,10 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 break
         
         if head_token:
-            return self._find_token_with_dependency_to_root(head_token, root_token, dependents, visited, combined_tokens)
+            result = self._find_token_with_dependency_to_root(head_token, root_token, dependents, visited, combined_tokens)
+            # Если нашли подходящий токен дальше по цепочке, возвращаем его
+            if result and self._is_valid_entity_root_token(result, combined_tokens):
+                return result
         
         return None
 
