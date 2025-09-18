@@ -669,8 +669,8 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         # Обрезаем группу токенов до двоеточия (исключая само двоеточие)
         tokens_before_colon = group_tokens[:colon_index]
         
-        # Получаем остаток после двоеточия (включая само двоеточие)
-        tokens_after_colon = group_tokens[colon_index:]
+        # Получаем остаток после двоеточия (исключая само двоеточие)
+        tokens_after_colon = group_tokens[colon_index + 1:]
         
         # Ищем токен B, который имеет цепочку зависимостей до корневого токена A, начиная с двоеточия
         token_b = self._find_token_with_dependency_to_root(colon_token, root_token, dependents, set(), combined_tokens)
@@ -686,6 +686,12 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             self._add_entity(entities, processed_tokens, tokens_after_colon, entity_id_counter, entity_text, normalized_text, entity_type, token_b)
         else:
             logger.debug(f"Не найден токен B с зависимостью от корневого токена A для двоеточия '{colon_token.text}'")
+            if (len(tokens_before_colon) > 0):
+                # возвращаем всю исходную группу
+                return tokens_before_colon + [colon_token] + tokens_after_colon
+            else:
+                # возвращаем всю исходную группу без двоеточия
+                return tokens_after_colon
         
         # Возвращаем токены до двоеточия для изменения исходной группы
         return tokens_before_colon
