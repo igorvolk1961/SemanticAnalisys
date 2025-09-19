@@ -49,8 +49,13 @@ class FragmentTextUpdateStage(BaseFragmentStage):
             # Проверяем кэш (метод _load_from_cache уже учитывает флаг force_restart)
             cached_result = self._load_from_cache(state, cache_key)
             if cached_result:
-                state.updated_text = cached_result.get('updated_text', state.content)
-                state.updated_linguistic_analysis = LinguisticAnalysisResult(**cached_result.get('updated_linguistic_analysis', {}))
+                # Загружаем LinguisticAnalysisResult из кэша
+                state.updated_linguistic_analysis = LinguisticAnalysisResult(**cached_result)
+                # Для updated_text используем текст из токенов или исходный текст
+                if state.updated_linguistic_analysis and state.updated_linguistic_analysis.tokens:
+                    state.updated_text = self._join_tokens_with_spaces(state.updated_linguistic_analysis.tokens)
+                else:
+                    state.updated_text = state.content
                 state.current_stage = self.stage_name
                 self._log_stage_end(state)
                 return state
@@ -64,11 +69,9 @@ class FragmentTextUpdateStage(BaseFragmentStage):
                 state.updated_linguistic_analysis = state.linguistic_analysis
                 state.current_stage = self.stage_name
                 
-                # Сохраняем результат в кэш
-                self._save_to_cache(state, cache_key, {
-                    'updated_text': state.updated_text,
-                    'updated_linguistic_analysis': state.updated_linguistic_analysis.dict() if state.updated_linguistic_analysis else {}
-                })
+                # Сохраняем результат в кэш (только LinguisticAnalysisResult)
+                if state.updated_linguistic_analysis:
+                    self._save_to_cache(state, cache_key, state.updated_linguistic_analysis.dict())
                 
                 self._log_stage_end(state)
                 return state
@@ -101,11 +104,9 @@ class FragmentTextUpdateStage(BaseFragmentStage):
             state.updated_linguistic_analysis = updated_linguistic_analysis
             state.current_stage = self.stage_name
             
-            # Сохраняем результат в кэш
-            self._save_to_cache(state, cache_key, {
-                'updated_text': state.updated_text,
-                'updated_linguistic_analysis': state.updated_linguistic_analysis.dict() if state.updated_linguistic_analysis else {}
-            })
+            # Сохраняем результат в кэш (только LinguisticAnalysisResult)
+            if state.updated_linguistic_analysis:
+                self._save_to_cache(state, cache_key, state.updated_linguistic_analysis.dict())
             
             logger.info(f"Текст обновлен. Применено замен: {len(all_replacements)}")
             
