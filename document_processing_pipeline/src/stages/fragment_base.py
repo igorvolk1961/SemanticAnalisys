@@ -27,6 +27,7 @@ class BaseFragmentStage(ABC):
         "simple_ellipsis": "EllipsisResult",
         "llm_ellipsis": "EllipsisResult",
         "text_update": "LinguisticAnalysisResult",
+        "special_processing": "LinguisticAnalysisResult",
         "rule_based_roles": "RoleExtractionResult",
         "ner_spacy": "NERResult",
         "zeroshot_classification": "ClassificationResult",

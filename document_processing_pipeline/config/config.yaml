@@ -75,14 +75,15 @@ pipeline:
     simple_ellipsis: true               # 4. Простой эллипсис
     llm_ellipsis: true                  # 5. LLM эллипсис
     text_update: true                   # 6. Обновление текста на основе замен
-    rule_based_actions: true            # 7. Правила действий
-    entity_builder: true                # 8. Построение сущностей
-    ner_spacy: false                    # 9. NER SpaCy - ОТКЛЮЧЕНО
-    zeroshot_classification: false      # 10. Классификация - ОТКЛЮЧЕНО
-    llm_actions: false                  # 11. LLM действия - ОТКЛЮЧЕНО
-    syntactic_parsing: false            # 12. Синтаксический парсинг - ОТКЛЮЧЕНО
-    rule_based_roles: true              # 13. Правила ролей
-    llm_roles: false                    # 14. LLM роли - ОТКЛЮЧЕНО
+    special_processing: true            # 7. Специальная обработка
+    rule_based_actions: true            # 8. Правила действий
+    entity_builder: true                # 9. Построение сущностей
+    ner_spacy: false                    # 10. NER SpaCy - ОТКЛЮЧЕНО
+    zeroshot_classification: false      # 11. Классификация - ОТКЛЮЧЕНО
+    llm_actions: false                  # 12. LLM действия - ОТКЛЮЧЕНО
+    syntactic_parsing: false            # 13. Синтаксический парсинг - ОТКЛЮЧЕНО
+    rule_based_roles: true              # 14. Правила ролей
+    llm_roles: false                    # 15. LLM роли - ОТКЛЮЧЕНО
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:

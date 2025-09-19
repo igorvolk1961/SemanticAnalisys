@@ -15,14 +15,15 @@ class FragmentProcessingStage(str, Enum):
     SIMPLE_ELLIPSIS = "simple_ellipsis"           # 4. Простое разрешение эллипсисов
     LLM_ELLIPSIS = "llm_ellipsis"                 # 5. LLM разрешение эллипсисов
     TEXT_UPDATE = "text_update"                   # 6. Обновление текста на основе замен
-    NER_SPACY = "ner_spacy"                       # 7. NER SpaCy
-    ZEROSHOT_CLASSIFICATION = "zeroshot_classification"  # 8. Zero-shot классификация
-    RULE_BASED_ACTIONS = "rule_based_actions"     # 9. Правила для действий-существительных
-    ENTITY_BUILDER = "entity_builder"             # 10. Сборка сущностей из токенов
-    LLM_ACTIONS = "llm_actions"                   # 11. LLM для действий-существительных
-    SYNTACTIC_PARSING = "syntactic_parsing"       # 12. Синтаксический парсинг SpaCy
-    RULE_BASED_ROLES = "rule_based_roles"         # 13. Правила для ролей участников
-    LLM_ROLES = "llm_roles"                       # 14. LLM для ролей участников
+    SPECIAL_PROCESSING = "special_processing"     # 7. Специальная обработка
+    NER_SPACY = "ner_spacy"                       # 8. NER SpaCy
+    ZEROSHOT_CLASSIFICATION = "zeroshot_classification"  # 9. Zero-shot классификация
+    RULE_BASED_ACTIONS = "rule_based_actions"     # 10. Правила для действий-существительных
+    ENTITY_BUILDER = "entity_builder"             # 11. Сборка сущностей из токенов
+    LLM_ACTIONS = "llm_actions"                   # 12. LLM для действий-существительных
+    SYNTACTIC_PARSING = "syntactic_parsing"       # 13. Синтаксический парсинг SpaCy
+    RULE_BASED_ROLES = "rule_based_roles"         # 14. Правила для ролей участников
+    LLM_ROLES = "llm_roles"                       # 15. LLM для ролей участников
 
 
 class LinguisticAnalysisResult(BaseModel):
@@ -133,6 +134,7 @@ class FragmentProcessingState(BaseModel):
     simple_ellipsis: Optional[EllipsisResult] = Field(None, description="Простое разрешение эллипсисов")
     llm_ellipsis: Optional[EllipsisResult] = Field(None, description="LLM разрешение эллипсисов")
     text_update: Optional[LinguisticAnalysisResult] = Field(None, description="Обновление текста на основе замен")
+    special_processing: Optional[LinguisticAnalysisResult] = Field(None, description="Специальная обработка")
     updated_text: Optional[str] = Field(None, description="Обновленный текст фрагмента после применения замен")
     updated_linguistic_analysis: Optional[LinguisticAnalysisResult] = Field(None, description="Обновленный лингвистический анализ")
     ner_spacy: Optional[EntityRecognitionResult] = Field(None, description="NER SpaCy")

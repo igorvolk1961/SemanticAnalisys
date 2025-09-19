@@ -23,12 +23,13 @@ from stages.fragment_llm_coreference import FragmentLLMCoreferenceStage
 from stages.fragment_simple_ellipsis import FragmentSimpleEllipsisStage
 from stages.fragment_llm_ellipsis_validation import FragmentLLMEllipsisValidationStage
 from stages.fragment_text_update import FragmentTextUpdateStage
+from stages.fragment_special_processing import FragmentSpecialProcessingStage
 from stages.fragment_rule_based_actions import FragmentRuleBasedActionsStage
 from stages.fragment_entity_builder import FragmentEntityBuilderStage
 from stages.fragment_rule_based_roles import FragmentRuleBasedRolesStage
 from config import config
 from constants import (
-    LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS, TEXT_UPDATE,
+    LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS, TEXT_UPDATE, SPECIAL_PROCESSING,
     RULE_BASED_ACTIONS, ENTITY_BUILDER, RULE_BASED_ROLES, LLM_ACTIONS, NER_SPACY, ZEROSHOT_CLASSIFICATION, 
     SYNTACTIC_PARSING, LLM_ROLES,
     ALL_STAGES_ORDER, FRAGMENT_STAGES
@@ -61,6 +62,7 @@ class FragmentProcessingPipeline:
             SIMPLE_ELLIPSIS: FragmentSimpleEllipsisStage,
             LLM_ELLIPSIS: FragmentLLMEllipsisValidationStage,
             TEXT_UPDATE: FragmentTextUpdateStage,
+            SPECIAL_PROCESSING: FragmentSpecialProcessingStage,
             RULE_BASED_ACTIONS: FragmentRuleBasedActionsStage,
             ENTITY_BUILDER: FragmentEntityBuilderStage,
             RULE_BASED_ROLES: FragmentRuleBasedRolesStage,

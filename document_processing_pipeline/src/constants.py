@@ -15,6 +15,7 @@ LLM_COREFERENCE = "llm_coreference"
 SIMPLE_ELLIPSIS = "simple_ellipsis"
 LLM_ELLIPSIS = "llm_ellipsis"
 TEXT_UPDATE = "text_update"
+SPECIAL_PROCESSING = "special_processing"
 NER_SPACY = "ner_spacy"
 ZEROSHOT_CLASSIFICATION = "zeroshot_classification"
 RULE_BASED_ACTIONS = "rule_based_actions"
@@ -39,14 +40,15 @@ ALL_STAGES_ORDER = [
     SIMPLE_ELLIPSIS,          # 4. Простая эллипсис
     LLM_ELLIPSIS,             # 5. LLM эллипсис
     TEXT_UPDATE,              # 6. Обновление текста на основе замен
-    RULE_BASED_ACTIONS,       # 7. Правила действий
-    ENTITY_BUILDER,           # 8. Построение сущностей
-    NER_SPACY,                # 9. NER SpaCy
-    ZEROSHOT_CLASSIFICATION,  # 10. Классификация
-    LLM_ACTIONS,              # 11. LLM действия
-    SYNTACTIC_PARSING,        # 12. Синтаксический парсинг
-    RULE_BASED_ROLES,         # 13. Правила ролей
-    LLM_ROLES                 # 14. LLM роли
+    SPECIAL_PROCESSING,       # 7. Специальная обработка
+    RULE_BASED_ACTIONS,       # 8. Правила действий
+    ENTITY_BUILDER,           # 9. Построение сущностей
+    NER_SPACY,                # 10. NER SpaCy
+    ZEROSHOT_CLASSIFICATION,  # 11. Классификация
+    LLM_ACTIONS,              # 12. LLM действия
+    SYNTACTIC_PARSING,        # 13. Синтаксический парсинг
+    RULE_BASED_ROLES,         # 14. Правила ролей
+    LLM_ROLES                 # 15. LLM роли
 ]
 
 # Дополнительные этапы (убрано - кэширование происходит на уровне отдельных этапов)
@@ -59,12 +61,13 @@ FRAGMENT_STAGES = [
     SIMPLE_ELLIPSIS,          # 4. Простая эллипсис
     LLM_ELLIPSIS,             # 5. LLM эллипсис
     TEXT_UPDATE,              # 6. Обновление текста на основе замен
-    RULE_BASED_ACTIONS,       # 7. Правила действий
-    ENTITY_BUILDER,           # 8. Построение сущностей
-    NER_SPACY,                # 9. NER SpaCy
-    ZEROSHOT_CLASSIFICATION,  # 10. Классификация
-    LLM_ACTIONS,              # 11. LLM действия
-    SYNTACTIC_PARSING,        # 12. Синтаксический парсинг
-    RULE_BASED_ROLES,         # 13. Правила ролей
-    LLM_ROLES                 # 14. LLM роли
+    SPECIAL_PROCESSING,       # 7. Специальная обработка
+    RULE_BASED_ACTIONS,       # 8. Правила действий
+    ENTITY_BUILDER,           # 9. Построение сущностей
+    NER_SPACY,                # 10. NER SpaCy
+    ZEROSHOT_CLASSIFICATION,  # 11. Классификация
+    LLM_ACTIONS,              # 12. LLM действия
+    SYNTACTIC_PARSING,        # 13. Синтаксический парсинг
+    RULE_BASED_ROLES,         # 14. Правила ролей
+    LLM_ROLES                 # 15. LLM роли
 ]
