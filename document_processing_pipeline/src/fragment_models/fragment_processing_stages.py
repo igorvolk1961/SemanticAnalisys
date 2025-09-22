@@ -44,6 +44,28 @@ class LinguisticAnalysisResult(BaseModel):
     # Информация о совместимости и объединении токенов
     compatibility_issues: List[str] = Field(default_factory=list, description="Проблемы совместимости между SpaCy и Slovnet")
     merge_operations: List[Dict[str, Any]] = Field(default_factory=list, description="Операции объединения токенов")
+    
+    def __init__(self, **data):
+        super().__init__(**data)
+        # Кэш для индексов (не сохраняется в кэш, создается динамически)
+        self._tokens_by_global_id: Optional[Dict[int, Dict[str, Any]]] = None
+        self._tokens_by_spacy_index: Optional[Dict[str, Dict[str, Any]]] = None
+    
+    @property
+    def tokens_by_global_id(self) -> Dict[int, Dict[str, Any]]:
+        """Получает индекс токенов по global_id, создавая его при необходимости"""
+        if self._tokens_by_global_id is None:
+            from utils.token_indexing_utils import create_token_indexes
+            self._tokens_by_global_id, self._tokens_by_spacy_index = create_token_indexes(self.tokens)
+        return self._tokens_by_global_id
+    
+    @property
+    def tokens_by_spacy_index(self) -> Dict[str, Dict[str, Any]]:
+        """Получает индекс токенов по spacy_index, создавая его при необходимости"""
+        if self._tokens_by_spacy_index is None:
+            from utils.token_indexing_utils import create_token_indexes
+            self._tokens_by_global_id, self._tokens_by_spacy_index = create_token_indexes(self.tokens)
+        return self._tokens_by_spacy_index
 
 
 class CoreferenceResult(BaseModel):

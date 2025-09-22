@@ -16,7 +16,7 @@ from fragment_models.fragment_processing_stages import (
     RoleExtractionResult
 )
 from .fragment_base import BaseFragmentStage
-from utils.linguistic_analysis_utils import get_tokens, get_sentences
+from utils.linguistic_analysis_utils import get_tokens, get_sentences, get_linguistic_analysis
 from config import config
 
 
@@ -77,8 +77,12 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             tokens = get_tokens(state)
             sentences = get_sentences(state)
             
+            # Получаем индексы из лингвистического анализа
+            linguistic_analysis = get_linguistic_analysis(state)
+            tokens_by_global_id = linguistic_analysis.tokens_by_global_id
+            
             # Обогащаем сущности ролями
-            enriched_entities = self._extract_roles(state.entity_builder.entities, tokens, sentences)
+            enriched_entities = self._extract_roles(state.entity_builder.entities, tokens, sentences, tokens_by_global_id)
             
             # Определяем, нужна ли LLM обработка (есть ли сущности с неопределенными ролями)
             needs_llm_resolution = any(
@@ -106,13 +110,9 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             self._handle_error(state, e)
             return state
 
-    def _extract_roles(self, entities: List[Dict], tokens: List[Dict], sentences: List[Dict]) -> List[Dict]:
+    def _extract_roles(self, entities: List[Dict], tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
         """Обогащает сущности информацией о ролях"""
         enriched_entities = []
-        
-        # Создаем индекс для быстрого поиска токенов по global_id
-        from utils.token_indexing_utils import create_token_indexes
-        tokens_by_global_id, _ = create_token_indexes(tokens)
         
         for entity in entities:
             entity_id = entity.get("entity_id")

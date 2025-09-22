@@ -82,10 +82,15 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 self._handle_error(state, Exception("Отсутствуют результаты лингвистического анализа"))
                 return state
             
+            # Получаем индексы из лингвистического анализа
+            linguistic_analysis = get_linguistic_analysis(state)
+            tokens_by_global_id = linguistic_analysis.tokens_by_global_id
+            
             # Строим сущности из токенов (используем актуальные результаты)
             entities_result = self._build_entities_from_tokens(
                 get_tokens(state), 
-                get_sentences(state)
+                get_sentences(state),
+                tokens_by_global_id
             )
             
             # Создаем результат
@@ -116,12 +121,12 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return state
     
-    def _build_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict]) -> Dict:
+    def _build_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> Dict:
         """Строит сущности и действия из готовых токенов"""
         logger.info("=== Сборка сущностей и действий ===")
         
         # Извлекаем сущности из готовых токенов
-        entities_result = self._extract_entities_from_tokens(tokens, sentences)
+        entities_result = self._extract_entities_from_tokens(tokens, sentences, tokens_by_global_id)
         
         # Извлекаем действия из токенов
         actions_result = self._extract_actions_from_tokens(tokens, sentences)
@@ -168,15 +173,11 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             'token_action_mapping': actions_result.get('token_action_mapping', {})
         }
     
-    def _extract_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict]) -> Dict:
+    def _extract_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> Dict:
         """Извлекает сущности из готовых токенов (адаптация под логику entities.py)"""
         entities = []
         entity_id_counter = 1
         processed_tokens = set()
-        
-        # Создаем индекс для быстрого поиска токенов по global_id
-        from utils.token_indexing_utils import create_token_indexes
-        tokens_by_global_id, _ = create_token_indexes(tokens)
         
         # Преобразуем предложения в словарь для удобства
         sentences_dict = {}

@@ -93,23 +93,18 @@ def create_linguistic_analysis_result_with_indexes(tokens: List[Dict[str, Any]],
 
 def load_linguistic_analysis_result_from_cache(cached_data: Dict[str, Any]) -> 'LinguisticAnalysisResult':
     """
-    Загружает LinguisticAnalysisResult из кэша с автоматическим созданием индексов
+    Загружает LinguisticAnalysisResult из кэша
     
     Args:
         cached_data: Данные из кэша
         
     Returns:
-        LinguisticAnalysisResult с индексами
+        LinguisticAnalysisResult (индексы создаются динамически при обращении)
     """
     from fragment_models.fragment_processing_stages import LinguisticAnalysisResult
     
     # Создаем объект из кэша
     result = LinguisticAnalysisResult(**cached_data)
-    
-    # Если индексы отсутствуют или пусты, создаем их заново
-    if not result.tokens_by_global_id or not result.tokens_by_spacy_index:
-        logger.info("Индексы токенов отсутствуют в кэше, создаем их заново")
-        result.tokens_by_global_id, result.tokens_by_spacy_index = create_token_indexes(result.tokens)
     
     return result
 

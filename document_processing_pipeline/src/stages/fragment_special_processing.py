@@ -9,7 +9,7 @@ from typing import List, Dict, Any
 from .fragment_base import BaseFragmentStage
 from fragment_models.fragment_processing_stages import FragmentProcessingState, LinguisticAnalysisResult, FragmentProcessingStage
 from .fragment_linguistic_analysis import FragmentLinguisticAnalysisStage
-from utils.linguistic_analysis_utils import get_tokens, get_sentences, get_current_text
+from utils.linguistic_analysis_utils import get_tokens, get_sentences, get_current_text, get_linguistic_analysis
 
 
 class FragmentSpecialProcessingStage(BaseFragmentStage):
@@ -59,10 +59,14 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
                 self._handle_error(state, Exception("Нет текста для обработки"))
                 return state
             
+            # Получаем индексы из лингвистического анализа
+            linguistic_analysis = get_linguistic_analysis(state)
+            tokens_by_global_id = linguistic_analysis.tokens_by_global_id
+            
             logger.debug(f"Обрабатываем текст: {updated_text[:100]}...")
             
             # Выполняем специальную обработку
-            processed_text = self._add_missing_circumstances(updated_text, tokens, sentences)
+            processed_text = self._add_missing_circumstances(updated_text, tokens, sentences, tokens_by_global_id)
             
             if processed_text != updated_text and processed_text is not None:
                 # Создаем временное состояние для анализа обработанного текста
@@ -98,7 +102,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         self._log_stage_end(state)
         return state
     
-    def _add_missing_circumstances(self, text: str, tokens: List[Dict], sentences: List[Dict]) -> str:
+    def _add_missing_circumstances(self, text: str, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> str:
         """
         Добавляет отсутствующие обстоятельства к размноженным глаголам.
         
@@ -123,7 +127,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             sentence_tokens = self._get_sentence_tokens(sentence, tokens)
             
             # Обрабатываем предложение
-            processed_tokens = self._process_sentence_with_colon(sentence, sentence_tokens)
+            processed_tokens = self._process_sentence_with_colon(sentence, sentence_tokens, tokens_by_global_id)
             
             # Конвертируем обратно в текст
             if processed_tokens:
@@ -136,7 +140,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         
         return result_text
     
-    def _process_sentence_with_colon(self, sentence: Dict, sentence_tokens: List[Dict]) -> List[Dict]:
+    def _process_sentence_with_colon(self, sentence: Dict, sentence_tokens: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
         """
         Обрабатывает предложение с двоеточием, добавляя обстоятельства к размноженным глаголам.
         
@@ -186,7 +190,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             # Добавляем обстоятельства к остальным глаголам
             for verb in verb_group[1:]:
                 processed_tokens = self._insert_circumstances_before_verb_in_tokens(
-                    processed_tokens, verb, circumstances
+                    processed_tokens, verb, circumstances, tokens_by_global_id
                 )
         
         return processed_tokens
@@ -221,7 +225,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         # Упорядочиваем обстоятельства по их позиции в предложении
         return sorted(circumstances, key=lambda x: x.get('spacy_index', 0))
     
-    def _insert_circumstances_before_verb_in_tokens(self, tokens: List[Dict], verb_token: Dict, circumstances: List[Dict]) -> List[Dict]:
+    def _insert_circumstances_before_verb_in_tokens(self, tokens: List[Dict], verb_token: Dict, circumstances: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
         """
         Вставляет обстоятельства перед глаголом в список токенов.
         
@@ -229,16 +233,13 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             tokens: Список токенов
             verb_token: Глагол, перед которым нужно вставить
             circumstances: Обстоятельства для вставки
+            tokens_by_global_id: Индекс токенов по global_id для быстрого поиска
             
         Returns:
             Обновленный список токенов
         """
         if not circumstances:
             return tokens
-            
-        # Создаем индекс для быстрого поиска токенов по global_id
-        from utils.token_indexing_utils import create_token_indexes
-        tokens_by_global_id, _ = create_token_indexes(tokens)
         
         # Находим позицию глагола в списке токенов
         verb_global_id = verb_token.get('global_id')
