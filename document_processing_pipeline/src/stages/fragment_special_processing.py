@@ -4,12 +4,11 @@
 
 import re
 from loguru import logger
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple
 
 from .fragment_base import BaseFragmentStage
 from fragment_models.fragment_processing_stages import FragmentProcessingState, LinguisticAnalysisResult, FragmentProcessingStage
-from .fragment_linguistic_analysis import FragmentLinguisticAnalysisStage
-from utils.linguistic_analysis_utils import get_tokens, get_sentences, get_current_text, get_linguistic_analysis
+from utils.linguistic_analysis_utils import get_tokens, get_sentences, get_linguistic_analysis
 
 
 class FragmentSpecialProcessingStage(BaseFragmentStage):
@@ -17,6 +16,8 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
     
     def __init__(self):
         super().__init__(FragmentProcessingStage.SPECIAL_PROCESSING)
+        # Инициализируем этап лингвистического анализа для переанализа
+        from .fragment_linguistic_analysis import FragmentLinguisticAnalysisStage
         self.linguistic_analysis_stage = FragmentLinguisticAnalysisStage()
     
     async def process(self, state: FragmentProcessingState) -> FragmentProcessingState:
@@ -51,40 +52,39 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         
         try:
             # Получаем актуальные данные с помощью утилит
-            updated_text = get_current_text(state)
             tokens = get_tokens(state)
             sentences = get_sentences(state)
             
-            if not updated_text:
-                self._handle_error(state, Exception("Нет текста для обработки"))
+            if not tokens:
+                self._handle_error(state, Exception("Нет токенов для обработки"))
                 return state
             
             # Получаем индексы из лингвистического анализа
             linguistic_analysis = get_linguistic_analysis(state)
             tokens_by_global_id = linguistic_analysis.tokens_by_global_id
             
-            logger.debug(f"Обрабатываем текст: {updated_text[:100]}...")
+            logger.debug(f"Обрабатываем {len(tokens)} токенов...")
             
             # Выполняем специальную обработку
-            processed_text = self._add_missing_circumstances(updated_text, tokens, sentences, tokens_by_global_id)
+            updated_text, tokens_changed = self._add_missing_circumstances(tokens, sentences, tokens_by_global_id)
             
-            if processed_text != updated_text and processed_text is not None:
-                # Создаем временное состояние для анализа обработанного текста
+            if tokens_changed:
+                logger.info(f"Токены изменились, запускаем лингвистический анализ заново")
+                # Создаем временное состояние для анализа
                 temp_state = FragmentProcessingState(
                     document_id=state.document_id,
                     global_fragment_number=state.global_fragment_number,
                     fragment_number=state.fragment_number,
                     topic=state.topic,
-                    content=processed_text,
+                    content=updated_text,
                     fragment_id=state.fragment_id,
                     current_stage=FragmentProcessingStage.LINGUISTIC_ANALYSIS
                 )
-                
                 # Выполняем лингвистический анализ без сохранения в кэш
                 temp_state = await self.linguistic_analysis_stage.process(temp_state, save_to_cache=False)
                 processed_linguistic_analysis = temp_state.linguistic_analysis
             else:
-                logger.info("Текст не изменился, используем существующий лингвистический анализ")
+                logger.info("Токены не изменились, используем существующий лингвистический анализ")
                 processed_linguistic_analysis = state.linguistic_analysis
             
             # Сохраняем результат
@@ -102,43 +102,70 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         self._log_stage_end(state)
         return state
     
-    def _add_missing_circumstances(self, text: str, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> str:
+    def _add_missing_circumstances(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> Tuple[str, bool]:
         """
         Добавляет отсутствующие обстоятельства к размноженным глаголам.
         
         Args:
-            text: Исходный текст
             tokens: Список токенов
             sentences: Список предложений
+            tokens_by_global_id: Индекс токенов по global_id
             
         Returns:
-            Обработанный текст
+            Tuple[новый текст, признак изменения токенов]
         """
-        result_text = text
+        updated_tokens = tokens.copy()
+        updated_sentences = sentences.copy()
+        tokens_changed = False
         
         # Обрабатываем только предложения с двоеточием
-        for sentence in sentences:
+        for sentence_idx, sentence in enumerate(sentences):
             if ':' not in sentence.get('text', ''):
                 continue
                 
             logger.debug(f"Обрабатываем предложение с двоеточием: {sentence.get('text', '')[:50]}...")
             
             # Получаем токены для этого предложения
-            sentence_tokens = self._get_sentence_tokens(sentence, tokens)
+            sentence_tokens = self._get_sentence_tokens(sentence, updated_tokens)
             
             # Обрабатываем предложение
             processed_tokens = self._process_sentence_with_colon(sentence, sentence_tokens, tokens_by_global_id)
             
-            # Конвертируем обратно в текст
-            if processed_tokens:
-                new_sentence_text = self._tokens_to_text(processed_tokens)
-                old_sentence_text = sentence.get('text', '')
-                
-                if new_sentence_text != old_sentence_text:
-                    logger.debug(f"Заменяем: '{old_sentence_text}' -> '{new_sentence_text}'")
-                    result_text = result_text.replace(old_sentence_text, new_sentence_text)
+            # Обновляем токены в общем списке
+            if processed_tokens and len(processed_tokens) != len(sentence_tokens):
+                # Находим индексы токенов предложения в общем списке
+                sentence_token_ids = sentence.get('tokens', [])
+                if sentence_token_ids:
+                    # Заменяем токены предложения на обработанные
+                    for i, token_id in enumerate(sentence_token_ids):
+                        if i < len(processed_tokens) and token_id < len(updated_tokens):
+                            updated_tokens[token_id] = processed_tokens[i]
+                    
+                    # Обновляем текст предложения
+                    new_sentence_text = self._tokens_to_text(processed_tokens)
+                    updated_sentences[sentence_idx] = {
+                        **sentence,
+                        'text': new_sentence_text
+                    }
+                    
+                    tokens_changed = True
         
-        return result_text
+        # Формируем новый текст из обновленных предложений
+        new_text = self._sentences_to_text(updated_sentences)
+        
+        return new_text, tokens_changed
+    
+    def _sentences_to_text(self, sentences: List[Dict]) -> str:
+        """
+        Преобразует список предложений в текст.
+        
+        Args:
+            sentences: Список предложений
+            
+        Returns:
+            Объединенный текст
+        """
+        return ' '.join(sentence.get('text', '') for sentence in sentences)
     
     def _process_sentence_with_colon(self, sentence: Dict, sentence_tokens: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
         """

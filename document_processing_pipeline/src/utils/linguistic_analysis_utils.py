@@ -19,8 +19,8 @@ def get_linguistic_analysis(state: 'FragmentProcessingState') -> 'LinguisticAnal
         return state.special_processing
     
     # Затем проверяем результаты обновления текста
-    if hasattr(state, 'updated_linguistic_analysis') and state.updated_linguistic_analysis is not None:
-        return state.updated_linguistic_analysis
+    if hasattr(state, 'text_update') and state.text_update is not None:
+        return state.text_update
     
     # В крайнем случае возвращаем оригинальные результаты
     return state.linguistic_analysis

@@ -314,7 +314,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     entity_id_counter += 1
         
         
-        entities = self._merge_duplicate_entities(entities)
+#      entities = self._merge_duplicate_entities(entities)
         
         # Подсчитываем типы сущностей
         entity_types = {}
