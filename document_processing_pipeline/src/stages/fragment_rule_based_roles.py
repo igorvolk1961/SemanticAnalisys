@@ -110,6 +110,10 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         """Обогащает сущности информацией о ролях"""
         enriched_entities = []
         
+        # Создаем индекс для быстрого поиска токенов по global_id
+        from utils.token_indexing_utils import create_token_indexes
+        tokens_by_global_id, _ = create_token_indexes(tokens)
+        
         for entity in entities:
             entity_id = entity.get("entity_id")
             entity_text = entity.get("text", "")
@@ -120,10 +124,13 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             
             # Находим корневой токен сущности
             root_token = None
-            for token in tokens:
-                if f"t_{token.get('global_id', '')}" == root_token_id:
-                    root_token = token
-                    break
+            # Извлекаем числовой global_id из root_token_id (формат: "t_123")
+            try:
+                if root_token_id.startswith("t_"):
+                    root_global_id_num = int(root_token_id[2:])
+                    root_token = tokens_by_global_id.get(root_global_id_num)
+            except (ValueError, IndexError):
+                logger.warning(f"Не удалось извлечь global_id из '{root_token_id}'")
             
             if not root_token:
                 logger.warning(f"Не найден корневой токен {root_token_id} для сущности {entity_id}: {entity_text}")
@@ -141,7 +148,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             enriched_entity["action_id"] = action_id
             
             # Определяем залог действия
-            voice = self._determine_voice(action_id, tokens)
+            voice = self._determine_voice(action_id, tokens, tokens_by_global_id)
             
             # Определяем роль для корневого токена (роль сущности)
             role_info = self._determine_role(root_token, action_id, voice, tokens)
@@ -156,15 +163,22 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         
         return enriched_entities
 
-    def _find_entity_tokens(self, entity: Dict, tokens: List[Dict]) -> List[Dict]:
+    def _find_entity_tokens(self, entity: Dict, tokens: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
         """Находит токены, принадлежащие сущности"""
         entity_tokens = []
         entity_token_ids = entity.get("token_ids", [])
         
-        for token in tokens:
-            token_id = f"t_{token.get('global_id', '')}"
-            if token_id in entity_token_ids:
-                entity_tokens.append(token)
+        for token_id in entity_token_ids:
+            # Извлекаем числовой global_id из token_id (формат: "t_123")
+            try:
+                if token_id.startswith("t_"):
+                    global_id_num = int(token_id[2:])
+                    token = tokens_by_global_id.get(global_id_num)
+                    if token:
+                        entity_tokens.append(token)
+            except (ValueError, IndexError):
+                logger.warning(f"Не удалось извлечь global_id из '{token_id}'")
+        
         return entity_tokens
 
     def _find_related_action(self, token: Dict, tokens: List[Dict], sentences: List[Dict]) -> Optional[str]:
@@ -181,15 +195,22 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         
         return None
 
-    def _determine_voice(self, action_id: str, tokens: List[Dict]) -> str:
+    def _determine_voice(self, action_id: str, tokens: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> str:
         """Определяет залог действия"""
-        for token in tokens:
-            if f"a_{token.get('global_id', '')}" == action_id:
-                # Используем атрибут voice токена
-                voice = token.get("voice", "").lower()
-                if voice in ["pass", "passive"]:
-                    return "passive"
-                return "active"
+        # Извлекаем числовой global_id из action_id (формат: "a_123")
+        try:
+            if action_id.startswith("a_"):
+                global_id_num = int(action_id[2:])
+                token = tokens_by_global_id.get(global_id_num)
+                if token:
+                    # Используем атрибут voice токена
+                    voice = token.get("voice", "").lower()
+                    if voice in ["pass", "passive"]:
+                        return "passive"
+                    return "active"
+        except (ValueError, IndexError):
+            logger.warning(f"Не удалось извлечь global_id из '{action_id}'")
+        
         return "active"
 
     def _find_preposition_for_token(self, token: Dict, tokens: List[Dict]) -> Optional[str]:

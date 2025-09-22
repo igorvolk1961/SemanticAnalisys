@@ -60,65 +60,6 @@ def get_token_by_global_id(tokens_by_global_id: Dict[int, Dict[str, Any]], globa
     return tokens_by_global_id.get(global_id)
 
 
-def get_token_by_spacy_index(tokens_by_spacy_index: Dict[str, Dict[str, Any]], 
-                                 spacy_index: int, sentence_id: int = None) -> Optional[Dict[str, Any]]:
-    """
-    Получает токен по spacy_index за O(1)
-    
-    Args:
-        tokens_by_spacy_index: Индекс токенов по "sentence_id_spacy_index"
-        spacy_index: Глобальный индекс токена в документе SpaCy
-        sentence_id: ID предложения (опционально, если не указан, ищет по всем предложениям)
-        
-    Returns:
-        Токен или None, если не найден
-    """
-    if sentence_id is not None:
-        key = f"{sentence_id}_{spacy_index}"
-        return tokens_by_spacy_index.get(key)
-    else:
-        # Если sentence_id не указан, ищем по всем предложениям
-        for key, token in tokens_by_spacy_index.items():
-            if key.endswith(f"_{spacy_index}"):
-                return token
-        return None
-
-
-def get_head_token_by_spacy_head(tokens_by_spacy_index: Dict[str, Dict[str, Any]], 
-                                spacy_head: int, sentence_id: int = None) -> Optional[Dict[str, Any]]:
-    """
-    Получает токен-голову по spacy_head за O(1)
-    
-    Args:
-        tokens_by_spacy_index: Индекс токенов по "sentence_id_spacy_index"
-        spacy_head: Глобальный индекс головного токена в документе SpaCy
-        sentence_id: ID предложения (опционально, если не указан, ищет по всем предложениям)
-        
-    Returns:
-        Токен-голова или None, если не найден
-    """
-    return get_token_by_spacy_index(tokens_by_spacy_index, spacy_head, sentence_id)
-
-
-def get_head_global_id_by_spacy_head(tokens_by_spacy_index: Dict[str, Dict[str, Any]], 
-                                    tokens_by_global_id: Dict[int, Dict[str, Any]], 
-                                    spacy_head: int, sentence_id: int = None) -> Optional[int]:
-    """
-    Получает global_id головного токена по spacy_head за O(1)
-    
-    Args:
-        tokens_by_spacy_index: Индекс токенов по "sentence_id_spacy_index"
-        tokens_by_global_id: Индекс токенов по global_id
-        spacy_head: Глобальный индекс головного токена в документе SpaCy
-        sentence_id: ID предложения (опционально, если не указан, ищет по всем предложениям)
-        
-    Returns:
-        global_id головного токена или None, если не найден
-    """
-    head_token = get_head_token_by_spacy_head(tokens_by_spacy_index, spacy_head, sentence_id)
-    if head_token:
-        return _extract_global_id(head_token)
-    return None
 
 
 def create_linguistic_analysis_result_with_indexes(tokens: List[Dict[str, Any]], 

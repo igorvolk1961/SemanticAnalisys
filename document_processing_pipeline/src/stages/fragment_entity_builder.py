@@ -174,6 +174,9 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         entity_id_counter = 1
         processed_tokens = set()
         
+        # Создаем индекс для быстрого поиска токенов по global_id
+        from utils.token_indexing_utils import create_token_indexes
+        tokens_by_global_id, _ = create_token_indexes(tokens)
         
         # Преобразуем предложения в словарь для удобства
         sentences_dict = {}
@@ -206,23 +209,13 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 head_token = None
                 
                 # Ищем токен-голову среди всех токенов документа по индексу SpaCy
-                for doc_token in tokens:
-                    # Получаем global_id токена
-                    doc_token_global_id = int(doc_token.get('global_id', '1').split('_')[1]) if isinstance(doc_token.get('global_id', '1'), str) and '_' in doc_token.get('global_id', '1') else int(doc_token.get('global_id', '1'))
-                    
-                    # Проверяем, соответствует ли этот токен индексу SpaCy
-                    # Для этого нужно найти позицию токена в общем списке
-                    token_position = None
-                    for i, t in enumerate(tokens):
-                        t_global_id = int(t.get('global_id', '1').split('_')[1]) if isinstance(t.get('global_id', '1'), str) and '_' in t.get('global_id', '1') else int(t.get('global_id', '1'))
-                        if t_global_id == doc_token_global_id:
-                            token_position = i
-                            break
-                    
-                    if token_position == spacy_head_idx:
-                        head_global_id = doc_token_global_id
-                        head_token = doc_token
-                        break
+                # spacy_head_idx - это позиция в списке tokens, поэтому используем его напрямую
+                if spacy_head_idx < len(tokens):
+                    head_token = tokens[spacy_head_idx]
+                    head_global_id = int(head_token.get('global_id', '1').split('_')[1]) if isinstance(head_token.get('global_id', '1'), str) and '_' in head_token.get('global_id', '1') else int(head_token.get('global_id', '1'))
+                else:
+                    head_token = None
+                    head_global_id = None
                 
                 if head_global_id is None:
                     raise ValueError(f"Не найден токен-голова с spacy_head_idx {spacy_head_idx} для токена '{token['text']}'")
@@ -376,26 +369,17 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     raise ValueError(f"spacy_head отсутствует для токена '{token['text']}' - это ошибка в лингвистическом анализе")
                 
                 # Находим токен-голову среди всех токенов документа по индексу SpaCy
+                # spacy_head_idx - это позиция в списке tokens, поэтому используем его напрямую
                 head_global_id = None
                 head_token = None
                 
-                for doc_token in tokens:
-                    doc_token_global_id = int(doc_token.get('global_id', '1').split('_')[1]) if isinstance(doc_token.get('global_id', '1'), str) and '_' in doc_token.get('global_id', '1') else int(doc_token.get('global_id', '1'))
-                    
-                    token_position = None
-                    for i, t in enumerate(tokens):
-                        t_global_id = int(t.get('global_id', '1').split('_')[1]) if isinstance(t.get('global_id', '1'), str) and '_' in t.get('global_id', '1') else int(t.get('global_id', '1'))
-                        if t_global_id == doc_token_global_id:
-                            token_position = i
-                            break
-                    
-                    if token_position == spacy_head_idx:
-                        head_global_id = doc_token_global_id
-                        head_token = SimpleNamespace()
-                        head_token.id = head_global_id
-                        head_token.text = doc_token['text']
-                        head_token.pos = doc_token['pos']
-                        break
+                if spacy_head_idx < len(tokens):
+                    doc_token = tokens[spacy_head_idx]
+                    head_global_id = int(doc_token.get('global_id', '1').split('_')[1]) if isinstance(doc_token.get('global_id', '1'), str) and '_' in doc_token.get('global_id', '1') else int(doc_token.get('global_id', '1'))
+                    head_token = SimpleNamespace()
+                    head_token.id = head_global_id
+                    head_token.text = doc_token['text']
+                    head_token.pos = doc_token['pos']
                 
                 if head_token is None:
                     raise ValueError(f"Не найден токен-голова с индексом {spacy_head_idx} для токена '{token['text']}'")

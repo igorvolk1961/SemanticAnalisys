@@ -193,14 +193,15 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
     
     def _find_circumstances_for_verb(self, verb_token: Dict, sentence_tokens: List[Dict]) -> List[Dict]:
         """
-        Находит обстоятельства (obl зависимости) для глагола, включая их предлоги.
+        Находит обстоятельства (obl зависимости) для глагола, включая все их зависимые токены.
         
         Args:
             verb_token: Глагол-токен
             sentence_tokens: Все токены предложения
             
         Returns:
-            Список токенов-обстоятельств с предлогами, упорядоченных по позиции в предложении
+            Список токенов-обстоятельств со всеми зависимыми токенами (кроме подлежащих), 
+            упорядоченных по позиции в предложении
         """
         circumstances = []
         verb_local_index = verb_token.get('spacy_index')
@@ -211,10 +212,11 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
                 token.get('spacy_dep') == 'obl'):
                 circumstances.append(token)
                 
-                # Ищем предлог для этого обстоятельства
-                preposition = self._find_preposition_for_circumstance(token, sentence_tokens)
-                if preposition:
-                    circumstances.append(preposition)
+                # Ищем все зависимые токены от этого обстоятельства (кроме подлежащих)
+                dependent_tokens = self._find_dependent_tokens_for_circumstance(token, sentence_tokens)
+                if dependent_tokens:
+                    logger.debug(f"Найдены зависимые токены для обстоятельства '{token.get('text', '')}': {[t.get('text', '') for t in dependent_tokens]}")
+                circumstances.extend(dependent_tokens)
         
         # Упорядочиваем обстоятельства по их позиции в предложении
         return sorted(circumstances, key=lambda x: x.get('spacy_index', 0))
@@ -234,16 +236,34 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         if not circumstances:
             return tokens
             
+        # Создаем индекс для быстрого поиска токенов по global_id
+        from utils.token_indexing_utils import create_token_indexes
+        tokens_by_global_id, _ = create_token_indexes(tokens)
+        
         # Находим позицию глагола в списке токенов
-        verb_index = -1
-        for i, token in enumerate(tokens):
-            if token.get('global_id') == verb_token.get('global_id'):
-                verb_index = i
-                break
-                
-        if verb_index == -1:
+        verb_global_id = verb_token.get('global_id')
+        if not verb_global_id:
+            logger.warning(f"У глагола {verb_token.get('text')} отсутствует global_id")
+            return tokens
+            
+        # Извлекаем числовой global_id
+        try:
+            if isinstance(verb_global_id, str) and '_' in verb_global_id:
+                verb_global_id_num = int(verb_global_id.split('_')[1])
+            else:
+                verb_global_id_num = int(verb_global_id)
+        except (ValueError, IndexError):
+            logger.warning(f"Не удалось извлечь числовой global_id из '{verb_global_id}'")
+            return tokens
+            
+        # Находим токен по индексу
+        found_verb_token = tokens_by_global_id.get(verb_global_id_num)
+        if not found_verb_token:
             logger.warning(f"Не найден глагол {verb_token.get('text')} в списке токенов")
             return tokens
+            
+        # Находим позицию глагола в списке токенов
+        verb_index = tokens.index(found_verb_token)
         
         # Ищем последнюю запятую перед глаголом
         comma_index = -1
@@ -305,6 +325,36 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         sentence_tokens = [tokens[token_id] for token_id in sentence_token_ids if token_id < len(tokens)]
         return sentence_tokens
     
+    def _find_dependent_tokens_for_circumstance(self, circumstance_token: Dict, sentence_tokens: List[Dict]) -> List[Dict]:
+        """
+        Находит все зависимые токены от обстоятельства, исключая подлежащие и дополнения 
+        в именительном и винительном падежах.
+        
+        Args:
+            circumstance_token: Токен обстоятельства
+            sentence_tokens: Все токены предложения
+            
+        Returns:
+            Список зависимых токенов (предлоги, определения, дополнения в других падежах и т.д.)
+        """
+        dependent_tokens = []
+        circumstance_local_index = circumstance_token.get('spacy_index')
+        
+        for token in sentence_tokens:
+            # Проверяем, является ли токен зависимым от обстоятельства
+            if token.get('spacy_head') == circumstance_local_index:
+                # Исключаем подлежащие (именительный падеж и винительный падеж, так как Spacy их иногда неправильно определяет)
+                case = token.get('case', '')
+                if case in ['Nom', 'Acc'] or token.get('pos') == 'PUNCT':
+                    logger.debug(f"Пропускаем подлежащее/пунктуацию '{token.get('text', '')}' (case: {case}, pos: {token.get('pos')}) для обстоятельства '{circumstance_token.get('text', '')}'")
+                    continue
+                
+                # Добавляем все остальные зависимые токены
+                logger.debug(f"Добавляем зависимый токен '{token.get('text', '')}' (case: {case}) для обстоятельства '{circumstance_token.get('text', '')}'")
+                dependent_tokens.append(token)
+        
+        return dependent_tokens
+
     def _find_preposition_for_circumstance(self, circumstance_token: Dict, sentence_tokens: List[Dict]) -> Dict:
         """
         Находит предлог для обстоятельства.

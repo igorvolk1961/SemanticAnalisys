@@ -128,10 +128,11 @@ debug:
 #  force_restart_from_stage: "rule_based_roles" # Принудительно перезапустить с указанного этапа (или null)
 #  force_restart_from_stage: "text_update"
 #  force_restart_from_stage: "llm_ellipsis" 
-#  force_restart_from_stage: "simple_ellipsis" 
+  force_restart_from_stage: "simple_ellipsis" 
 #  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "entity_builder" 
-  force_restart_from_stage: "linguistic_analysis" 
+#  force_restart_from_stage: "linguistic_analysis" 
+#  force_restart_from_stage: "special_processing" 
 #  force_restart_from_stage: "topic_fragmentation" 
   verbose_logging: true           # Подробное логирование
   
