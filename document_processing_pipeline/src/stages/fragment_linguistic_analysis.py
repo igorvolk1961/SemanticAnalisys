@@ -188,7 +188,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 "end": token.idx + len(token.text),
                 "head": token.head.i if token.head else None,  # Используем индекс токена-головы
                 "head_pos": token.head.pos_ if token.head else None,
-                "spacy_local_index": i  # Добавляем локальный индекс в SpaCy документе
+                "spacy_index": i  # Добавляем глобальный индекс в SpaCy документе
             })
         
         # Извлекаем предложения
@@ -611,7 +611,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                     'spacy_is_punct': spacy_token.get('is_punct'),
                     'spacy_start': spacy_token.get('start'),
                     'spacy_end': spacy_token.get('end'),
-                    'spacy_local_index': spacy_token.get('spacy_local_index')
+                    'spacy_index': spacy_token.get('spacy_index')
                 })
             else:
                 logger.warning(f"Нет соответствующего токена SpaCy для позиции {i}")

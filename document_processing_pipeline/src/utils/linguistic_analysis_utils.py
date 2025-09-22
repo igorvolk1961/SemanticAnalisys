@@ -55,7 +55,7 @@ def get_current_text(state: 'FragmentProcessingState') -> str:
         tokens = state.special_processing.tokens
         if tokens:
             # Сортируем токены по позиции и объединяем в текст
-            sorted_tokens = sorted(tokens, key=lambda t: t.get('spacy_local_index', 0))
+            sorted_tokens = sorted(tokens, key=lambda t: t.get('spacy_index', 0))
             return ' '.join(token.get('text', '') for token in sorted_tokens if token.get('text'))
     
     # Затем проверяем результаты обновления текста

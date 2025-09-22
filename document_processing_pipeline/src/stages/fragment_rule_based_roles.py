@@ -194,7 +194,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
 
     def _find_preposition_for_token(self, token: Dict, tokens: List[Dict]) -> Optional[str]:
         """Находит предлог, связанный с токеном через синтаксические зависимости"""
-        token_local_index = token.get("spacy_local_index", -1)
+        token_local_index = token.get("spacy_index", -1)
         
         # Ищем токены с зависимостью "case", которые указывают на наш токен
         for t in tokens:

@@ -171,7 +171,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             logger.debug(f"Найдена группа повторяющихся глаголов '{verb_text}': {len(verb_group)} штук")
             
             # Сортируем по позиции в предложении
-            verb_group.sort(key=lambda v: v.get('spacy_local_index', 0))
+            verb_group.sort(key=lambda v: v.get('spacy_index', 0))
             
             # Первый глагол - источник обстоятельств
             first_verb = verb_group[0]
@@ -203,7 +203,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             Список токенов-обстоятельств с предлогами, упорядоченных по позиции в предложении
         """
         circumstances = []
-        verb_local_index = verb_token.get('spacy_local_index')
+        verb_local_index = verb_token.get('spacy_index')
         
         for token in sentence_tokens:
             # Проверяем, является ли токен обстоятельством этого глагола
@@ -217,7 +217,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
                     circumstances.append(preposition)
         
         # Упорядочиваем обстоятельства по их позиции в предложении
-        return sorted(circumstances, key=lambda x: x.get('spacy_local_index', 0))
+        return sorted(circumstances, key=lambda x: x.get('spacy_index', 0))
     
     def _insert_circumstances_before_verb_in_tokens(self, tokens: List[Dict], verb_token: Dict, circumstances: List[Dict]) -> List[Dict]:
         """
@@ -316,7 +316,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         Returns:
             Токен предлога или None, если не найден
         """
-        circumstance_local_index = circumstance_token.get('spacy_local_index')
+        circumstance_local_index = circumstance_token.get('spacy_index')
         
         for token in sentence_tokens:
             # Проверяем, является ли токен предлогом для этого обстоятельства

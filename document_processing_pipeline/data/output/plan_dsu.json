@@ -69,7 +69,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 0,
                         "spacy_end": 3,
-                        "spacy_local_index": 0
+                        "spacy_index": 0
                       },
                       {
                         "text": "обеспечения",
@@ -101,7 +101,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 4,
                         "spacy_end": 15,
-                        "spacy_local_index": 1
+                        "spacy_index": 1
                       },
                       {
                         "text": "управления",
@@ -133,7 +133,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 16,
                         "spacy_end": 26,
-                        "spacy_local_index": 2
+                        "spacy_index": 2
                       },
                       {
                         "text": "строительными",
@@ -164,7 +164,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 27,
                         "spacy_end": 40,
-                        "spacy_local_index": 3
+                        "spacy_index": 3
                       },
                       {
                         "text": "проектами",
@@ -196,7 +196,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 41,
                         "spacy_end": 50,
-                        "spacy_local_index": 4
+                        "spacy_index": 4
                       },
                       {
                         "text": "в",
@@ -214,7 +214,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 51,
                         "spacy_end": 52,
-                        "spacy_local_index": 5
+                        "spacy_index": 5
                       },
                       {
                         "text": "сфере",
@@ -246,7 +246,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 53,
                         "spacy_end": 58,
-                        "spacy_local_index": 6
+                        "spacy_index": 6
                       },
                       {
                         "text": "дорожного",
@@ -278,7 +278,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 59,
                         "spacy_end": 68,
-                        "spacy_local_index": 7
+                        "spacy_index": 7
                       },
                       {
                         "text": "строительства",
@@ -310,7 +310,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 69,
                         "spacy_end": 82,
-                        "spacy_local_index": 8
+                        "spacy_index": 8
                       },
                       {
                         "text": "используются",
@@ -345,7 +345,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 83,
                         "spacy_end": 95,
-                        "spacy_local_index": 9
+                        "spacy_index": 9
                       },
                       {
                         "text": "следующие",
@@ -376,7 +376,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 96,
                         "spacy_end": 105,
-                        "spacy_local_index": 10
+                        "spacy_index": 10
                       },
                       {
                         "text": "виды",
@@ -408,7 +408,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 106,
                         "spacy_end": 110,
-                        "spacy_local_index": 11
+                        "spacy_index": 11
                       },
                       {
                         "text": "связи",
@@ -440,7 +440,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 111,
                         "spacy_end": 116,
-                        "spacy_local_index": 12
+                        "spacy_index": 12
                       },
                       {
                         "text": ":",
@@ -458,7 +458,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 116,
                         "spacy_end": 117,
-                        "spacy_local_index": 13
+                        "spacy_index": 13
                       },
                       {
                         "text": "в",
@@ -476,7 +476,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 118,
                         "spacy_end": 119,
-                        "spacy_local_index": 14
+                        "spacy_index": 14
                       },
                       {
                         "text": "звене",
@@ -508,7 +508,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 120,
                         "spacy_end": 125,
-                        "spacy_local_index": 15
+                        "spacy_index": 15
                       },
                       {
                         "text": "управления",
@@ -540,7 +540,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 126,
                         "spacy_end": 136,
-                        "spacy_local_index": 16
+                        "spacy_index": 16
                       },
                       {
                         "text": "'",
@@ -558,7 +558,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 137,
                         "spacy_end": 138,
-                        "spacy_local_index": 17
+                        "spacy_index": 17
                       },
                       {
                         "text": "региональный",
@@ -591,7 +591,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 138,
                         "spacy_end": 150,
-                        "spacy_local_index": 18
+                        "spacy_index": 18
                       },
                       {
                         "text": "центр",
@@ -623,7 +623,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 151,
                         "spacy_end": 156,
-                        "spacy_local_index": 19
+                        "spacy_index": 19
                       },
                       {
                         "text": "'",
@@ -641,7 +641,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 156,
                         "spacy_end": 157,
-                        "spacy_local_index": 20
+                        "spacy_index": 20
                       },
                       {
                         "text": "—",
@@ -659,7 +659,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 158,
                         "spacy_end": 159,
-                        "spacy_local_index": 21
+                        "spacy_index": 21
                       },
                       {
                         "text": "спутниковый",
@@ -691,7 +691,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 160,
                         "spacy_end": 171,
-                        "spacy_local_index": 22
+                        "spacy_index": 22
                       },
                       {
                         "text": ",",
@@ -709,7 +709,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 171,
                         "spacy_end": 172,
-                        "spacy_local_index": 23
+                        "spacy_index": 23
                       },
                       {
                         "text": "'",
@@ -727,7 +727,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 173,
                         "spacy_end": 174,
-                        "spacy_local_index": 24
+                        "spacy_index": 24
                       },
                       {
                         "text": "региональный",
@@ -760,7 +760,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 174,
                         "spacy_end": 186,
-                        "spacy_local_index": 25
+                        "spacy_index": 25
                       },
                       {
                         "text": "центр",
@@ -792,7 +792,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 187,
                         "spacy_end": 192,
-                        "spacy_local_index": 26
+                        "spacy_index": 26
                       },
                       {
                         "text": "–",
@@ -810,7 +810,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 193,
                         "spacy_end": 194,
-                        "spacy_local_index": 27
+                        "spacy_index": 27
                       },
                       {
                         "text": "районные",
@@ -841,7 +841,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 195,
                         "spacy_end": 203,
-                        "spacy_local_index": 28
+                        "spacy_index": 28
                       },
                       {
                         "text": "управления",
@@ -873,7 +873,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 204,
                         "spacy_end": 214,
-                        "spacy_local_index": 29
+                        "spacy_index": 29
                       },
                       {
                         "text": "'",
@@ -891,7 +891,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 214,
                         "spacy_end": 215,
-                        "spacy_local_index": 30
+                        "spacy_index": 30
                       },
                       {
                         "text": "—",
@@ -909,7 +909,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 216,
                         "spacy_end": 217,
-                        "spacy_local_index": 31
+                        "spacy_index": 31
                       },
                       {
                         "text": "спутниковый",
@@ -941,7 +941,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 218,
                         "spacy_end": 229,
-                        "spacy_local_index": 32
+                        "spacy_index": 32
                       },
                       {
                         "text": ",",
@@ -959,7 +959,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 229,
                         "spacy_end": 230,
-                        "spacy_local_index": 33
+                        "spacy_index": 33
                       },
                       {
                         "text": "'",
@@ -977,7 +977,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 231,
                         "spacy_end": 232,
-                        "spacy_local_index": 34
+                        "spacy_index": 34
                       },
                       {
                         "text": "районные",
@@ -1008,7 +1008,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 232,
                         "spacy_end": 240,
-                        "spacy_local_index": 35
+                        "spacy_index": 35
                       },
                       {
                         "text": "управления",
@@ -1040,7 +1040,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 241,
                         "spacy_end": 251,
-                        "spacy_local_index": 36
+                        "spacy_index": 36
                       },
                       {
                         "text": "–",
@@ -1058,7 +1058,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 252,
                         "spacy_end": 253,
-                        "spacy_local_index": 37
+                        "spacy_index": 37
                       },
                       {
                         "text": "подрядные",
@@ -1089,7 +1089,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 254,
                         "spacy_end": 263,
-                        "spacy_local_index": 38
+                        "spacy_index": 38
                       },
                       {
                         "text": "организации",
@@ -1121,7 +1121,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 264,
                         "spacy_end": 275,
-                        "spacy_local_index": 39
+                        "spacy_index": 39
                       },
                       {
                         "text": "'",
@@ -1139,7 +1139,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 275,
                         "spacy_end": 276,
-                        "spacy_local_index": 40
+                        "spacy_index": 40
                       },
                       {
                         "text": "—",
@@ -1157,7 +1157,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 277,
                         "spacy_end": 278,
-                        "spacy_local_index": 41
+                        "spacy_index": 41
                       },
                       {
                         "text": "спутниковый",
@@ -1189,7 +1189,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 279,
                         "spacy_end": 290,
-                        "spacy_local_index": 42
+                        "spacy_index": 42
                       },
                       {
                         "text": ",",
@@ -1207,7 +1207,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 290,
                         "spacy_end": 291,
-                        "spacy_local_index": 43
+                        "spacy_index": 43
                       },
                       {
                         "text": "радиорелейный",
@@ -1239,7 +1239,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 292,
                         "spacy_end": 305,
-                        "spacy_local_index": 44
+                        "spacy_index": 44
                       },
                       {
                         "text": ",",
@@ -1257,7 +1257,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 305,
                         "spacy_end": 306,
-                        "spacy_local_index": 45
+                        "spacy_index": 45
                       },
                       {
                         "text": "УКВ",
@@ -1289,7 +1289,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 307,
                         "spacy_end": 310,
-                        "spacy_local_index": 46
+                        "spacy_index": 46
                       },
                       {
                         "text": "радиосвязь",
@@ -1321,7 +1321,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 311,
                         "spacy_end": 321,
-                        "spacy_local_index": 47
+                        "spacy_index": 47
                       },
                       {
                         "text": ".",
@@ -1339,7 +1339,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 321,
                         "spacy_end": 322,
-                        "spacy_local_index": 48
+                        "spacy_index": 48
                       },
                       {
                         "text": "Во",
@@ -1357,7 +1357,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 323,
                         "spacy_end": 325,
-                        "spacy_local_index": 49
+                        "spacy_index": 49
                       },
                       {
                         "text": "всех",
@@ -1387,7 +1387,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 326,
                         "spacy_end": 330,
-                        "spacy_local_index": 50
+                        "spacy_index": 50
                       },
                       {
                         "text": "звеньях",
@@ -1419,7 +1419,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 331,
                         "spacy_end": 338,
-                        "spacy_local_index": 51
+                        "spacy_index": 51
                       },
                       {
                         "text": "управления",
@@ -1451,7 +1451,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 339,
                         "spacy_end": 349,
-                        "spacy_local_index": 52
+                        "spacy_index": 52
                       },
                       {
                         "text": "КВ",
@@ -1483,7 +1483,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 350,
                         "spacy_end": 352,
-                        "spacy_local_index": 53
+                        "spacy_index": 53
                       },
                       {
                         "text": "радиосвязь",
@@ -1515,7 +1515,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 353,
                         "spacy_end": 363,
-                        "spacy_local_index": 54
+                        "spacy_index": 54
                       },
                       {
                         "text": "является",
@@ -1550,7 +1550,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 364,
                         "spacy_end": 372,
-                        "spacy_local_index": 55
+                        "spacy_index": 55
                       },
                       {
                         "text": "резервным",
@@ -1582,7 +1582,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 373,
                         "spacy_end": 382,
-                        "spacy_local_index": 56
+                        "spacy_index": 56
                       },
                       {
                         "text": "видом",
@@ -1614,7 +1614,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 383,
                         "spacy_end": 388,
-                        "spacy_local_index": 57
+                        "spacy_index": 57
                       },
                       {
                         "text": "связи",
@@ -1646,7 +1646,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 389,
                         "spacy_end": 394,
-                        "spacy_local_index": 58
+                        "spacy_index": 58
                       },
                       {
                         "text": "и",
@@ -1664,7 +1664,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 395,
                         "spacy_end": 396,
-                        "spacy_local_index": 59
+                        "spacy_index": 59
                       },
                       {
                         "text": "используется",
@@ -1699,7 +1699,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 397,
                         "spacy_end": 409,
-                        "spacy_local_index": 60
+                        "spacy_index": 60
                       },
                       {
                         "text": "ограниченным",
@@ -1731,7 +1731,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 410,
                         "spacy_end": 422,
-                        "spacy_local_index": 61
+                        "spacy_index": 61
                       },
                       {
                         "text": "образом",
@@ -1763,7 +1763,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 423,
                         "spacy_end": 430,
-                        "spacy_local_index": 62
+                        "spacy_index": 62
                       },
                       {
                         "text": ".",
@@ -1781,7 +1781,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 430,
                         "spacy_end": 431,
-                        "spacy_local_index": 63
+                        "spacy_index": 63
                       },
                       {
                         "text": "Часть",
@@ -1813,7 +1813,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 432,
                         "spacy_end": 437,
-                        "spacy_local_index": 64
+                        "spacy_index": 64
                       },
                       {
                         "text": "аналоговой",
@@ -1845,7 +1845,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 438,
                         "spacy_end": 448,
-                        "spacy_local_index": 65
+                        "spacy_index": 65
                       },
                       {
                         "text": "радиосвязи",
@@ -1877,7 +1877,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 449,
                         "spacy_end": 459,
-                        "spacy_local_index": 66
+                        "spacy_index": 66
                       },
                       {
                         "text": "составляет",
@@ -1912,7 +1912,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 460,
                         "spacy_end": 470,
-                        "spacy_local_index": 67
+                        "spacy_index": 67
                       },
                       {
                         "text": "25-35",
@@ -1930,7 +1930,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 471,
                         "spacy_end": 473,
-                        "spacy_local_index": 68
+                        "spacy_index": 68
                       },
                       {
                         "text": "%",
@@ -1948,7 +1948,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 476,
                         "spacy_end": 477,
-                        "spacy_local_index": 71
+                        "spacy_index": 71
                       },
                       {
                         "text": ".",
@@ -1966,7 +1966,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 477,
                         "spacy_end": 478,
-                        "spacy_local_index": 72
+                        "spacy_index": 72
                       }
                     ],
                     "sentences": [
@@ -2199,7 +2199,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 0,
                         "spacy_end": 3,
-                        "spacy_local_index": 0
+                        "spacy_index": 0
                       },
                       {
                         "text": "обеспечения",
@@ -2231,7 +2231,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 4,
                         "spacy_end": 15,
-                        "spacy_local_index": 1
+                        "spacy_index": 1
                       },
                       {
                         "text": "управления",
@@ -2263,7 +2263,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 16,
                         "spacy_end": 26,
-                        "spacy_local_index": 2
+                        "spacy_index": 2
                       },
                       {
                         "text": "строительными",
@@ -2294,7 +2294,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 27,
                         "spacy_end": 40,
-                        "spacy_local_index": 3
+                        "spacy_index": 3
                       },
                       {
                         "text": "проектами",
@@ -2326,7 +2326,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 41,
                         "spacy_end": 50,
-                        "spacy_local_index": 4
+                        "spacy_index": 4
                       },
                       {
                         "text": "в",
@@ -2344,7 +2344,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 51,
                         "spacy_end": 52,
-                        "spacy_local_index": 5
+                        "spacy_index": 5
                       },
                       {
                         "text": "сфере",
@@ -2376,7 +2376,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 53,
                         "spacy_end": 58,
-                        "spacy_local_index": 6
+                        "spacy_index": 6
                       },
                       {
                         "text": "дорожного",
@@ -2408,7 +2408,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 59,
                         "spacy_end": 68,
-                        "spacy_local_index": 7
+                        "spacy_index": 7
                       },
                       {
                         "text": "строительства",
@@ -2440,7 +2440,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 69,
                         "spacy_end": 82,
-                        "spacy_local_index": 8
+                        "spacy_index": 8
                       },
                       {
                         "text": "используются",
@@ -2475,7 +2475,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 83,
                         "spacy_end": 95,
-                        "spacy_local_index": 9
+                        "spacy_index": 9
                       },
                       {
                         "text": "следующие",
@@ -2506,7 +2506,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 96,
                         "spacy_end": 105,
-                        "spacy_local_index": 10
+                        "spacy_index": 10
                       },
                       {
                         "text": "виды",
@@ -2538,7 +2538,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 106,
                         "spacy_end": 110,
-                        "spacy_local_index": 11
+                        "spacy_index": 11
                       },
                       {
                         "text": "связи",
@@ -2570,7 +2570,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 111,
                         "spacy_end": 116,
-                        "spacy_local_index": 12
+                        "spacy_index": 12
                       },
                       {
                         "text": ":",
@@ -2588,7 +2588,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 116,
                         "spacy_end": 117,
-                        "spacy_local_index": 13
+                        "spacy_index": 13
                       },
                       {
                         "text": "в",
@@ -2606,7 +2606,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 118,
                         "spacy_end": 119,
-                        "spacy_local_index": 14
+                        "spacy_index": 14
                       },
                       {
                         "text": "звене",
@@ -2638,7 +2638,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 120,
                         "spacy_end": 125,
-                        "spacy_local_index": 15
+                        "spacy_index": 15
                       },
                       {
                         "text": "управления",
@@ -2670,7 +2670,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 126,
                         "spacy_end": 136,
-                        "spacy_local_index": 16
+                        "spacy_index": 16
                       },
                       {
                         "text": "'",
@@ -2688,7 +2688,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 137,
                         "spacy_end": 138,
-                        "spacy_local_index": 17
+                        "spacy_index": 17
                       },
                       {
                         "text": "региональный",
@@ -2721,7 +2721,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 138,
                         "spacy_end": 150,
-                        "spacy_local_index": 18
+                        "spacy_index": 18
                       },
                       {
                         "text": "центр",
@@ -2753,7 +2753,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 151,
                         "spacy_end": 156,
-                        "spacy_local_index": 19
+                        "spacy_index": 19
                       },
                       {
                         "text": "'",
@@ -2771,7 +2771,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 156,
                         "spacy_end": 157,
-                        "spacy_local_index": 20
+                        "spacy_index": 20
                       },
                       {
                         "text": "—",
@@ -2789,7 +2789,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 158,
                         "spacy_end": 159,
-                        "spacy_local_index": 21
+                        "spacy_index": 21
                       },
                       {
                         "text": "спутниковый",
@@ -2821,7 +2821,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 160,
                         "spacy_end": 171,
-                        "spacy_local_index": 22
+                        "spacy_index": 22
                       },
                       {
                         "text": ",",
@@ -2839,7 +2839,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 171,
                         "spacy_end": 172,
-                        "spacy_local_index": 23
+                        "spacy_index": 23
                       },
                       {
                         "text": "'",
@@ -2857,7 +2857,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 173,
                         "spacy_end": 174,
-                        "spacy_local_index": 24
+                        "spacy_index": 24
                       },
                       {
                         "text": "региональный",
@@ -2890,7 +2890,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 174,
                         "spacy_end": 186,
-                        "spacy_local_index": 25
+                        "spacy_index": 25
                       },
                       {
                         "text": "центр",
@@ -2922,7 +2922,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 187,
                         "spacy_end": 192,
-                        "spacy_local_index": 26
+                        "spacy_index": 26
                       },
                       {
                         "text": "–",
@@ -2940,7 +2940,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 193,
                         "spacy_end": 194,
-                        "spacy_local_index": 27
+                        "spacy_index": 27
                       },
                       {
                         "text": "районные",
@@ -2971,7 +2971,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 195,
                         "spacy_end": 203,
-                        "spacy_local_index": 28
+                        "spacy_index": 28
                       },
                       {
                         "text": "управления",
@@ -3003,7 +3003,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 204,
                         "spacy_end": 214,
-                        "spacy_local_index": 29
+                        "spacy_index": 29
                       },
                       {
                         "text": "'",
@@ -3021,7 +3021,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 214,
                         "spacy_end": 215,
-                        "spacy_local_index": 30
+                        "spacy_index": 30
                       },
                       {
                         "text": "—",
@@ -3039,7 +3039,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 216,
                         "spacy_end": 217,
-                        "spacy_local_index": 31
+                        "spacy_index": 31
                       },
                       {
                         "text": "спутниковый",
@@ -3071,7 +3071,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 218,
                         "spacy_end": 229,
-                        "spacy_local_index": 32
+                        "spacy_index": 32
                       },
                       {
                         "text": ",",
@@ -3089,7 +3089,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 229,
                         "spacy_end": 230,
-                        "spacy_local_index": 33
+                        "spacy_index": 33
                       },
                       {
                         "text": "'",
@@ -3107,7 +3107,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 231,
                         "spacy_end": 232,
-                        "spacy_local_index": 34
+                        "spacy_index": 34
                       },
                       {
                         "text": "районные",
@@ -3138,7 +3138,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 232,
                         "spacy_end": 240,
-                        "spacy_local_index": 35
+                        "spacy_index": 35
                       },
                       {
                         "text": "управления",
@@ -3170,7 +3170,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 241,
                         "spacy_end": 251,
-                        "spacy_local_index": 36
+                        "spacy_index": 36
                       },
                       {
                         "text": "–",
@@ -3188,7 +3188,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 252,
                         "spacy_end": 253,
-                        "spacy_local_index": 37
+                        "spacy_index": 37
                       },
                       {
                         "text": "подрядные",
@@ -3219,7 +3219,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 254,
                         "spacy_end": 263,
-                        "spacy_local_index": 38
+                        "spacy_index": 38
                       },
                       {
                         "text": "организации",
@@ -3251,7 +3251,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 264,
                         "spacy_end": 275,
-                        "spacy_local_index": 39
+                        "spacy_index": 39
                       },
                       {
                         "text": "'",
@@ -3269,7 +3269,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 275,
                         "spacy_end": 276,
-                        "spacy_local_index": 40
+                        "spacy_index": 40
                       },
                       {
                         "text": "—",
@@ -3287,7 +3287,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 277,
                         "spacy_end": 278,
-                        "spacy_local_index": 41
+                        "spacy_index": 41
                       },
                       {
                         "text": "спутниковый",
@@ -3319,7 +3319,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 279,
                         "spacy_end": 290,
-                        "spacy_local_index": 42
+                        "spacy_index": 42
                       },
                       {
                         "text": ",",
@@ -3337,7 +3337,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 290,
                         "spacy_end": 291,
-                        "spacy_local_index": 43
+                        "spacy_index": 43
                       },
                       {
                         "text": "радиорелейный",
@@ -3369,7 +3369,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 292,
                         "spacy_end": 305,
-                        "spacy_local_index": 44
+                        "spacy_index": 44
                       },
                       {
                         "text": ",",
@@ -3387,7 +3387,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 305,
                         "spacy_end": 306,
-                        "spacy_local_index": 45
+                        "spacy_index": 45
                       },
                       {
                         "text": "УКВ",
@@ -3419,7 +3419,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 307,
                         "spacy_end": 310,
-                        "spacy_local_index": 46
+                        "spacy_index": 46
                       },
                       {
                         "text": "радиосвязь",
@@ -3451,7 +3451,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 311,
                         "spacy_end": 321,
-                        "spacy_local_index": 47
+                        "spacy_index": 47
                       },
                       {
                         "text": ".",
@@ -3469,7 +3469,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 321,
                         "spacy_end": 322,
-                        "spacy_local_index": 48
+                        "spacy_index": 48
                       },
                       {
                         "text": "Во",
@@ -3487,7 +3487,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 323,
                         "spacy_end": 325,
-                        "spacy_local_index": 49
+                        "spacy_index": 49
                       },
                       {
                         "text": "всех",
@@ -3517,7 +3517,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 326,
                         "spacy_end": 330,
-                        "spacy_local_index": 50
+                        "spacy_index": 50
                       },
                       {
                         "text": "звеньях",
@@ -3549,7 +3549,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 331,
                         "spacy_end": 338,
-                        "spacy_local_index": 51
+                        "spacy_index": 51
                       },
                       {
                         "text": "управления",
@@ -3581,7 +3581,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 339,
                         "spacy_end": 349,
-                        "spacy_local_index": 52
+                        "spacy_index": 52
                       },
                       {
                         "text": "КВ",
@@ -3613,7 +3613,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 350,
                         "spacy_end": 352,
-                        "spacy_local_index": 53
+                        "spacy_index": 53
                       },
                       {
                         "text": "радиосвязь",
@@ -3645,7 +3645,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 353,
                         "spacy_end": 363,
-                        "spacy_local_index": 54
+                        "spacy_index": 54
                       },
                       {
                         "text": "является",
@@ -3680,7 +3680,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 364,
                         "spacy_end": 372,
-                        "spacy_local_index": 55
+                        "spacy_index": 55
                       },
                       {
                         "text": "резервным",
@@ -3712,7 +3712,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 373,
                         "spacy_end": 382,
-                        "spacy_local_index": 56
+                        "spacy_index": 56
                       },
                       {
                         "text": "видом",
@@ -3744,7 +3744,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 383,
                         "spacy_end": 388,
-                        "spacy_local_index": 57
+                        "spacy_index": 57
                       },
                       {
                         "text": "связи",
@@ -3776,7 +3776,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 389,
                         "spacy_end": 394,
-                        "spacy_local_index": 58
+                        "spacy_index": 58
                       },
                       {
                         "text": "и",
@@ -3794,7 +3794,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 395,
                         "spacy_end": 396,
-                        "spacy_local_index": 59
+                        "spacy_index": 59
                       },
                       {
                         "text": "используется",
@@ -3829,7 +3829,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 397,
                         "spacy_end": 409,
-                        "spacy_local_index": 60
+                        "spacy_index": 60
                       },
                       {
                         "text": "ограниченным",
@@ -3861,7 +3861,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 410,
                         "spacy_end": 422,
-                        "spacy_local_index": 61
+                        "spacy_index": 61
                       },
                       {
                         "text": "образом",
@@ -3893,7 +3893,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 423,
                         "spacy_end": 430,
-                        "spacy_local_index": 62
+                        "spacy_index": 62
                       },
                       {
                         "text": ".",
@@ -3911,7 +3911,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 430,
                         "spacy_end": 431,
-                        "spacy_local_index": 63
+                        "spacy_index": 63
                       },
                       {
                         "text": "Часть",
@@ -3943,7 +3943,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 432,
                         "spacy_end": 437,
-                        "spacy_local_index": 64
+                        "spacy_index": 64
                       },
                       {
                         "text": "аналоговой",
@@ -3975,7 +3975,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 438,
                         "spacy_end": 448,
-                        "spacy_local_index": 65
+                        "spacy_index": 65
                       },
                       {
                         "text": "радиосвязи",
@@ -4007,7 +4007,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 449,
                         "spacy_end": 459,
-                        "spacy_local_index": 66
+                        "spacy_index": 66
                       },
                       {
                         "text": "составляет",
@@ -4042,7 +4042,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 460,
                         "spacy_end": 470,
-                        "spacy_local_index": 67
+                        "spacy_index": 67
                       },
                       {
                         "text": "25-35",
@@ -4060,7 +4060,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 471,
                         "spacy_end": 473,
-                        "spacy_local_index": 68
+                        "spacy_index": 68
                       },
                       {
                         "text": "%",
@@ -4078,7 +4078,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 476,
                         "spacy_end": 477,
-                        "spacy_local_index": 71
+                        "spacy_index": 71
                       },
                       {
                         "text": ".",
@@ -4096,7 +4096,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 477,
                         "spacy_end": 478,
-                        "spacy_local_index": 72
+                        "spacy_index": 72
                       }
                     ],
                     "sentences": [
@@ -4328,7 +4328,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 0,
                         "spacy_end": 3,
-                        "spacy_local_index": 0
+                        "spacy_index": 0
                       },
                       {
                         "text": "обеспечения",
@@ -4360,7 +4360,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 4,
                         "spacy_end": 15,
-                        "spacy_local_index": 1
+                        "spacy_index": 1
                       },
                       {
                         "text": "управления",
@@ -4392,7 +4392,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 16,
                         "spacy_end": 26,
-                        "spacy_local_index": 2
+                        "spacy_index": 2
                       },
                       {
                         "text": "строительными",
@@ -4423,7 +4423,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 27,
                         "spacy_end": 40,
-                        "spacy_local_index": 3
+                        "spacy_index": 3
                       },
                       {
                         "text": "проектами",
@@ -4455,7 +4455,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 41,
                         "spacy_end": 50,
-                        "spacy_local_index": 4
+                        "spacy_index": 4
                       },
                       {
                         "text": "в",
@@ -4473,7 +4473,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 51,
                         "spacy_end": 52,
-                        "spacy_local_index": 5
+                        "spacy_index": 5
                       },
                       {
                         "text": "сфере",
@@ -4505,7 +4505,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 53,
                         "spacy_end": 58,
-                        "spacy_local_index": 6
+                        "spacy_index": 6
                       },
                       {
                         "text": "дорожного",
@@ -4537,7 +4537,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 59,
                         "spacy_end": 68,
-                        "spacy_local_index": 7
+                        "spacy_index": 7
                       },
                       {
                         "text": "строительства",
@@ -4569,7 +4569,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 69,
                         "spacy_end": 82,
-                        "spacy_local_index": 8
+                        "spacy_index": 8
                       },
                       {
                         "text": "используются",
@@ -4604,7 +4604,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 83,
                         "spacy_end": 95,
-                        "spacy_local_index": 9
+                        "spacy_index": 9
                       },
                       {
                         "text": "следующие",
@@ -4635,7 +4635,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 96,
                         "spacy_end": 105,
-                        "spacy_local_index": 10
+                        "spacy_index": 10
                       },
                       {
                         "text": "виды",
@@ -4667,7 +4667,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 106,
                         "spacy_end": 110,
-                        "spacy_local_index": 11
+                        "spacy_index": 11
                       },
                       {
                         "text": "связи",
@@ -4699,7 +4699,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 111,
                         "spacy_end": 116,
-                        "spacy_local_index": 12
+                        "spacy_index": 12
                       },
                       {
                         "text": ":",
@@ -4717,7 +4717,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 116,
                         "spacy_end": 117,
-                        "spacy_local_index": 13
+                        "spacy_index": 13
                       },
                       {
                         "text": "в",
@@ -4735,7 +4735,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 118,
                         "spacy_end": 119,
-                        "spacy_local_index": 14
+                        "spacy_index": 14
                       },
                       {
                         "text": "звене",
@@ -4767,7 +4767,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 120,
                         "spacy_end": 125,
-                        "spacy_local_index": 15
+                        "spacy_index": 15
                       },
                       {
                         "text": "управления",
@@ -4799,7 +4799,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 126,
                         "spacy_end": 136,
-                        "spacy_local_index": 16
+                        "spacy_index": 16
                       },
                       {
                         "text": "'",
@@ -4817,7 +4817,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 137,
                         "spacy_end": 138,
-                        "spacy_local_index": 17
+                        "spacy_index": 17
                       },
                       {
                         "text": "региональный",
@@ -4850,7 +4850,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 138,
                         "spacy_end": 150,
-                        "spacy_local_index": 18
+                        "spacy_index": 18
                       },
                       {
                         "text": "центр",
@@ -4882,7 +4882,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 151,
                         "spacy_end": 156,
-                        "spacy_local_index": 19
+                        "spacy_index": 19
                       },
                       {
                         "text": "'",
@@ -4900,7 +4900,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 156,
                         "spacy_end": 157,
-                        "spacy_local_index": 20
+                        "spacy_index": 20
                       },
                       {
                         "text": "—",
@@ -4918,7 +4918,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 158,
                         "spacy_end": 159,
-                        "spacy_local_index": 21
+                        "spacy_index": 21
                       },
                       {
                         "text": "спутниковый",
@@ -4950,7 +4950,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 160,
                         "spacy_end": 171,
-                        "spacy_local_index": 22
+                        "spacy_index": 22
                       },
                       {
                         "text": ",",
@@ -4968,7 +4968,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 171,
                         "spacy_end": 172,
-                        "spacy_local_index": 23
+                        "spacy_index": 23
                       },
                       {
                         "text": "'",
@@ -4986,7 +4986,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 173,
                         "spacy_end": 174,
-                        "spacy_local_index": 24
+                        "spacy_index": 24
                       },
                       {
                         "text": "региональный",
@@ -5019,7 +5019,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 174,
                         "spacy_end": 186,
-                        "spacy_local_index": 25
+                        "spacy_index": 25
                       },
                       {
                         "text": "центр",
@@ -5051,7 +5051,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 187,
                         "spacy_end": 192,
-                        "spacy_local_index": 26
+                        "spacy_index": 26
                       },
                       {
                         "text": "–",
@@ -5069,7 +5069,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 193,
                         "spacy_end": 194,
-                        "spacy_local_index": 27
+                        "spacy_index": 27
                       },
                       {
                         "text": "районные",
@@ -5100,7 +5100,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 195,
                         "spacy_end": 203,
-                        "spacy_local_index": 28
+                        "spacy_index": 28
                       },
                       {
                         "text": "управления",
@@ -5132,7 +5132,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 204,
                         "spacy_end": 214,
-                        "spacy_local_index": 29
+                        "spacy_index": 29
                       },
                       {
                         "text": "'",
@@ -5150,7 +5150,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 214,
                         "spacy_end": 215,
-                        "spacy_local_index": 30
+                        "spacy_index": 30
                       },
                       {
                         "text": "—",
@@ -5168,7 +5168,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 216,
                         "spacy_end": 217,
-                        "spacy_local_index": 31
+                        "spacy_index": 31
                       },
                       {
                         "text": "спутниковый",
@@ -5200,7 +5200,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 218,
                         "spacy_end": 229,
-                        "spacy_local_index": 32
+                        "spacy_index": 32
                       },
                       {
                         "text": ",",
@@ -5218,7 +5218,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 229,
                         "spacy_end": 230,
-                        "spacy_local_index": 33
+                        "spacy_index": 33
                       },
                       {
                         "text": "'",
@@ -5236,7 +5236,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 231,
                         "spacy_end": 232,
-                        "spacy_local_index": 34
+                        "spacy_index": 34
                       },
                       {
                         "text": "районные",
@@ -5267,7 +5267,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 232,
                         "spacy_end": 240,
-                        "spacy_local_index": 35
+                        "spacy_index": 35
                       },
                       {
                         "text": "управления",
@@ -5299,7 +5299,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 241,
                         "spacy_end": 251,
-                        "spacy_local_index": 36
+                        "spacy_index": 36
                       },
                       {
                         "text": "–",
@@ -5317,7 +5317,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 252,
                         "spacy_end": 253,
-                        "spacy_local_index": 37
+                        "spacy_index": 37
                       },
                       {
                         "text": "подрядные",
@@ -5348,7 +5348,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 254,
                         "spacy_end": 263,
-                        "spacy_local_index": 38
+                        "spacy_index": 38
                       },
                       {
                         "text": "организации",
@@ -5380,7 +5380,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 264,
                         "spacy_end": 275,
-                        "spacy_local_index": 39
+                        "spacy_index": 39
                       },
                       {
                         "text": "'",
@@ -5398,7 +5398,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 275,
                         "spacy_end": 276,
-                        "spacy_local_index": 40
+                        "spacy_index": 40
                       },
                       {
                         "text": "—",
@@ -5416,7 +5416,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 277,
                         "spacy_end": 278,
-                        "spacy_local_index": 41
+                        "spacy_index": 41
                       },
                       {
                         "text": "спутниковый",
@@ -5448,7 +5448,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 279,
                         "spacy_end": 290,
-                        "spacy_local_index": 42
+                        "spacy_index": 42
                       },
                       {
                         "text": ",",
@@ -5466,7 +5466,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 290,
                         "spacy_end": 291,
-                        "spacy_local_index": 43
+                        "spacy_index": 43
                       },
                       {
                         "text": "радиорелейный",
@@ -5498,7 +5498,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 292,
                         "spacy_end": 305,
-                        "spacy_local_index": 44
+                        "spacy_index": 44
                       },
                       {
                         "text": ",",
@@ -5516,7 +5516,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 305,
                         "spacy_end": 306,
-                        "spacy_local_index": 45
+                        "spacy_index": 45
                       },
                       {
                         "text": "УКВ",
@@ -5548,7 +5548,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 307,
                         "spacy_end": 310,
-                        "spacy_local_index": 46
+                        "spacy_index": 46
                       },
                       {
                         "text": "радиосвязь",
@@ -5580,7 +5580,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 311,
                         "spacy_end": 321,
-                        "spacy_local_index": 47
+                        "spacy_index": 47
                       },
                       {
                         "text": ".",
@@ -5598,7 +5598,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 321,
                         "spacy_end": 322,
-                        "spacy_local_index": 48
+                        "spacy_index": 48
                       },
                       {
                         "text": "Во",
@@ -5616,7 +5616,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 323,
                         "spacy_end": 325,
-                        "spacy_local_index": 49
+                        "spacy_index": 49
                       },
                       {
                         "text": "всех",
@@ -5646,7 +5646,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 326,
                         "spacy_end": 330,
-                        "spacy_local_index": 50
+                        "spacy_index": 50
                       },
                       {
                         "text": "звеньях",
@@ -5678,7 +5678,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 331,
                         "spacy_end": 338,
-                        "spacy_local_index": 51
+                        "spacy_index": 51
                       },
                       {
                         "text": "управления",
@@ -5710,7 +5710,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 339,
                         "spacy_end": 349,
-                        "spacy_local_index": 52
+                        "spacy_index": 52
                       },
                       {
                         "text": "КВ",
@@ -5742,7 +5742,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 350,
                         "spacy_end": 352,
-                        "spacy_local_index": 53
+                        "spacy_index": 53
                       },
                       {
                         "text": "радиосвязь",
@@ -5774,7 +5774,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 353,
                         "spacy_end": 363,
-                        "spacy_local_index": 54
+                        "spacy_index": 54
                       },
                       {
                         "text": "является",
@@ -5809,7 +5809,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 364,
                         "spacy_end": 372,
-                        "spacy_local_index": 55
+                        "spacy_index": 55
                       },
                       {
                         "text": "резервным",
@@ -5841,7 +5841,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 373,
                         "spacy_end": 382,
-                        "spacy_local_index": 56
+                        "spacy_index": 56
                       },
                       {
                         "text": "видом",
@@ -5873,7 +5873,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 383,
                         "spacy_end": 388,
-                        "spacy_local_index": 57
+                        "spacy_index": 57
                       },
                       {
                         "text": "связи",
@@ -5905,7 +5905,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 389,
                         "spacy_end": 394,
-                        "spacy_local_index": 58
+                        "spacy_index": 58
                       },
                       {
                         "text": "и",
@@ -5923,7 +5923,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 395,
                         "spacy_end": 396,
-                        "spacy_local_index": 59
+                        "spacy_index": 59
                       },
                       {
                         "text": "используется",
@@ -5958,7 +5958,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 397,
                         "spacy_end": 409,
-                        "spacy_local_index": 60
+                        "spacy_index": 60
                       },
                       {
                         "text": "ограниченным",
@@ -5990,7 +5990,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 410,
                         "spacy_end": 422,
-                        "spacy_local_index": 61
+                        "spacy_index": 61
                       },
                       {
                         "text": "образом",
@@ -6022,7 +6022,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 423,
                         "spacy_end": 430,
-                        "spacy_local_index": 62
+                        "spacy_index": 62
                       },
                       {
                         "text": ".",
@@ -6040,7 +6040,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 430,
                         "spacy_end": 431,
-                        "spacy_local_index": 63
+                        "spacy_index": 63
                       },
                       {
                         "text": "Часть",
@@ -6072,7 +6072,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 432,
                         "spacy_end": 437,
-                        "spacy_local_index": 64
+                        "spacy_index": 64
                       },
                       {
                         "text": "аналоговой",
@@ -6104,7 +6104,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 438,
                         "spacy_end": 448,
-                        "spacy_local_index": 65
+                        "spacy_index": 65
                       },
                       {
                         "text": "радиосвязи",
@@ -6136,7 +6136,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 449,
                         "spacy_end": 459,
-                        "spacy_local_index": 66
+                        "spacy_index": 66
                       },
                       {
                         "text": "составляет",
@@ -6171,7 +6171,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 460,
                         "spacy_end": 470,
-                        "spacy_local_index": 67
+                        "spacy_index": 67
                       },
                       {
                         "text": "25-35",
@@ -6189,7 +6189,7 @@
                         "spacy_is_punct": false,
                         "spacy_start": 471,
                         "spacy_end": 473,
-                        "spacy_local_index": 68
+                        "spacy_index": 68
                       },
                       {
                         "text": "%",
@@ -6207,7 +6207,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 476,
                         "spacy_end": 477,
-                        "spacy_local_index": 71
+                        "spacy_index": 71
                       },
                       {
                         "text": ".",
@@ -6225,7 +6225,7 @@
                         "spacy_is_punct": true,
                         "spacy_start": 477,
                         "spacy_end": 478,
-                        "spacy_local_index": 72
+                        "spacy_index": 72
                       }
                     ],
                     "sentences": [
@@ -6412,7 +6412,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 0,
                     "spacy_end": 3,
-                    "spacy_local_index": 0
+                    "spacy_index": 0
                   },
                   {
                     "text": "обеспечения",
@@ -6444,7 +6444,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 4,
                     "spacy_end": 15,
-                    "spacy_local_index": 1
+                    "spacy_index": 1
                   },
                   {
                     "text": "управления",
@@ -6476,7 +6476,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 16,
                     "spacy_end": 26,
-                    "spacy_local_index": 2
+                    "spacy_index": 2
                   },
                   {
                     "text": "строительными",
@@ -6507,7 +6507,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 27,
                     "spacy_end": 40,
-                    "spacy_local_index": 3
+                    "spacy_index": 3
                   },
                   {
                     "text": "проектами",
@@ -6539,7 +6539,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 41,
                     "spacy_end": 50,
-                    "spacy_local_index": 4
+                    "spacy_index": 4
                   },
                   {
                     "text": "в",
@@ -6557,7 +6557,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 51,
                     "spacy_end": 52,
-                    "spacy_local_index": 5
+                    "spacy_index": 5
                   },
                   {
                     "text": "сфере",
@@ -6589,7 +6589,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 53,
                     "spacy_end": 58,
-                    "spacy_local_index": 6
+                    "spacy_index": 6
                   },
                   {
                     "text": "дорожного",
@@ -6621,7 +6621,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 59,
                     "spacy_end": 68,
-                    "spacy_local_index": 7
+                    "spacy_index": 7
                   },
                   {
                     "text": "строительства",
@@ -6653,7 +6653,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 69,
                     "spacy_end": 82,
-                    "spacy_local_index": 8
+                    "spacy_index": 8
                   },
                   {
                     "text": "используются",
@@ -6688,7 +6688,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 83,
                     "spacy_end": 95,
-                    "spacy_local_index": 9
+                    "spacy_index": 9
                   },
                   {
                     "text": "следующие",
@@ -6719,7 +6719,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 96,
                     "spacy_end": 105,
-                    "spacy_local_index": 10
+                    "spacy_index": 10
                   },
                   {
                     "text": "виды",
@@ -6751,7 +6751,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 106,
                     "spacy_end": 110,
-                    "spacy_local_index": 11
+                    "spacy_index": 11
                   },
                   {
                     "text": "связи",
@@ -6783,7 +6783,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 111,
                     "spacy_end": 116,
-                    "spacy_local_index": 12
+                    "spacy_index": 12
                   },
                   {
                     "text": ":",
@@ -6801,7 +6801,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 116,
                     "spacy_end": 117,
-                    "spacy_local_index": 13
+                    "spacy_index": 13
                   },
                   {
                     "text": "в",
@@ -6819,7 +6819,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 118,
                     "spacy_end": 119,
-                    "spacy_local_index": 14
+                    "spacy_index": 14
                   },
                   {
                     "text": "звене",
@@ -6851,7 +6851,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 120,
                     "spacy_end": 125,
-                    "spacy_local_index": 15
+                    "spacy_index": 15
                   },
                   {
                     "text": "управления",
@@ -6883,7 +6883,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 126,
                     "spacy_end": 136,
-                    "spacy_local_index": 16
+                    "spacy_index": 16
                   },
                   {
                     "text": "'",
@@ -6901,7 +6901,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 137,
                     "spacy_end": 138,
-                    "spacy_local_index": 17
+                    "spacy_index": 17
                   },
                   {
                     "text": "региональный",
@@ -6934,7 +6934,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 138,
                     "spacy_end": 150,
-                    "spacy_local_index": 18
+                    "spacy_index": 18
                   },
                   {
                     "text": "центр",
@@ -6966,7 +6966,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 151,
                     "spacy_end": 156,
-                    "spacy_local_index": 19
+                    "spacy_index": 19
                   },
                   {
                     "text": "'",
@@ -6984,7 +6984,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 156,
                     "spacy_end": 157,
-                    "spacy_local_index": 20
+                    "spacy_index": 20
                   },
                   {
                     "text": "—",
@@ -7002,7 +7002,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 158,
                     "spacy_end": 159,
-                    "spacy_local_index": 21
+                    "spacy_index": 21
                   },
                   {
                     "text": "спутниковый",
@@ -7034,7 +7034,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 160,
                     "spacy_end": 171,
-                    "spacy_local_index": 22
+                    "spacy_index": 22
                   },
                   {
                     "text": ",",
@@ -7052,7 +7052,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 171,
                     "spacy_end": 172,
-                    "spacy_local_index": 23
+                    "spacy_index": 23
                   },
                   {
                     "text": "'",
@@ -7070,7 +7070,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 173,
                     "spacy_end": 174,
-                    "spacy_local_index": 24
+                    "spacy_index": 24
                   },
                   {
                     "text": "региональный",
@@ -7103,7 +7103,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 174,
                     "spacy_end": 186,
-                    "spacy_local_index": 25
+                    "spacy_index": 25
                   },
                   {
                     "text": "центр",
@@ -7135,7 +7135,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 187,
                     "spacy_end": 192,
-                    "spacy_local_index": 26
+                    "spacy_index": 26
                   },
                   {
                     "text": "–",
@@ -7153,7 +7153,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 193,
                     "spacy_end": 194,
-                    "spacy_local_index": 27
+                    "spacy_index": 27
                   },
                   {
                     "text": "районные",
@@ -7184,7 +7184,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 195,
                     "spacy_end": 203,
-                    "spacy_local_index": 28
+                    "spacy_index": 28
                   },
                   {
                     "text": "управления",
@@ -7216,7 +7216,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 204,
                     "spacy_end": 214,
-                    "spacy_local_index": 29
+                    "spacy_index": 29
                   },
                   {
                     "text": "'",
@@ -7234,7 +7234,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 214,
                     "spacy_end": 215,
-                    "spacy_local_index": 30
+                    "spacy_index": 30
                   },
                   {
                     "text": "—",
@@ -7252,7 +7252,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 216,
                     "spacy_end": 217,
-                    "spacy_local_index": 31
+                    "spacy_index": 31
                   },
                   {
                     "text": "спутниковый",
@@ -7284,7 +7284,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 218,
                     "spacy_end": 229,
-                    "spacy_local_index": 32
+                    "spacy_index": 32
                   },
                   {
                     "text": ",",
@@ -7302,7 +7302,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 229,
                     "spacy_end": 230,
-                    "spacy_local_index": 33
+                    "spacy_index": 33
                   },
                   {
                     "text": "'",
@@ -7320,7 +7320,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 231,
                     "spacy_end": 232,
-                    "spacy_local_index": 34
+                    "spacy_index": 34
                   },
                   {
                     "text": "районные",
@@ -7351,7 +7351,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 232,
                     "spacy_end": 240,
-                    "spacy_local_index": 35
+                    "spacy_index": 35
                   },
                   {
                     "text": "управления",
@@ -7383,7 +7383,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 241,
                     "spacy_end": 251,
-                    "spacy_local_index": 36
+                    "spacy_index": 36
                   },
                   {
                     "text": "–",
@@ -7401,7 +7401,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 252,
                     "spacy_end": 253,
-                    "spacy_local_index": 37
+                    "spacy_index": 37
                   },
                   {
                     "text": "подрядные",
@@ -7432,7 +7432,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 254,
                     "spacy_end": 263,
-                    "spacy_local_index": 38
+                    "spacy_index": 38
                   },
                   {
                     "text": "организации",
@@ -7464,7 +7464,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 264,
                     "spacy_end": 275,
-                    "spacy_local_index": 39
+                    "spacy_index": 39
                   },
                   {
                     "text": "'",
@@ -7482,7 +7482,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 275,
                     "spacy_end": 276,
-                    "spacy_local_index": 40
+                    "spacy_index": 40
                   },
                   {
                     "text": "—",
@@ -7500,7 +7500,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 277,
                     "spacy_end": 278,
-                    "spacy_local_index": 41
+                    "spacy_index": 41
                   },
                   {
                     "text": "спутниковый",
@@ -7532,7 +7532,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 279,
                     "spacy_end": 290,
-                    "spacy_local_index": 42
+                    "spacy_index": 42
                   },
                   {
                     "text": ",",
@@ -7550,7 +7550,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 290,
                     "spacy_end": 291,
-                    "spacy_local_index": 43
+                    "spacy_index": 43
                   },
                   {
                     "text": "радиорелейный",
@@ -7582,7 +7582,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 292,
                     "spacy_end": 305,
-                    "spacy_local_index": 44
+                    "spacy_index": 44
                   },
                   {
                     "text": ",",
@@ -7600,7 +7600,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 305,
                     "spacy_end": 306,
-                    "spacy_local_index": 45
+                    "spacy_index": 45
                   },
                   {
                     "text": "УКВ",
@@ -7632,7 +7632,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 307,
                     "spacy_end": 310,
-                    "spacy_local_index": 46
+                    "spacy_index": 46
                   },
                   {
                     "text": "радиосвязь",
@@ -7664,7 +7664,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 311,
                     "spacy_end": 321,
-                    "spacy_local_index": 47
+                    "spacy_index": 47
                   },
                   {
                     "text": ".",
@@ -7682,7 +7682,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 321,
                     "spacy_end": 322,
-                    "spacy_local_index": 48
+                    "spacy_index": 48
                   },
                   {
                     "text": "Во",
@@ -7700,7 +7700,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 323,
                     "spacy_end": 325,
-                    "spacy_local_index": 49
+                    "spacy_index": 49
                   },
                   {
                     "text": "всех",
@@ -7730,7 +7730,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 326,
                     "spacy_end": 330,
-                    "spacy_local_index": 50
+                    "spacy_index": 50
                   },
                   {
                     "text": "звеньях",
@@ -7762,7 +7762,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 331,
                     "spacy_end": 338,
-                    "spacy_local_index": 51
+                    "spacy_index": 51
                   },
                   {
                     "text": "управления",
@@ -7794,7 +7794,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 339,
                     "spacy_end": 349,
-                    "spacy_local_index": 52
+                    "spacy_index": 52
                   },
                   {
                     "text": "КВ",
@@ -7826,7 +7826,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 350,
                     "spacy_end": 352,
-                    "spacy_local_index": 53
+                    "spacy_index": 53
                   },
                   {
                     "text": "радиосвязь",
@@ -7858,7 +7858,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 353,
                     "spacy_end": 363,
-                    "spacy_local_index": 54
+                    "spacy_index": 54
                   },
                   {
                     "text": "является",
@@ -7893,7 +7893,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 364,
                     "spacy_end": 372,
-                    "spacy_local_index": 55
+                    "spacy_index": 55
                   },
                   {
                     "text": "резервным",
@@ -7925,7 +7925,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 373,
                     "spacy_end": 382,
-                    "spacy_local_index": 56
+                    "spacy_index": 56
                   },
                   {
                     "text": "видом",
@@ -7957,7 +7957,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 383,
                     "spacy_end": 388,
-                    "spacy_local_index": 57
+                    "spacy_index": 57
                   },
                   {
                     "text": "связи",
@@ -7989,7 +7989,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 389,
                     "spacy_end": 394,
-                    "spacy_local_index": 58
+                    "spacy_index": 58
                   },
                   {
                     "text": "и",
@@ -8007,7 +8007,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 395,
                     "spacy_end": 396,
-                    "spacy_local_index": 59
+                    "spacy_index": 59
                   },
                   {
                     "text": "используется",
@@ -8042,7 +8042,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 397,
                     "spacy_end": 409,
-                    "spacy_local_index": 60
+                    "spacy_index": 60
                   },
                   {
                     "text": "ограниченным",
@@ -8074,7 +8074,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 410,
                     "spacy_end": 422,
-                    "spacy_local_index": 61
+                    "spacy_index": 61
                   },
                   {
                     "text": "образом",
@@ -8106,7 +8106,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 423,
                     "spacy_end": 430,
-                    "spacy_local_index": 62
+                    "spacy_index": 62
                   },
                   {
                     "text": ".",
@@ -8124,7 +8124,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 430,
                     "spacy_end": 431,
-                    "spacy_local_index": 63
+                    "spacy_index": 63
                   },
                   {
                     "text": "Часть",
@@ -8156,7 +8156,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 432,
                     "spacy_end": 437,
-                    "spacy_local_index": 64
+                    "spacy_index": 64
                   },
                   {
                     "text": "аналоговой",
@@ -8188,7 +8188,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 438,
                     "spacy_end": 448,
-                    "spacy_local_index": 65
+                    "spacy_index": 65
                   },
                   {
                     "text": "радиосвязи",
@@ -8220,7 +8220,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 449,
                     "spacy_end": 459,
-                    "spacy_local_index": 66
+                    "spacy_index": 66
                   },
                   {
                     "text": "составляет",
@@ -8255,7 +8255,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 460,
                     "spacy_end": 470,
-                    "spacy_local_index": 67
+                    "spacy_index": 67
                   },
                   {
                     "text": "25-35",
@@ -8273,7 +8273,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 471,
                     "spacy_end": 473,
-                    "spacy_local_index": 68
+                    "spacy_index": 68
                   },
                   {
                     "text": "%",
@@ -8291,7 +8291,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 476,
                     "spacy_end": 477,
-                    "spacy_local_index": 71
+                    "spacy_index": 71
                   },
                   {
                     "text": ".",
@@ -8309,7 +8309,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 477,
                     "spacy_end": 478,
-                    "spacy_local_index": 72
+                    "spacy_index": 72
                   }
                 ],
                 "sentences": [
@@ -8550,7 +8550,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 0,
                     "spacy_end": 3,
-                    "spacy_local_index": 0
+                    "spacy_index": 0
                   },
                   {
                     "text": "обеспечения",
@@ -8582,7 +8582,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 4,
                     "spacy_end": 15,
-                    "spacy_local_index": 1
+                    "spacy_index": 1
                   },
                   {
                     "text": "управления",
@@ -8614,7 +8614,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 16,
                     "spacy_end": 26,
-                    "spacy_local_index": 2
+                    "spacy_index": 2
                   },
                   {
                     "text": "строительными",
@@ -8645,7 +8645,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 27,
                     "spacy_end": 40,
-                    "spacy_local_index": 3
+                    "spacy_index": 3
                   },
                   {
                     "text": "проектами",
@@ -8677,7 +8677,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 41,
                     "spacy_end": 50,
-                    "spacy_local_index": 4
+                    "spacy_index": 4
                   },
                   {
                     "text": "в",
@@ -8695,7 +8695,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 51,
                     "spacy_end": 52,
-                    "spacy_local_index": 5
+                    "spacy_index": 5
                   },
                   {
                     "text": "сфере",
@@ -8727,7 +8727,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 53,
                     "spacy_end": 58,
-                    "spacy_local_index": 6
+                    "spacy_index": 6
                   },
                   {
                     "text": "дорожного",
@@ -8759,7 +8759,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 59,
                     "spacy_end": 68,
-                    "spacy_local_index": 7
+                    "spacy_index": 7
                   },
                   {
                     "text": "строительства",
@@ -8791,7 +8791,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 69,
                     "spacy_end": 82,
-                    "spacy_local_index": 8
+                    "spacy_index": 8
                   },
                   {
                     "text": "используются",
@@ -8826,7 +8826,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 83,
                     "spacy_end": 95,
-                    "spacy_local_index": 9
+                    "spacy_index": 9
                   },
                   {
                     "text": "следующие",
@@ -8857,7 +8857,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 96,
                     "spacy_end": 105,
-                    "spacy_local_index": 10
+                    "spacy_index": 10
                   },
                   {
                     "text": "виды",
@@ -8889,7 +8889,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 106,
                     "spacy_end": 110,
-                    "spacy_local_index": 11
+                    "spacy_index": 11
                   },
                   {
                     "text": "связи",
@@ -8921,7 +8921,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 111,
                     "spacy_end": 116,
-                    "spacy_local_index": 12
+                    "spacy_index": 12
                   },
                   {
                     "text": ":",
@@ -8939,7 +8939,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 116,
                     "spacy_end": 117,
-                    "spacy_local_index": 13
+                    "spacy_index": 13
                   },
                   {
                     "text": "в",
@@ -8957,7 +8957,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 118,
                     "spacy_end": 119,
-                    "spacy_local_index": 14
+                    "spacy_index": 14
                   },
                   {
                     "text": "звене",
@@ -8989,7 +8989,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 120,
                     "spacy_end": 125,
-                    "spacy_local_index": 15
+                    "spacy_index": 15
                   },
                   {
                     "text": "управления",
@@ -9021,7 +9021,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 126,
                     "spacy_end": 136,
-                    "spacy_local_index": 16
+                    "spacy_index": 16
                   },
                   {
                     "text": "'",
@@ -9039,7 +9039,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 137,
                     "spacy_end": 138,
-                    "spacy_local_index": 17
+                    "spacy_index": 17
                   },
                   {
                     "text": "региональный",
@@ -9072,7 +9072,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 138,
                     "spacy_end": 150,
-                    "spacy_local_index": 18
+                    "spacy_index": 18
                   },
                   {
                     "text": "центр",
@@ -9104,7 +9104,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 151,
                     "spacy_end": 156,
-                    "spacy_local_index": 19
+                    "spacy_index": 19
                   },
                   {
                     "text": "'",
@@ -9122,7 +9122,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 156,
                     "spacy_end": 157,
-                    "spacy_local_index": 20
+                    "spacy_index": 20
                   },
                   {
                     "text": "—",
@@ -9140,7 +9140,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 158,
                     "spacy_end": 159,
-                    "spacy_local_index": 21
+                    "spacy_index": 21
                   },
                   {
                     "text": "спутниковый",
@@ -9172,7 +9172,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 160,
                     "spacy_end": 171,
-                    "spacy_local_index": 22
+                    "spacy_index": 22
                   },
                   {
                     "text": ",",
@@ -9190,7 +9190,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 171,
                     "spacy_end": 172,
-                    "spacy_local_index": 23
+                    "spacy_index": 23
                   },
                   {
                     "text": "'",
@@ -9208,7 +9208,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 173,
                     "spacy_end": 174,
-                    "spacy_local_index": 24
+                    "spacy_index": 24
                   },
                   {
                     "text": "региональный",
@@ -9241,7 +9241,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 174,
                     "spacy_end": 186,
-                    "spacy_local_index": 25
+                    "spacy_index": 25
                   },
                   {
                     "text": "центр",
@@ -9273,7 +9273,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 187,
                     "spacy_end": 192,
-                    "spacy_local_index": 26
+                    "spacy_index": 26
                   },
                   {
                     "text": "–",
@@ -9291,7 +9291,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 193,
                     "spacy_end": 194,
-                    "spacy_local_index": 27
+                    "spacy_index": 27
                   },
                   {
                     "text": "районные",
@@ -9322,7 +9322,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 195,
                     "spacy_end": 203,
-                    "spacy_local_index": 28
+                    "spacy_index": 28
                   },
                   {
                     "text": "управления",
@@ -9354,7 +9354,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 204,
                     "spacy_end": 214,
-                    "spacy_local_index": 29
+                    "spacy_index": 29
                   },
                   {
                     "text": "'",
@@ -9372,7 +9372,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 214,
                     "spacy_end": 215,
-                    "spacy_local_index": 30
+                    "spacy_index": 30
                   },
                   {
                     "text": "—",
@@ -9390,7 +9390,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 216,
                     "spacy_end": 217,
-                    "spacy_local_index": 31
+                    "spacy_index": 31
                   },
                   {
                     "text": "спутниковый",
@@ -9422,7 +9422,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 218,
                     "spacy_end": 229,
-                    "spacy_local_index": 32
+                    "spacy_index": 32
                   },
                   {
                     "text": ",",
@@ -9440,7 +9440,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 229,
                     "spacy_end": 230,
-                    "spacy_local_index": 33
+                    "spacy_index": 33
                   },
                   {
                     "text": "'",
@@ -9458,7 +9458,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 231,
                     "spacy_end": 232,
-                    "spacy_local_index": 34
+                    "spacy_index": 34
                   },
                   {
                     "text": "районные",
@@ -9489,7 +9489,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 232,
                     "spacy_end": 240,
-                    "spacy_local_index": 35
+                    "spacy_index": 35
                   },
                   {
                     "text": "управления",
@@ -9521,7 +9521,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 241,
                     "spacy_end": 251,
-                    "spacy_local_index": 36
+                    "spacy_index": 36
                   },
                   {
                     "text": "–",
@@ -9539,7 +9539,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 252,
                     "spacy_end": 253,
-                    "spacy_local_index": 37
+                    "spacy_index": 37
                   },
                   {
                     "text": "подрядные",
@@ -9570,7 +9570,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 254,
                     "spacy_end": 263,
-                    "spacy_local_index": 38
+                    "spacy_index": 38
                   },
                   {
                     "text": "организации",
@@ -9602,7 +9602,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 264,
                     "spacy_end": 275,
-                    "spacy_local_index": 39
+                    "spacy_index": 39
                   },
                   {
                     "text": "'",
@@ -9620,7 +9620,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 275,
                     "spacy_end": 276,
-                    "spacy_local_index": 40
+                    "spacy_index": 40
                   },
                   {
                     "text": "—",
@@ -9638,7 +9638,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 277,
                     "spacy_end": 278,
-                    "spacy_local_index": 41
+                    "spacy_index": 41
                   },
                   {
                     "text": "спутниковый",
@@ -9670,7 +9670,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 279,
                     "spacy_end": 290,
-                    "spacy_local_index": 42
+                    "spacy_index": 42
                   },
                   {
                     "text": ",",
@@ -9688,7 +9688,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 290,
                     "spacy_end": 291,
-                    "spacy_local_index": 43
+                    "spacy_index": 43
                   },
                   {
                     "text": "радиорелейный",
@@ -9720,7 +9720,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 292,
                     "spacy_end": 305,
-                    "spacy_local_index": 44
+                    "spacy_index": 44
                   },
                   {
                     "text": ",",
@@ -9738,7 +9738,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 305,
                     "spacy_end": 306,
-                    "spacy_local_index": 45
+                    "spacy_index": 45
                   },
                   {
                     "text": "УКВ",
@@ -9770,7 +9770,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 307,
                     "spacy_end": 310,
-                    "spacy_local_index": 46
+                    "spacy_index": 46
                   },
                   {
                     "text": "радиосвязь",
@@ -9802,7 +9802,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 311,
                     "spacy_end": 321,
-                    "spacy_local_index": 47
+                    "spacy_index": 47
                   },
                   {
                     "text": ".",
@@ -9820,7 +9820,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 321,
                     "spacy_end": 322,
-                    "spacy_local_index": 48
+                    "spacy_index": 48
                   },
                   {
                     "text": "Во",
@@ -9838,7 +9838,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 323,
                     "spacy_end": 325,
-                    "spacy_local_index": 49
+                    "spacy_index": 49
                   },
                   {
                     "text": "всех",
@@ -9868,7 +9868,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 326,
                     "spacy_end": 330,
-                    "spacy_local_index": 50
+                    "spacy_index": 50
                   },
                   {
                     "text": "звеньях",
@@ -9900,7 +9900,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 331,
                     "spacy_end": 338,
-                    "spacy_local_index": 51
+                    "spacy_index": 51
                   },
                   {
                     "text": "управления",
@@ -9932,7 +9932,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 339,
                     "spacy_end": 349,
-                    "spacy_local_index": 52
+                    "spacy_index": 52
                   },
                   {
                     "text": "КВ",
@@ -9964,7 +9964,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 350,
                     "spacy_end": 352,
-                    "spacy_local_index": 53
+                    "spacy_index": 53
                   },
                   {
                     "text": "радиосвязь",
@@ -9996,7 +9996,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 353,
                     "spacy_end": 363,
-                    "spacy_local_index": 54
+                    "spacy_index": 54
                   },
                   {
                     "text": "является",
@@ -10031,7 +10031,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 364,
                     "spacy_end": 372,
-                    "spacy_local_index": 55
+                    "spacy_index": 55
                   },
                   {
                     "text": "резервным",
@@ -10063,7 +10063,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 373,
                     "spacy_end": 382,
-                    "spacy_local_index": 56
+                    "spacy_index": 56
                   },
                   {
                     "text": "видом",
@@ -10095,7 +10095,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 383,
                     "spacy_end": 388,
-                    "spacy_local_index": 57
+                    "spacy_index": 57
                   },
                   {
                     "text": "связи",
@@ -10127,7 +10127,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 389,
                     "spacy_end": 394,
-                    "spacy_local_index": 58
+                    "spacy_index": 58
                   },
                   {
                     "text": "и",
@@ -10145,7 +10145,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 395,
                     "spacy_end": 396,
-                    "spacy_local_index": 59
+                    "spacy_index": 59
                   },
                   {
                     "text": "используется",
@@ -10180,7 +10180,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 397,
                     "spacy_end": 409,
-                    "spacy_local_index": 60
+                    "spacy_index": 60
                   },
                   {
                     "text": "ограниченным",
@@ -10212,7 +10212,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 410,
                     "spacy_end": 422,
-                    "spacy_local_index": 61
+                    "spacy_index": 61
                   },
                   {
                     "text": "образом",
@@ -10244,7 +10244,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 423,
                     "spacy_end": 430,
-                    "spacy_local_index": 62
+                    "spacy_index": 62
                   },
                   {
                     "text": ".",
@@ -10262,7 +10262,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 430,
                     "spacy_end": 431,
-                    "spacy_local_index": 63
+                    "spacy_index": 63
                   },
                   {
                     "text": "Часть",
@@ -10294,7 +10294,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 432,
                     "spacy_end": 437,
-                    "spacy_local_index": 64
+                    "spacy_index": 64
                   },
                   {
                     "text": "аналоговой",
@@ -10326,7 +10326,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 438,
                     "spacy_end": 448,
-                    "spacy_local_index": 65
+                    "spacy_index": 65
                   },
                   {
                     "text": "радиосвязи",
@@ -10358,7 +10358,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 449,
                     "spacy_end": 459,
-                    "spacy_local_index": 66
+                    "spacy_index": 66
                   },
                   {
                     "text": "составляет",
@@ -10393,7 +10393,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 460,
                     "spacy_end": 470,
-                    "spacy_local_index": 67
+                    "spacy_index": 67
                   },
                   {
                     "text": "25-35",
@@ -10411,7 +10411,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 471,
                     "spacy_end": 473,
-                    "spacy_local_index": 68
+                    "spacy_index": 68
                   },
                   {
                     "text": "%",
@@ -10429,7 +10429,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 476,
                     "spacy_end": 477,
-                    "spacy_local_index": 71
+                    "spacy_index": 71
                   },
                   {
                     "text": ".",
@@ -10447,7 +10447,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 477,
                     "spacy_end": 478,
-                    "spacy_local_index": 72
+                    "spacy_index": 72
                   }
                 ],
                 "sentences": [
@@ -10616,7 +10616,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 0,
                     "spacy_end": 3,
-                    "spacy_local_index": 0
+                    "spacy_index": 0
                   },
                   {
                     "text": "обеспечения",
@@ -10648,7 +10648,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 4,
                     "spacy_end": 15,
-                    "spacy_local_index": 1
+                    "spacy_index": 1
                   },
                   {
                     "text": "управления",
@@ -10680,7 +10680,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 16,
                     "spacy_end": 26,
-                    "spacy_local_index": 2
+                    "spacy_index": 2
                   },
                   {
                     "text": "строительными",
@@ -10711,7 +10711,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 27,
                     "spacy_end": 40,
-                    "spacy_local_index": 3
+                    "spacy_index": 3
                   },
                   {
                     "text": "проектами",
@@ -10743,7 +10743,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 41,
                     "spacy_end": 50,
-                    "spacy_local_index": 4
+                    "spacy_index": 4
                   },
                   {
                     "text": "в",
@@ -10761,7 +10761,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 51,
                     "spacy_end": 52,
-                    "spacy_local_index": 5
+                    "spacy_index": 5
                   },
                   {
                     "text": "сфере",
@@ -10793,7 +10793,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 53,
                     "spacy_end": 58,
-                    "spacy_local_index": 6
+                    "spacy_index": 6
                   },
                   {
                     "text": "дорожного",
@@ -10825,7 +10825,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 59,
                     "spacy_end": 68,
-                    "spacy_local_index": 7
+                    "spacy_index": 7
                   },
                   {
                     "text": "строительства",
@@ -10857,7 +10857,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 69,
                     "spacy_end": 82,
-                    "spacy_local_index": 8
+                    "spacy_index": 8
                   },
                   {
                     "text": "используются",
@@ -10892,7 +10892,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 83,
                     "spacy_end": 95,
-                    "spacy_local_index": 9
+                    "spacy_index": 9
                   },
                   {
                     "text": "следующие",
@@ -10923,7 +10923,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 96,
                     "spacy_end": 105,
-                    "spacy_local_index": 10
+                    "spacy_index": 10
                   },
                   {
                     "text": "виды",
@@ -10955,7 +10955,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 106,
                     "spacy_end": 110,
-                    "spacy_local_index": 11
+                    "spacy_index": 11
                   },
                   {
                     "text": "связи",
@@ -10987,7 +10987,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 111,
                     "spacy_end": 116,
-                    "spacy_local_index": 12
+                    "spacy_index": 12
                   },
                   {
                     "text": ":",
@@ -11005,7 +11005,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 116,
                     "spacy_end": 117,
-                    "spacy_local_index": 13
+                    "spacy_index": 13
                   },
                   {
                     "text": "в",
@@ -11023,7 +11023,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 118,
                     "spacy_end": 119,
-                    "spacy_local_index": 14
+                    "spacy_index": 14
                   },
                   {
                     "text": "звене",
@@ -11055,7 +11055,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 120,
                     "spacy_end": 125,
-                    "spacy_local_index": 15
+                    "spacy_index": 15
                   },
                   {
                     "text": "управления",
@@ -11087,7 +11087,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 126,
                     "spacy_end": 136,
-                    "spacy_local_index": 16
+                    "spacy_index": 16
                   },
                   {
                     "text": "'",
@@ -11105,7 +11105,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 137,
                     "spacy_end": 138,
-                    "spacy_local_index": 17
+                    "spacy_index": 17
                   },
                   {
                     "text": "региональный",
@@ -11138,7 +11138,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 138,
                     "spacy_end": 150,
-                    "spacy_local_index": 18
+                    "spacy_index": 18
                   },
                   {
                     "text": "центр",
@@ -11170,7 +11170,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 151,
                     "spacy_end": 156,
-                    "spacy_local_index": 19
+                    "spacy_index": 19
                   },
                   {
                     "text": "'",
@@ -11188,7 +11188,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 156,
                     "spacy_end": 157,
-                    "spacy_local_index": 20
+                    "spacy_index": 20
                   },
                   {
                     "text": "—",
@@ -11206,7 +11206,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 158,
                     "spacy_end": 159,
-                    "spacy_local_index": 21
+                    "spacy_index": 21
                   },
                   {
                     "text": "спутниковый",
@@ -11238,7 +11238,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 160,
                     "spacy_end": 171,
-                    "spacy_local_index": 22
+                    "spacy_index": 22
                   },
                   {
                     "text": ",",
@@ -11256,7 +11256,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 171,
                     "spacy_end": 172,
-                    "spacy_local_index": 23
+                    "spacy_index": 23
                   },
                   {
                     "text": "'",
@@ -11274,7 +11274,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 173,
                     "spacy_end": 174,
-                    "spacy_local_index": 24
+                    "spacy_index": 24
                   },
                   {
                     "text": "региональный",
@@ -11307,7 +11307,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 174,
                     "spacy_end": 186,
-                    "spacy_local_index": 25
+                    "spacy_index": 25
                   },
                   {
                     "text": "центр",
@@ -11339,7 +11339,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 187,
                     "spacy_end": 192,
-                    "spacy_local_index": 26
+                    "spacy_index": 26
                   },
                   {
                     "text": "–",
@@ -11357,7 +11357,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 193,
                     "spacy_end": 194,
-                    "spacy_local_index": 27
+                    "spacy_index": 27
                   },
                   {
                     "text": "районные",
@@ -11388,7 +11388,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 195,
                     "spacy_end": 203,
-                    "spacy_local_index": 28
+                    "spacy_index": 28
                   },
                   {
                     "text": "управления",
@@ -11420,7 +11420,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 204,
                     "spacy_end": 214,
-                    "spacy_local_index": 29
+                    "spacy_index": 29
                   },
                   {
                     "text": "'",
@@ -11438,7 +11438,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 214,
                     "spacy_end": 215,
-                    "spacy_local_index": 30
+                    "spacy_index": 30
                   },
                   {
                     "text": "—",
@@ -11456,7 +11456,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 216,
                     "spacy_end": 217,
-                    "spacy_local_index": 31
+                    "spacy_index": 31
                   },
                   {
                     "text": "спутниковый",
@@ -11488,7 +11488,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 218,
                     "spacy_end": 229,
-                    "spacy_local_index": 32
+                    "spacy_index": 32
                   },
                   {
                     "text": ",",
@@ -11506,7 +11506,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 229,
                     "spacy_end": 230,
-                    "spacy_local_index": 33
+                    "spacy_index": 33
                   },
                   {
                     "text": "'",
@@ -11524,7 +11524,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 231,
                     "spacy_end": 232,
-                    "spacy_local_index": 34
+                    "spacy_index": 34
                   },
                   {
                     "text": "районные",
@@ -11555,7 +11555,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 232,
                     "spacy_end": 240,
-                    "spacy_local_index": 35
+                    "spacy_index": 35
                   },
                   {
                     "text": "управления",
@@ -11587,7 +11587,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 241,
                     "spacy_end": 251,
-                    "spacy_local_index": 36
+                    "spacy_index": 36
                   },
                   {
                     "text": "–",
@@ -11605,7 +11605,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 252,
                     "spacy_end": 253,
-                    "spacy_local_index": 37
+                    "spacy_index": 37
                   },
                   {
                     "text": "подрядные",
@@ -11636,7 +11636,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 254,
                     "spacy_end": 263,
-                    "spacy_local_index": 38
+                    "spacy_index": 38
                   },
                   {
                     "text": "организации",
@@ -11668,7 +11668,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 264,
                     "spacy_end": 275,
-                    "spacy_local_index": 39
+                    "spacy_index": 39
                   },
                   {
                     "text": "'",
@@ -11686,7 +11686,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 275,
                     "spacy_end": 276,
-                    "spacy_local_index": 40
+                    "spacy_index": 40
                   },
                   {
                     "text": "—",
@@ -11704,7 +11704,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 277,
                     "spacy_end": 278,
-                    "spacy_local_index": 41
+                    "spacy_index": 41
                   },
                   {
                     "text": "спутниковый",
@@ -11736,7 +11736,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 279,
                     "spacy_end": 290,
-                    "spacy_local_index": 42
+                    "spacy_index": 42
                   },
                   {
                     "text": ",",
@@ -11754,7 +11754,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 290,
                     "spacy_end": 291,
-                    "spacy_local_index": 43
+                    "spacy_index": 43
                   },
                   {
                     "text": "радиорелейный",
@@ -11786,7 +11786,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 292,
                     "spacy_end": 305,
-                    "spacy_local_index": 44
+                    "spacy_index": 44
                   },
                   {
                     "text": ",",
@@ -11804,7 +11804,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 305,
                     "spacy_end": 306,
-                    "spacy_local_index": 45
+                    "spacy_index": 45
                   },
                   {
                     "text": "УКВ",
@@ -11836,7 +11836,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 307,
                     "spacy_end": 310,
-                    "spacy_local_index": 46
+                    "spacy_index": 46
                   },
                   {
                     "text": "радиосвязь",
@@ -11868,7 +11868,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 311,
                     "spacy_end": 321,
-                    "spacy_local_index": 47
+                    "spacy_index": 47
                   },
                   {
                     "text": ".",
@@ -11886,7 +11886,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 321,
                     "spacy_end": 322,
-                    "spacy_local_index": 48
+                    "spacy_index": 48
                   },
                   {
                     "text": "Во",
@@ -11904,7 +11904,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 323,
                     "spacy_end": 325,
-                    "spacy_local_index": 49
+                    "spacy_index": 49
                   },
                   {
                     "text": "всех",
@@ -11934,7 +11934,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 326,
                     "spacy_end": 330,
-                    "spacy_local_index": 50
+                    "spacy_index": 50
                   },
                   {
                     "text": "звеньях",
@@ -11966,7 +11966,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 331,
                     "spacy_end": 338,
-                    "spacy_local_index": 51
+                    "spacy_index": 51
                   },
                   {
                     "text": "управления",
@@ -11998,7 +11998,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 339,
                     "spacy_end": 349,
-                    "spacy_local_index": 52
+                    "spacy_index": 52
                   },
                   {
                     "text": "КВ",
@@ -12030,7 +12030,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 350,
                     "spacy_end": 352,
-                    "spacy_local_index": 53
+                    "spacy_index": 53
                   },
                   {
                     "text": "радиосвязь",
@@ -12062,7 +12062,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 353,
                     "spacy_end": 363,
-                    "spacy_local_index": 54
+                    "spacy_index": 54
                   },
                   {
                     "text": "является",
@@ -12097,7 +12097,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 364,
                     "spacy_end": 372,
-                    "spacy_local_index": 55
+                    "spacy_index": 55
                   },
                   {
                     "text": "резервным",
@@ -12129,7 +12129,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 373,
                     "spacy_end": 382,
-                    "spacy_local_index": 56
+                    "spacy_index": 56
                   },
                   {
                     "text": "видом",
@@ -12161,7 +12161,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 383,
                     "spacy_end": 388,
-                    "spacy_local_index": 57
+                    "spacy_index": 57
                   },
                   {
                     "text": "связи",
@@ -12193,7 +12193,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 389,
                     "spacy_end": 394,
-                    "spacy_local_index": 58
+                    "spacy_index": 58
                   },
                   {
                     "text": "и",
@@ -12211,7 +12211,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 395,
                     "spacy_end": 396,
-                    "spacy_local_index": 59
+                    "spacy_index": 59
                   },
                   {
                     "text": "используется",
@@ -12246,7 +12246,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 397,
                     "spacy_end": 409,
-                    "spacy_local_index": 60
+                    "spacy_index": 60
                   },
                   {
                     "text": "ограниченным",
@@ -12278,7 +12278,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 410,
                     "spacy_end": 422,
-                    "spacy_local_index": 61
+                    "spacy_index": 61
                   },
                   {
                     "text": "образом",
@@ -12310,7 +12310,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 423,
                     "spacy_end": 430,
-                    "spacy_local_index": 62
+                    "spacy_index": 62
                   },
                   {
                     "text": ".",
@@ -12328,7 +12328,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 430,
                     "spacy_end": 431,
-                    "spacy_local_index": 63
+                    "spacy_index": 63
                   },
                   {
                     "text": "Часть",
@@ -12360,7 +12360,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 432,
                     "spacy_end": 437,
-                    "spacy_local_index": 64
+                    "spacy_index": 64
                   },
                   {
                     "text": "аналоговой",
@@ -12392,7 +12392,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 438,
                     "spacy_end": 448,
-                    "spacy_local_index": 65
+                    "spacy_index": 65
                   },
                   {
                     "text": "радиосвязи",
@@ -12424,7 +12424,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 449,
                     "spacy_end": 459,
-                    "spacy_local_index": 66
+                    "spacy_index": 66
                   },
                   {
                     "text": "составляет",
@@ -12459,7 +12459,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 460,
                     "spacy_end": 470,
-                    "spacy_local_index": 67
+                    "spacy_index": 67
                   },
                   {
                     "text": "25-35",
@@ -12477,7 +12477,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 471,
                     "spacy_end": 473,
-                    "spacy_local_index": 68
+                    "spacy_index": 68
                   },
                   {
                     "text": "%",
@@ -12495,7 +12495,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 476,
                     "spacy_end": 477,
-                    "spacy_local_index": 71
+                    "spacy_index": 71
                   },
                   {
                     "text": ".",
@@ -12513,7 +12513,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 477,
                     "spacy_end": 478,
-                    "spacy_local_index": 72
+                    "spacy_index": 72
                   }
                 ],
                 "sentences": [
@@ -12698,7 +12698,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 0,
                     "spacy_end": 3,
-                    "spacy_local_index": 0
+                    "spacy_index": 0
                   },
                   {
                     "text": "обеспечения",
@@ -12730,7 +12730,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 4,
                     "spacy_end": 15,
-                    "spacy_local_index": 1
+                    "spacy_index": 1
                   },
                   {
                     "text": "управления",
@@ -12762,7 +12762,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 16,
                     "spacy_end": 26,
-                    "spacy_local_index": 2
+                    "spacy_index": 2
                   },
                   {
                     "text": "строительными",
@@ -12793,7 +12793,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 27,
                     "spacy_end": 40,
-                    "spacy_local_index": 3
+                    "spacy_index": 3
                   },
                   {
                     "text": "проектами",
@@ -12825,7 +12825,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 41,
                     "spacy_end": 50,
-                    "spacy_local_index": 4
+                    "spacy_index": 4
                   },
                   {
                     "text": "в",
@@ -12843,7 +12843,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 51,
                     "spacy_end": 52,
-                    "spacy_local_index": 5
+                    "spacy_index": 5
                   },
                   {
                     "text": "сфере",
@@ -12875,7 +12875,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 53,
                     "spacy_end": 58,
-                    "spacy_local_index": 6
+                    "spacy_index": 6
                   },
                   {
                     "text": "дорожного",
@@ -12907,7 +12907,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 59,
                     "spacy_end": 68,
-                    "spacy_local_index": 7
+                    "spacy_index": 7
                   },
                   {
                     "text": "строительства",
@@ -12939,7 +12939,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 69,
                     "spacy_end": 82,
-                    "spacy_local_index": 8
+                    "spacy_index": 8
                   },
                   {
                     "text": "используются",
@@ -12974,7 +12974,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 83,
                     "spacy_end": 95,
-                    "spacy_local_index": 9
+                    "spacy_index": 9
                   },
                   {
                     "text": "следующие",
@@ -13005,7 +13005,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 96,
                     "spacy_end": 105,
-                    "spacy_local_index": 10
+                    "spacy_index": 10
                   },
                   {
                     "text": "виды",
@@ -13037,7 +13037,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 106,
                     "spacy_end": 110,
-                    "spacy_local_index": 11
+                    "spacy_index": 11
                   },
                   {
                     "text": "связи",
@@ -13069,7 +13069,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 111,
                     "spacy_end": 116,
-                    "spacy_local_index": 12
+                    "spacy_index": 12
                   },
                   {
                     "text": ":",
@@ -13087,7 +13087,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 116,
                     "spacy_end": 117,
-                    "spacy_local_index": 13
+                    "spacy_index": 13
                   },
                   {
                     "text": "в",
@@ -13105,7 +13105,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 118,
                     "spacy_end": 119,
-                    "spacy_local_index": 14
+                    "spacy_index": 14
                   },
                   {
                     "text": "звене",
@@ -13137,7 +13137,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 120,
                     "spacy_end": 125,
-                    "spacy_local_index": 15
+                    "spacy_index": 15
                   },
                   {
                     "text": "управления",
@@ -13169,7 +13169,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 126,
                     "spacy_end": 136,
-                    "spacy_local_index": 16
+                    "spacy_index": 16
                   },
                   {
                     "text": "'",
@@ -13187,7 +13187,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 137,
                     "spacy_end": 138,
-                    "spacy_local_index": 17
+                    "spacy_index": 17
                   },
                   {
                     "text": "региональный",
@@ -13220,7 +13220,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 138,
                     "spacy_end": 150,
-                    "spacy_local_index": 18
+                    "spacy_index": 18
                   },
                   {
                     "text": "центр",
@@ -13252,7 +13252,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 151,
                     "spacy_end": 156,
-                    "spacy_local_index": 19
+                    "spacy_index": 19
                   },
                   {
                     "text": "'",
@@ -13270,7 +13270,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 156,
                     "spacy_end": 157,
-                    "spacy_local_index": 20
+                    "spacy_index": 20
                   },
                   {
                     "text": "—",
@@ -13288,7 +13288,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 158,
                     "spacy_end": 159,
-                    "spacy_local_index": 21
+                    "spacy_index": 21
                   },
                   {
                     "text": "спутниковый",
@@ -13320,7 +13320,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 160,
                     "spacy_end": 171,
-                    "spacy_local_index": 22
+                    "spacy_index": 22
                   },
                   {
                     "text": ",",
@@ -13338,7 +13338,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 171,
                     "spacy_end": 172,
-                    "spacy_local_index": 23
+                    "spacy_index": 23
                   },
                   {
                     "text": "'",
@@ -13356,7 +13356,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 173,
                     "spacy_end": 174,
-                    "spacy_local_index": 24
+                    "spacy_index": 24
                   },
                   {
                     "text": "региональный",
@@ -13389,7 +13389,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 174,
                     "spacy_end": 186,
-                    "spacy_local_index": 25
+                    "spacy_index": 25
                   },
                   {
                     "text": "центр",
@@ -13421,7 +13421,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 187,
                     "spacy_end": 192,
-                    "spacy_local_index": 26
+                    "spacy_index": 26
                   },
                   {
                     "text": "–",
@@ -13439,7 +13439,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 193,
                     "spacy_end": 194,
-                    "spacy_local_index": 27
+                    "spacy_index": 27
                   },
                   {
                     "text": "районные",
@@ -13470,7 +13470,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 195,
                     "spacy_end": 203,
-                    "spacy_local_index": 28
+                    "spacy_index": 28
                   },
                   {
                     "text": "управления",
@@ -13502,7 +13502,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 204,
                     "spacy_end": 214,
-                    "spacy_local_index": 29
+                    "spacy_index": 29
                   },
                   {
                     "text": "'",
@@ -13520,7 +13520,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 214,
                     "spacy_end": 215,
-                    "spacy_local_index": 30
+                    "spacy_index": 30
                   },
                   {
                     "text": "—",
@@ -13538,7 +13538,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 216,
                     "spacy_end": 217,
-                    "spacy_local_index": 31
+                    "spacy_index": 31
                   },
                   {
                     "text": "спутниковый",
@@ -13570,7 +13570,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 218,
                     "spacy_end": 229,
-                    "spacy_local_index": 32
+                    "spacy_index": 32
                   },
                   {
                     "text": ",",
@@ -13588,7 +13588,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 229,
                     "spacy_end": 230,
-                    "spacy_local_index": 33
+                    "spacy_index": 33
                   },
                   {
                     "text": "'",
@@ -13606,7 +13606,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 231,
                     "spacy_end": 232,
-                    "spacy_local_index": 34
+                    "spacy_index": 34
                   },
                   {
                     "text": "районные",
@@ -13637,7 +13637,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 232,
                     "spacy_end": 240,
-                    "spacy_local_index": 35
+                    "spacy_index": 35
                   },
                   {
                     "text": "управления",
@@ -13669,7 +13669,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 241,
                     "spacy_end": 251,
-                    "spacy_local_index": 36
+                    "spacy_index": 36
                   },
                   {
                     "text": "–",
@@ -13687,7 +13687,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 252,
                     "spacy_end": 253,
-                    "spacy_local_index": 37
+                    "spacy_index": 37
                   },
                   {
                     "text": "подрядные",
@@ -13718,7 +13718,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 254,
                     "spacy_end": 263,
-                    "spacy_local_index": 38
+                    "spacy_index": 38
                   },
                   {
                     "text": "организации",
@@ -13750,7 +13750,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 264,
                     "spacy_end": 275,
-                    "spacy_local_index": 39
+                    "spacy_index": 39
                   },
                   {
                     "text": "'",
@@ -13768,7 +13768,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 275,
                     "spacy_end": 276,
-                    "spacy_local_index": 40
+                    "spacy_index": 40
                   },
                   {
                     "text": "—",
@@ -13786,7 +13786,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 277,
                     "spacy_end": 278,
-                    "spacy_local_index": 41
+                    "spacy_index": 41
                   },
                   {
                     "text": "спутниковый",
@@ -13818,7 +13818,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 279,
                     "spacy_end": 290,
-                    "spacy_local_index": 42
+                    "spacy_index": 42
                   },
                   {
                     "text": ",",
@@ -13836,7 +13836,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 290,
                     "spacy_end": 291,
-                    "spacy_local_index": 43
+                    "spacy_index": 43
                   },
                   {
                     "text": "радиорелейный",
@@ -13868,7 +13868,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 292,
                     "spacy_end": 305,
-                    "spacy_local_index": 44
+                    "spacy_index": 44
                   },
                   {
                     "text": ",",
@@ -13886,7 +13886,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 305,
                     "spacy_end": 306,
-                    "spacy_local_index": 45
+                    "spacy_index": 45
                   },
                   {
                     "text": "УКВ",
@@ -13918,7 +13918,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 307,
                     "spacy_end": 310,
-                    "spacy_local_index": 46
+                    "spacy_index": 46
                   },
                   {
                     "text": "радиосвязь",
@@ -13950,7 +13950,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 311,
                     "spacy_end": 321,
-                    "spacy_local_index": 47
+                    "spacy_index": 47
                   },
                   {
                     "text": ".",
@@ -13968,7 +13968,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 321,
                     "spacy_end": 322,
-                    "spacy_local_index": 48
+                    "spacy_index": 48
                   },
                   {
                     "text": "Во",
@@ -13986,7 +13986,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 323,
                     "spacy_end": 325,
-                    "spacy_local_index": 49
+                    "spacy_index": 49
                   },
                   {
                     "text": "всех",
@@ -14016,7 +14016,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 326,
                     "spacy_end": 330,
-                    "spacy_local_index": 50
+                    "spacy_index": 50
                   },
                   {
                     "text": "звеньях",
@@ -14048,7 +14048,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 331,
                     "spacy_end": 338,
-                    "spacy_local_index": 51
+                    "spacy_index": 51
                   },
                   {
                     "text": "управления",
@@ -14080,7 +14080,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 339,
                     "spacy_end": 349,
-                    "spacy_local_index": 52
+                    "spacy_index": 52
                   },
                   {
                     "text": "КВ",
@@ -14112,7 +14112,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 350,
                     "spacy_end": 352,
-                    "spacy_local_index": 53
+                    "spacy_index": 53
                   },
                   {
                     "text": "радиосвязь",
@@ -14144,7 +14144,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 353,
                     "spacy_end": 363,
-                    "spacy_local_index": 54
+                    "spacy_index": 54
                   },
                   {
                     "text": "является",
@@ -14179,7 +14179,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 364,
                     "spacy_end": 372,
-                    "spacy_local_index": 55
+                    "spacy_index": 55
                   },
                   {
                     "text": "резервным",
@@ -14211,7 +14211,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 373,
                     "spacy_end": 382,
-                    "spacy_local_index": 56
+                    "spacy_index": 56
                   },
                   {
                     "text": "видом",
@@ -14243,7 +14243,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 383,
                     "spacy_end": 388,
-                    "spacy_local_index": 57
+                    "spacy_index": 57
                   },
                   {
                     "text": "связи",
@@ -14275,7 +14275,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 389,
                     "spacy_end": 394,
-                    "spacy_local_index": 58
+                    "spacy_index": 58
                   },
                   {
                     "text": "и",
@@ -14293,7 +14293,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 395,
                     "spacy_end": 396,
-                    "spacy_local_index": 59
+                    "spacy_index": 59
                   },
                   {
                     "text": "используется",
@@ -14328,7 +14328,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 397,
                     "spacy_end": 409,
-                    "spacy_local_index": 60
+                    "spacy_index": 60
                   },
                   {
                     "text": "ограниченным",
@@ -14360,7 +14360,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 410,
                     "spacy_end": 422,
-                    "spacy_local_index": 61
+                    "spacy_index": 61
                   },
                   {
                     "text": "образом",
@@ -14392,7 +14392,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 423,
                     "spacy_end": 430,
-                    "spacy_local_index": 62
+                    "spacy_index": 62
                   },
                   {
                     "text": ".",
@@ -14410,7 +14410,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 430,
                     "spacy_end": 431,
-                    "spacy_local_index": 63
+                    "spacy_index": 63
                   },
                   {
                     "text": "Часть",
@@ -14442,7 +14442,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 432,
                     "spacy_end": 437,
-                    "spacy_local_index": 64
+                    "spacy_index": 64
                   },
                   {
                     "text": "аналоговой",
@@ -14474,7 +14474,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 438,
                     "spacy_end": 448,
-                    "spacy_local_index": 65
+                    "spacy_index": 65
                   },
                   {
                     "text": "радиосвязи",
@@ -14506,7 +14506,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 449,
                     "spacy_end": 459,
-                    "spacy_local_index": 66
+                    "spacy_index": 66
                   },
                   {
                     "text": "составляет",
@@ -14541,7 +14541,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 460,
                     "spacy_end": 470,
-                    "spacy_local_index": 67
+                    "spacy_index": 67
                   },
                   {
                     "text": "25-35",
@@ -14559,7 +14559,7 @@
                     "spacy_is_punct": false,
                     "spacy_start": 471,
                     "spacy_end": 473,
-                    "spacy_local_index": 68
+                    "spacy_index": 68
                   },
                   {
                     "text": "%",
@@ -14577,7 +14577,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 476,
                     "spacy_end": 477,
-                    "spacy_local_index": 71
+                    "spacy_index": 71
                   },
                   {
                     "text": ".",
@@ -14595,7 +14595,7 @@
                     "spacy_is_punct": true,
                     "spacy_start": 477,
                     "spacy_end": 478,
-                    "spacy_local_index": 72
+                    "spacy_index": 72
                   }
                 ],
                 "sentences": [
@@ -14745,7 +14745,7 @@
       "total_fragments": 43,
       "processed_fragments": 1,
       "failed_fragments": 0,
-      "processing_time": 33.25,
+      "processing_time": 0.9370000000344589,
       "errors": []
     }
   },

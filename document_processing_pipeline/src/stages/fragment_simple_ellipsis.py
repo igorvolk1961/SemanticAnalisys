@@ -674,13 +674,13 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
             return None
         
         # spacy_head содержит локальный индекс SpaCy (0-based)
-        # Нам нужно найти токен с spacy_local_index равным noun_head
+        # Нам нужно найти токен с spacy_index равным noun_head
         # в том же предложении
         noun_sentence_id = noun.get('sentence_id')
         
         for token in tokens:
             token_sentence_id = token.get('sentence_id')
-            token_local_index = token.get('spacy_local_index')
+            token_local_index = token.get('spacy_index')
             
             # Проверяем, что токен в том же предложении
             if token_sentence_id != noun_sentence_id:
@@ -697,7 +697,7 @@ class FragmentSimpleEllipsisStage(BaseFragmentStage):
     def _find_nmod_nouns(self, noun: Dict, tokens: List[Dict]) -> List[Dict]:
         """Найти существительные с связью nmod в том же предложении"""
         nmod_nouns = []
-        noun_local_index = noun.get('spacy_local_index')
+        noun_local_index = noun.get('spacy_index')
         noun_sentence_id = noun.get('sentence_id')
         
         for token in tokens:

@@ -167,20 +167,20 @@ class AdjectiveReplacementHandler(BaseReplacementHandler):
         if spacy_head is None:
             return None
         
-        # Ищем токен с spacy_local_index равным spacy_head
+        # Ищем токен с spacy_index равным spacy_head
         for token in sentence_tokens:
-            if token.get('spacy_local_index') == spacy_head and token.get('pos') == 'VERB':
+            if token.get('spacy_index') == spacy_head and token.get('pos') == 'VERB':
                 return token
         return None
     
     def _find_nmod_nouns(self, sentence_tokens: List[Dict], noun: Dict) -> List[Dict]:
         """Находит существительные с nmod связью"""
         nmod_nouns = []
-        noun_spacy_local_index = noun.get('spacy_local_index')
+        noun_spacy_index = noun.get('spacy_index')
         
         for token in sentence_tokens:
             if (token.get('pos') == 'NOUN' and 
-                token.get('spacy_head') == noun_spacy_local_index and 
+                token.get('spacy_head') == noun_spacy_index and 
                 token.get('spacy_dep') == 'nmod'):
                 nmod_nouns.append(token)
         

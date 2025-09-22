@@ -71,9 +71,9 @@ pipeline:
   fragment_stages:
     linguistic_analysis: true           # 1. Лингвистический анализ
     simple_coreference: true            # 2. Простая кореференция
-    llm_coreference: true               # 3. LLM кореференция
+    llm_coreference: false               # 3. LLM кореференция
     simple_ellipsis: true               # 4. Простой эллипсис
-    llm_ellipsis: true                  # 5. LLM эллипсис
+    llm_ellipsis: false                  # 5. LLM эллипсис
     text_update: true                   # 6. Обновление текста на основе замен
     special_processing: true            # 7. Специальная обработка
     rule_based_actions: true            # 8. Правила действий
@@ -126,12 +126,12 @@ manual_mode:
 # Настройки отладки и принудительного перезапуска
 debug:
 #  force_restart_from_stage: "rule_based_roles" # Принудительно перезапустить с указанного этапа (или null)
-  force_restart_from_stage: "text_update"
+#  force_restart_from_stage: "text_update"
 #  force_restart_from_stage: "llm_ellipsis" 
 #  force_restart_from_stage: "simple_ellipsis" 
 #  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "entity_builder" 
-#  force_restart_from_stage: "linguistic_analysis" 
+  force_restart_from_stage: "linguistic_analysis" 
 #  force_restart_from_stage: "topic_fragmentation" 
   verbose_logging: true           # Подробное логирование
   

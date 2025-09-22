@@ -80,6 +80,6 @@ class BaseReplacementHandler(ABC):
         """Находит токен по spacy_head в указанном предложении"""
         sentence_tokens = self._get_tokens_in_sentence(tokens, sentence_id)
         for token in sentence_tokens:
-            if token.get('spacy_local_index') == spacy_head:
+            if token.get('spacy_index') == spacy_head:
                 return token
         return None
