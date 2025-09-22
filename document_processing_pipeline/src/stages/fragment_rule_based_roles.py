@@ -82,7 +82,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             tokens_by_global_id = linguistic_analysis.tokens_by_global_id
             
             # Обогащаем сущности ролями
-            enriched_entities = self._extract_roles(state.entity_builder.entities, tokens, sentences, tokens_by_global_id)
+            enriched_entities = self._extract_roles(state.entity_builder.entities, state.entity_builder.actions, tokens, sentences, tokens_by_global_id)
             
             # Определяем, нужна ли LLM обработка (есть ли сущности с неопределенными ролями)
             needs_llm_resolution = any(
@@ -110,7 +110,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             self._handle_error(state, e)
             return state
 
-    def _extract_roles(self, entities: List[Dict], tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
+    def _extract_roles(self, entities: List[Dict], actions: List[Dict], tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
         """Обогащает сущности информацией о ролях"""
         enriched_entities = []
         
@@ -138,7 +138,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
                 continue
             
             # Находим связанное действие для корневого токена
-            action_id = self._find_related_action(root_token, tokens, sentences)
+            action_id = self._find_related_action(root_token, actions)
             
             if not action_id:
                 enriched_entities.append(enriched_entity)
@@ -181,17 +181,19 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         
         return entity_tokens
 
-    def _find_related_action(self, token: Dict, tokens: List[Dict], sentences: List[Dict]) -> Optional[str]:
+    def _find_related_action(self, token: Dict, actions: List[Dict]) -> Optional[str]:
         """Находит действие, связанное с токеном"""
-        # Ищем глагол в том же предложении
-        sentence_id = token.get("sentence_id")
+        head_global_id = (token.get("spacy_head") + 1)
+        head_id = f"t_{head_global_id}"
         
-        for t in tokens:
-            if (t.get("sentence_id") == sentence_id and 
-                t.get("pos") == "VERB" and 
-                t.get("spacy_dep") in ["ROOT", "root", "acl", "advcl"]):
-                action_id = f"a_{t.get('global_id', '')}"
-                return action_id
+        if not head_id:
+            return None
+        
+        # Ищем действие, у которого root_token_id совпадает с global_id токена
+        for action in actions:
+            action_root_token_id = action.get("root_token_id")
+            if action_root_token_id == head_id:
+                return action.get("id")
         
         return None
 

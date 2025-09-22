@@ -83,7 +83,7 @@ pipeline:
     llm_actions: false                  # 12. LLM действия - ОТКЛЮЧЕНО
     syntactic_parsing: false            # 13. Синтаксический парсинг - ОТКЛЮЧЕНО
     rule_based_roles: true              # 14. Правила ролей
-    llm_roles: false                    # 15. LLM роли - ОТКЛЮЧЕНО
+    llm_roles: true                     # 15. LLM роли
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:
@@ -129,11 +129,12 @@ debug:
 #  force_restart_from_stage: "text_update"
 #  force_restart_from_stage: "llm_ellipsis" 
 #  force_restart_from_stage: "simple_ellipsis" 
-#  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "entity_builder" 
 #  force_restart_from_stage: "linguistic_analysis" 
-  force_restart_from_stage: "special_processing" 
+#  force_restart_from_stage: "special_processing" 
 #  force_restart_from_stage: "topic_fragmentation" 
+  force_restart_from_stage: "rule_based_actions" 
+#  force_restart_from_stage: "llm_roles" 
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента

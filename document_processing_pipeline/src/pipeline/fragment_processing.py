@@ -27,6 +27,7 @@ from stages.fragment_special_processing import FragmentSpecialProcessingStage
 from stages.fragment_rule_based_actions import FragmentRuleBasedActionsStage
 from stages.fragment_entity_builder import FragmentEntityBuilderStage
 from stages.fragment_rule_based_roles import FragmentRuleBasedRolesStage
+from stages.fragment_llm_roles import FragmentLLMRolesStage
 from config import config
 from constants import (
     LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS, TEXT_UPDATE, SPECIAL_PROCESSING,
@@ -66,12 +67,12 @@ class FragmentProcessingPipeline:
             RULE_BASED_ACTIONS: FragmentRuleBasedActionsStage,
             ENTITY_BUILDER: FragmentEntityBuilderStage,
             RULE_BASED_ROLES: FragmentRuleBasedRolesStage,
+            LLM_ROLES: FragmentLLMRolesStage,
             # TODO: Добавить остальные этапы
             # "ner_spacy": FragmentNERSpacyStage,
             # "zeroshot_classification": FragmentZeroShotClassificationStage,
             # "llm_actions": FragmentLLMActionsStage,
             # "syntactic_parsing": FragmentSyntacticParsingStage,
-            # "llm_roles": FragmentLLMRolesStage
         }
         
         # Создаем только включенные этапы
@@ -79,7 +80,7 @@ class FragmentProcessingPipeline:
             enabled = fragment_stages_config.get(stage_name, False)
             if enabled:
                 # Специальная логика для LLM этапов
-                if stage_name in [LLM_COREFERENCE, LLM_ELLIPSIS]:
+                if stage_name in [LLM_COREFERENCE, LLM_ELLIPSIS, LLM_ROLES]:
                     try:
                         # Создаем LLM бэкенд
                         llm_backend = self._create_llm_backend()
