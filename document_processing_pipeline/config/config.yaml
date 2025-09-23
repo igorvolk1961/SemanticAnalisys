@@ -79,11 +79,7 @@ pipeline:
     rule_based_actions: true            # 8. Правила действий
     entity_builder: true                # 9. Построение сущностей
     rule_based_roles: true              # 10. Правила ролей
-    llm_roles: true                     # 11. LLM роли
-    ner_spacy: true                     # 12. NER SpaCy
-    zeroshot_classification: false      # 13. Классификация - ОТКЛЮЧЕНО
-    llm_actions: false                  # 14. LLM действия - ОТКЛЮЧЕНО
-    syntactic_parsing: false            # 15. Синтаксический парсинг - ОТКЛЮЧЕНО
+    llm_roles: false                    # 11. LLM роли
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:
@@ -131,11 +127,10 @@ debug:
 #  force_restart_from_stage: "simple_ellipsis" 
 #  force_restart_from_stage: "entity_builder" 
 #  force_restart_from_stage: "linguistic_analysis" 
-#  force_restart_from_stage: "special_processing" 
+  force_restart_from_stage: "special_processing" 
 #  force_restart_from_stage: "topic_fragmentation" 
 #  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "llm_roles" 
-  force_restart_from_stage: "ner_spacy" 
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента

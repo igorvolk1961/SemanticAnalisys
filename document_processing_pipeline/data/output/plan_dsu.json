@@ -2063,6 +2063,7 @@
                         ]
                       }
                     ],
+                    "ner_entities": [],
                     "token_count": 71,
                     "sentence_count": 3,
                     "pos_distribution": {
@@ -4193,6 +4194,7 @@
                         ]
                       }
                     ],
+                    "ner_entities": [],
                     "token_count": 71,
                     "sentence_count": 3,
                     "pos_distribution": {
@@ -6322,6 +6324,7 @@
                         ]
                       }
                     ],
+                    "ner_entities": [],
                     "token_count": 71,
                     "sentence_count": 3,
                     "pos_distribution": {
@@ -8406,6 +8409,7 @@
                     ]
                   }
                 ],
+                "ner_entities": [],
                 "token_count": 71,
                 "sentence_count": 3,
                 "pos_distribution": {
@@ -10544,6 +10548,7 @@
                     ]
                   }
                 ],
+                "ner_entities": [],
                 "token_count": 71,
                 "sentence_count": 3,
                 "pos_distribution": {
@@ -12610,6 +12615,7 @@
                     ]
                   }
                 ],
+                "ner_entities": [],
                 "token_count": 71,
                 "sentence_count": 3,
                 "pos_distribution": {
@@ -14692,6 +14698,7 @@
                     ]
                   }
                 ],
+                "ner_entities": [],
                 "token_count": 71,
                 "sentence_count": 3,
                 "pos_distribution": {
@@ -14745,7 +14752,7 @@
       "total_fragments": 43,
       "processed_fragments": 1,
       "failed_fragments": 0,
-      "processing_time": 175.6569999998901,
+      "processing_time": 0.5939999998081475,
       "errors": []
     }
   },

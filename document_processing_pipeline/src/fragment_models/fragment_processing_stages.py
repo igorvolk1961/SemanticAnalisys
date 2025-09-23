@@ -20,16 +20,13 @@ class FragmentProcessingStage(str, Enum):
     ENTITY_BUILDER = "entity_builder"             # 9. Сборка сущностей из токенов
     RULE_BASED_ROLES = "rule_based_roles"         # 10. Правила для ролей участников
     LLM_ROLES = "llm_roles"                       # 11. LLM для ролей участников
-    NER_SPACY = "ner_spacy"                       # 12. NER SpaCy
-    ZEROSHOT_CLASSIFICATION = "zeroshot_classification"  # 13. Zero-shot классификация
-    LLM_ACTIONS = "llm_actions"                   # 14. LLM для действий-существительных
-    SYNTACTIC_PARSING = "syntactic_parsing"       # 15. Синтаксический парсинг SpaCy
 
 
 class LinguisticAnalysisResult(BaseModel):
     """Результат лингвистического анализа с использованием SpaCy и Slovnet"""
     tokens: List[Dict[str, Any]] = Field(default_factory=list, description="Токены с полной морфологической и синтаксической информацией")
     sentences: List[Dict[str, Any]] = Field(default_factory=list, description="Предложения с границами")
+    ner_entities: List[Dict[str, Any]] = Field(default_factory=list, description="NER-сущности с позициями в тексте")
     
     # Агрегированная статистика
     token_count: int = Field(0, description="Общее количество токенов")
@@ -100,11 +97,11 @@ class EntityRecognitionResult(BaseModel):
 
 
 class ActionExtractionResult(BaseModel):
-    """Результат извлечения действий"""
+    """Результат извлечения действий по правилам"""
     actions: List[Dict[str, Any]] = Field(default_factory=list, description="Найденные действия")
-    action_types: Dict[str, List[str]] = Field(default_factory=dict, description="Типы действий")
-    confidence: float = Field(0.0, description="Общая уверенность")
-    method: str = Field(..., description="Метод извлечения (rules/llm)")
+    action_count: int = Field(0, description="Количество найденных действий")
+    confidence: float = Field(0.8, description="Уверенность в извлечении")
+    method: str = Field("rules", description="Метод извлечения")
 
 
 class EntityBuilderResult(BaseModel):
@@ -118,14 +115,6 @@ class EntityBuilderResult(BaseModel):
     action_count: int = Field(0, description="Количество созданных действий")
     token_entity_mapping: Dict[str, str] = Field(default_factory=dict, description="Соответствие токенов сущностям (global_id -> entity_id)")
     token_action_mapping: Dict[str, str] = Field(default_factory=dict, description="Соответствие токенов действиям (global_id -> action_id)")
-
-
-class SyntacticParsingResult(BaseModel):
-    """Результат синтаксического парсинга"""
-    parse_tree: Dict[str, Any] = Field(default_factory=dict, description="Синтаксическое дерево")
-    dependencies: List[Dict[str, Any]] = Field(default_factory=list, description="Зависимости")
-    constituents: List[Dict[str, Any]] = Field(default_factory=list, description="Составляющие")
-    confidence: float = Field(0.0, description="Уверенность в парсинге")
 
 
 class RoleAssignmentResult(BaseModel):
@@ -159,12 +148,8 @@ class FragmentProcessingState(BaseModel):
     special_processing: Optional[LinguisticAnalysisResult] = Field(None, description="Специальная обработка")
     updated_text: Optional[str] = Field(None, description="Обновленный текст фрагмента после применения замен")
     updated_linguistic_analysis: Optional[LinguisticAnalysisResult] = Field(None, description="Обновленный лингвистический анализ")
-    ner_spacy: Optional[EntityRecognitionResult] = Field(None, description="NER SpaCy")
-    zeroshot_classification: Optional[EntityRecognitionResult] = Field(None, description="Zero-shot классификация")
     rule_based_actions: Optional[ActionExtractionResult] = Field(None, description="Правила для действий")
     entity_builder: Optional[EntityBuilderResult] = Field(None, description="Сборка сущностей из токенов")
-    llm_actions: Optional[ActionExtractionResult] = Field(None, description="LLM для действий")
-    syntactic_parsing: Optional[SyntacticParsingResult] = Field(None, description="Синтаксический парсинг")
     rule_based_roles: Optional[RoleExtractionResult] = Field(None, description="Правила для ролей")
     llm_roles: Optional[RoleExtractionResult] = Field(None, description="LLM для ролей")
     
@@ -200,11 +185,7 @@ class FragmentProcessingConfig(BaseModel):
     enable_llm_coreference: bool = Field(True, description="Включить LLM разрешение кореференций")
     enable_simple_ellipsis: bool = Field(True, description="Включить простое разрешение эллипсисов")
     enable_llm_ellipsis: bool = Field(True, description="Включить LLM разрешение эллипсисов")
-    enable_ner_spacy: bool = Field(True, description="Включить NER SpaCy")
-    enable_zeroshot_classification: bool = Field(True, description="Включить zero-shot классификацию")
     enable_rule_based_actions: bool = Field(True, description="Включить правила для действий")
-    enable_llm_actions: bool = Field(True, description="Включить LLM для действий")
-    enable_syntactic_parsing: bool = Field(True, description="Включить синтаксический парсинг")
     enable_rule_based_roles: bool = Field(True, description="Включить правила для ролей")
     enable_llm_roles: bool = Field(True, description="Включить LLM для ролей")
     

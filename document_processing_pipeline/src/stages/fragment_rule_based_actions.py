@@ -71,7 +71,7 @@ class FragmentRuleBasedActionsStage(BaseFragmentStage):
             # Создаем результат
             result = ActionExtractionResult(
                 actions=actions,
-                action_types={},  # Типы не нужны
+                action_count=len(actions),
                 confidence=0.8,
                 method="rules"
             )

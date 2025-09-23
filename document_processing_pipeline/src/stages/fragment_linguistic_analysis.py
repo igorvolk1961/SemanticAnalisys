@@ -191,6 +191,17 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                 "spacy_index": i  # Добавляем глобальный индекс в SpaCy документе
             })
         
+        # Извлекаем NER-сущности
+        ner_entities = []
+        for ent in doc.ents:
+            ner_entities.append({
+                "text": ent.text,
+                "label": ent.label_,
+                "start": ent.start_char,
+                "end": ent.end_char,
+                "model": "spacy"
+            })
+        
         # Извлекаем предложения
         sentences = []
         for sent_idx, sent in enumerate(doc.sents):
@@ -210,6 +221,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
         return {
             "tokens": tokens,
             "sentences": sentences,
+            "ner_entities": ner_entities,
             "pos_distribution": pos_distribution,
             "lemma_count": len(unique_lemmas),
             "method": "spacy"

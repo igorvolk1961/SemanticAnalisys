@@ -244,7 +244,6 @@ class StructureEnrichmentStage(BaseStage):
                         # Если это словарь из кэша
                         linguistic_analysis = fragment_data.get('linguistic_analysis', {})
                         simple_coreference = fragment_data.get('simple_coreference', {})
-                        ner_spacy = fragment_data.get('ner_spacy', {})
                         current_stage = fragment_data.get('current_stage', {})
                         is_completed = fragment_data.get('is_completed', False)
                         errors = fragment_data.get('errors', [])
@@ -252,7 +251,6 @@ class StructureEnrichmentStage(BaseStage):
                         # Если это объект FragmentProcessingState
                         linguistic_analysis = fragment_data.linguistic_analysis
                         simple_coreference = fragment_data.simple_coreference
-                        ner_spacy = fragment_data.ner_spacy
                         current_stage = fragment_data.current_stage
                         is_completed = fragment_data.is_completed
                         errors = fragment_data.errors

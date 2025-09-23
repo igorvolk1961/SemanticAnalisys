@@ -90,7 +90,8 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             entities_result = self._build_entities_from_tokens(
                 get_tokens(state), 
                 get_sentences(state),
-                tokens_by_global_id
+                tokens_by_global_id,
+                state
             )
             
             # Создаем результат
@@ -121,12 +122,16 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return state
     
-    def _build_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> Dict:
+    def _build_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict], state: FragmentProcessingState) -> Dict:
         """Строит сущности и действия из готовых токенов"""
         logger.info("=== Сборка сущностей и действий ===")
         
+        # Получаем NER-сущности из лингвистического анализа
+        linguistic_analysis = get_linguistic_analysis(state)
+        ner_entities = linguistic_analysis.ner_entities if linguistic_analysis else []
+        
         # Извлекаем сущности из готовых токенов
-        entities_result = self._extract_entities_from_tokens(tokens, sentences, tokens_by_global_id)
+        entities_result = self._extract_entities_from_tokens(tokens, sentences, tokens_by_global_id, ner_entities)
         
         # Извлекаем действия из токенов
         actions_result = self._extract_actions_from_tokens(tokens, sentences)
@@ -173,7 +178,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             'token_action_mapping': actions_result.get('token_action_mapping', {})
         }
     
-    def _extract_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> Dict:
+    def _extract_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict], ner_entities: List[Dict]) -> Dict:
         """Извлекает сущности из готовых токенов (адаптация под логику entities.py)"""
         entities = []
         entity_id_counter = 1
@@ -329,6 +334,9 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             if root_token_id:
                 token_entity_mapping[root_token_id] = entity.get('entity_id')
         
+        # Сопоставляем NER-сущности с токенами entities
+        self._assign_ner_categories_to_entities(entities, ner_entities, tokens)
+        
         return {
             'entities': entities,
             'entity_count': len(entities),
@@ -336,6 +344,51 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             'entity_types': entity_types,
             'token_entity_mapping': token_entity_mapping
         }
+
+    def _assign_ner_categories_to_entities(self, entities: List[Dict], ner_entities: List[Dict], tokens: List[Dict]):
+        """Сопоставляет NER-сущности с токенами entities и добавляет ner_categories"""
+        logger.debug(f"Сопоставляем {len(ner_entities)} NER-сущностей с {len(entities)} entities")
+        
+        for entity in entities:
+            entity['ner_categories'] = []
+            
+            # Получаем токены этой сущности
+            entity_tokens = entity.get('tokens', [])
+            if not entity_tokens:
+                continue
+                
+            # Находим позиции токенов в исходном тексте
+            entity_start = float('inf')
+            entity_end = 0
+            
+            for token_id in entity_tokens:
+                if token_id < len(tokens):
+                    token = tokens[token_id]
+                    # Используем spacy_start/spacy_end из кэша или start/end из памяти
+                    token_start = token.get('spacy_start', token.get('start', 0))
+                    token_end = token.get('spacy_end', token.get('end', 0))
+                    entity_start = min(entity_start, token_start)
+                    entity_end = max(entity_end, token_end)
+            
+            # Ищем пересекающиеся NER-сущности
+            for ner_entity in ner_entities:
+                ner_start = ner_entity.get('start', 0)
+                ner_end = ner_entity.get('end', 0)
+                
+                # Проверяем пересечение
+                if (ner_start < entity_end and ner_end > entity_start):
+                    # Есть пересечение, добавляем NER-категорию
+                    ner_category = {
+                        'text': ner_entity.get('text', ''),
+                        'label': ner_entity.get('label', ''),
+                        'start': ner_start,
+                        'end': ner_end,
+                        'model': ner_entity.get('model', 'spacy')
+                    }
+                    entity['ner_categories'].append(ner_category)
+                    logger.debug(f"Entity '{entity.get('text', '')}' получила NER-категорию: {ner_category['label']}")
+        
+        logger.info(f"Сопоставление NER-категорий завершено")
 
     def _extract_actions_from_tokens(self, tokens: List[Dict], sentences: List[Dict]) -> Dict:
         """Извлекает действия из токенов"""
