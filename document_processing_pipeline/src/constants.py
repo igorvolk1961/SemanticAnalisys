@@ -43,12 +43,12 @@ ALL_STAGES_ORDER = [
     SPECIAL_PROCESSING,       # 7. Специальная обработка
     RULE_BASED_ACTIONS,       # 8. Правила действий
     ENTITY_BUILDER,           # 9. Построение сущностей
-    NER_SPACY,                # 10. NER SpaCy
-    ZEROSHOT_CLASSIFICATION,  # 11. Классификация
-    LLM_ACTIONS,              # 12. LLM действия
-    SYNTACTIC_PARSING,        # 13. Синтаксический парсинг
-    RULE_BASED_ROLES,         # 14. Правила ролей
-    LLM_ROLES                 # 15. LLM роли
+    RULE_BASED_ROLES,         # 10. Правила ролей
+    LLM_ROLES,                # 11. LLM роли
+    NER_SPACY,                # 12. NER SpaCy
+    ZEROSHOT_CLASSIFICATION,  # 13. Классификация
+    LLM_ACTIONS,              # 14. LLM действия
+    SYNTACTIC_PARSING         # 15. Синтаксический парсинг
 ]
 
 # Дополнительные этапы (убрано - кэширование происходит на уровне отдельных этапов)

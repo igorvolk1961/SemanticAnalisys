@@ -29,7 +29,7 @@ class BaseFragmentStage(ABC):
         "text_update": "LinguisticAnalysisResult",
         "special_processing": "LinguisticAnalysisResult",
         "rule_based_roles": "RoleExtractionResult",
-        "ner_spacy": "NERResult",
+        "ner_spacy": "EntityRecognitionResult",
         "zeroshot_classification": "ClassificationResult",
         "llm_actions": "ActionExtractionResult",
         "syntactic_parsing": "SyntacticParsingResult",

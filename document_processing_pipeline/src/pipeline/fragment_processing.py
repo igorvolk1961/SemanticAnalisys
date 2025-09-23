@@ -28,6 +28,7 @@ from stages.fragment_rule_based_actions import FragmentRuleBasedActionsStage
 from stages.fragment_entity_builder import FragmentEntityBuilderStage
 from stages.fragment_rule_based_roles import FragmentRuleBasedRolesStage
 from stages.fragment_llm_roles import FragmentLLMRolesStage
+from stages.fragment_ner_spacy import FragmentNERSpacyStage
 from config import config
 from constants import (
     LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS, TEXT_UPDATE, SPECIAL_PROCESSING,
@@ -68,8 +69,8 @@ class FragmentProcessingPipeline:
             ENTITY_BUILDER: FragmentEntityBuilderStage,
             RULE_BASED_ROLES: FragmentRuleBasedRolesStage,
             LLM_ROLES: FragmentLLMRolesStage,
+            NER_SPACY: FragmentNERSpacyStage,
             # TODO: Добавить остальные этапы
-            # "ner_spacy": FragmentNERSpacyStage,
             # "zeroshot_classification": FragmentZeroShotClassificationStage,
             # "llm_actions": FragmentLLMActionsStage,
             # "syntactic_parsing": FragmentSyntacticParsingStage,

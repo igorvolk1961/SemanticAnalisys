@@ -16,14 +16,14 @@ class FragmentProcessingStage(str, Enum):
     LLM_ELLIPSIS = "llm_ellipsis"                 # 5. LLM разрешение эллипсисов
     TEXT_UPDATE = "text_update"                   # 6. Обновление текста на основе замен
     SPECIAL_PROCESSING = "special_processing"     # 7. Специальная обработка
-    NER_SPACY = "ner_spacy"                       # 8. NER SpaCy
-    ZEROSHOT_CLASSIFICATION = "zeroshot_classification"  # 9. Zero-shot классификация
-    RULE_BASED_ACTIONS = "rule_based_actions"     # 10. Правила для действий-существительных
-    ENTITY_BUILDER = "entity_builder"             # 11. Сборка сущностей из токенов
-    LLM_ACTIONS = "llm_actions"                   # 12. LLM для действий-существительных
-    SYNTACTIC_PARSING = "syntactic_parsing"       # 13. Синтаксический парсинг SpaCy
-    RULE_BASED_ROLES = "rule_based_roles"         # 14. Правила для ролей участников
-    LLM_ROLES = "llm_roles"                       # 15. LLM для ролей участников
+    RULE_BASED_ACTIONS = "rule_based_actions"     # 8. Правила для действий-существительных
+    ENTITY_BUILDER = "entity_builder"             # 9. Сборка сущностей из токенов
+    RULE_BASED_ROLES = "rule_based_roles"         # 10. Правила для ролей участников
+    LLM_ROLES = "llm_roles"                       # 11. LLM для ролей участников
+    NER_SPACY = "ner_spacy"                       # 12. NER SpaCy
+    ZEROSHOT_CLASSIFICATION = "zeroshot_classification"  # 13. Zero-shot классификация
+    LLM_ACTIONS = "llm_actions"                   # 14. LLM для действий-существительных
+    SYNTACTIC_PARSING = "syntactic_parsing"       # 15. Синтаксический парсинг SpaCy
 
 
 class LinguisticAnalysisResult(BaseModel):

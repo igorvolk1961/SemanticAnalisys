@@ -78,12 +78,12 @@ pipeline:
     special_processing: true            # 7. Специальная обработка
     rule_based_actions: true            # 8. Правила действий
     entity_builder: true                # 9. Построение сущностей
-    ner_spacy: false                    # 10. NER SpaCy - ОТКЛЮЧЕНО
-    zeroshot_classification: false      # 11. Классификация - ОТКЛЮЧЕНО
-    llm_actions: false                  # 12. LLM действия - ОТКЛЮЧЕНО
-    syntactic_parsing: false            # 13. Синтаксический парсинг - ОТКЛЮЧЕНО
-    rule_based_roles: true              # 14. Правила ролей
-    llm_roles: true                     # 15. LLM роли
+    rule_based_roles: true              # 10. Правила ролей
+    llm_roles: true                     # 11. LLM роли
+    ner_spacy: true                     # 12. NER SpaCy
+    zeroshot_classification: false      # 13. Классификация - ОТКЛЮЧЕНО
+    llm_actions: false                  # 14. LLM действия - ОТКЛЮЧЕНО
+    syntactic_parsing: false            # 15. Синтаксический парсинг - ОТКЛЮЧЕНО
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:
@@ -133,8 +133,9 @@ debug:
 #  force_restart_from_stage: "linguistic_analysis" 
 #  force_restart_from_stage: "special_processing" 
 #  force_restart_from_stage: "topic_fragmentation" 
-  force_restart_from_stage: "rule_based_actions" 
+#  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "llm_roles" 
+  force_restart_from_stage: "ner_spacy" 
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента
