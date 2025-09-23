@@ -34,7 +34,7 @@ backends:
     
     # SSH tunnel configuration
     remote_host: "85.143.167.10"  # Remote server address
-    remote_port: 44581
+    remote_port: 44495
     ssh_user: "user"
     ssh_password: "wbRQ58ZB" 
     vllm_port: 8000  # vLLM server port to forward
@@ -152,87 +152,94 @@ debug:
 # Конфигурация правил ролей
 rule_based_roles:
   preposition_roles:
+    # Основные пространственные предлоги
     "в": 
-      "Acc": ["direction", "location", "time"]
-      "Loc": ["location", "time"]
-    "на":
-      "Acc": ["direction", "location", "time"] 
-      "Loc": ["location", "time"]
-    "к":
-      "Dat": ["direction", "purpose"]
-    "от":
-      "Gen": ["source", "cause"]
-    "из":
-      "Gen": ["source"]
-    "для":
-      "Gen": ["purpose", "beneficiary"]
-    "с":
-      "Ins": ["instrument", "accompaniment"]
-    "без":
-      "Gen": ["absence"]
-    "у":
-      "Gen": ["location", "source"]
-    "при":
+      "Acc": ["direction", "location", "time", "purpose"]
       "Loc": ["location", "time", "condition"]
+      "Prep": ["topic"]
+    "на":
+      "Acc": ["direction", "location", "time", "purpose"]
+      "Loc": ["location", "time", "condition"]
+      "Prep": ["topic"]
+    "к":
+      "Dat": ["direction", "purpose", "beneficiary"]
+      "Prep": ["relation"]
+    "от":
+      "Gen": ["source", "cause", "protection", "time"]
+    "из":
+      "Gen": ["source", "material", "part", "cause"]
+    "для":
+      "Gen": ["purpose", "beneficiary", "destination", "time"]
+    "с":
+      "Ins": ["instrument", "accompaniment", "manner", "cause", "time"]
+      "Gen": ["source", "separation", "time"]
+    "без":
+      "Gen": ["absence", "condition", "limitation"]
+    "у":
+      "Gen": ["location", "source", "possession", "time"]
+    "при":
+      "Loc": ["location", "time", "condition", "circumstance"]
     "за":
-      "Acc": ["direction", "purpose"]
-      "Ins": ["instrument"]
+      "Acc": ["direction", "purpose", "time", "substitution"]
+      "Ins": ["instrument", "manner", "cause"]
+      "Gen": ["direction"]
     "под":
-      "Acc": ["direction", "location"]
-      "Ins": ["instrument"]
+      "Acc": ["direction", "location", "time", "condition"]
+      "Ins": ["instrument", "accompaniment", "similarity"]
     "по":
-      "Dat": ["direction", "manner"]
-      "Loc": ["location", "time"]
+      "Dat": ["direction", "manner", "reason", "time", "distribution"]
+      "Loc": ["location", "time", "condition"]
+      "Acc": ["limit"]
+    # Составные предлоги
     "из-за":
-      "Gen": ["cause", "reason"]
-    "по поводу":
-      "Gen": ["topic", "reason"]
-    "вместо":
-      "Gen": ["substitution"]
-    "кроме":
-      "Gen": ["exception"]
-    "среди":
-      "Gen": ["location", "accompaniment"]
-    "между":
-      "Ins": ["location", "accompaniment"]
-    "около":
-      "Gen": ["location", "time"]
-    "вокруг":
-      "Gen": ["location"]
-    "внутри":
-      "Gen": ["location"]
-    "снаружи":
-      "Gen": ["location"]
-    "сверху":
-      "Gen": ["location"]
-    "снизу":
-      "Gen": ["location"]
-    "спереди":
-      "Gen": ["location"]
-    "сзади":
-      "Gen": ["location"]
-    "слева":
-      "Gen": ["location"]
-    "справа":
-      "Gen": ["location"]
-    "впереди":
-      "Gen": ["location"]
-    "позади":
-      "Gen": ["location"]
-    "рядом":
+      "Gen": ["cause", "source", "direction"]
+    "из-под":
+      "Gen": ["source", "direction"]
+    "по-над":
       "Ins": ["location"]
-    "вдоль":
-      "Gen": ["direction", "location"]
-    "поперек":
-      "Gen": ["direction", "location"]
-    "через":
-      "Acc": ["direction", "location", "time"]
+    # Целевые и причинные предлоги
+    "ради":
+      "Gen": ["purpose", "beneficiary"]
+    "благодаря":
+      "Dat": ["cause"]
+    "вследствие":
+      "Gen": ["cause"]
+    "ввиду":
+      "Gen": ["cause", "condition"]
+    "на основании":
+      "Gen": ["reason", "authority"]
+    # Временные предлоги
+    "до":
+      "Gen": ["time", "limit"]
+    "после":
+      "Gen": ["time", "sequence"]
+    "в течение":
+      "Gen": ["time", "duration"]
+    "в продолжение":
+      "Gen": ["time", "duration"]
+    # Пространственные уточняющие предлоги
+    "вокруг":
+      "Gen": ["location", "direction"]
+    "внутри":
+      "Gen": ["location", "limit"]
+    "вне":
+      "Gen": ["location", "condition"] 
+    "среди":
+      "Gen": ["location", "accompaniment", "selection"]
+    "между":
+      "Ins": ["location", "accompaniment", "relation", "time"]
+      "Gen": ["location"]
     "мимо":
-      "Gen": ["direction", "location"]
-    null:  # отсутствие предлога
-      "Nom": ["agent", "patient"]  # зависит от залога
-      "Acc": ["patient", "direction"]
-      "Ins": ["instrument", "manner"]
-      "Gen": ["source", "purpose"]
-      "Dat": ["direction", "beneficiary"]
-      "Loc": ["location", "time"] 
+      "Gen": ["direction", "location", "omission"]
+    "через":
+      "Acc": ["direction", "location", "time", "means"]
+    "по направлению к":
+      "Dat": ["direction"]
+    # Отсутствие предлога (беспредложные конструкции)
+    null:
+      "Nom": ["agent", "patient", "attribute", "experience"] 
+      "Acc": ["patient", "direction", "time", "measure"] 
+      "Ins": ["instrument", "manner", "time", "cause"] 
+      "Gen": ["source", "purpose", "possession", "measure"] 
+      "Dat": ["direction", "beneficiary", "experience", "time"]
+      "Loc": ["location", "time", "condition"]

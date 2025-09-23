@@ -3,6 +3,7 @@
 """
 
 import sys
+import json5
 from pathlib import Path
 from loguru import logger
 from typing import List, Dict, Optional, Any
@@ -97,9 +98,16 @@ class FragmentLLMRolesStage(BaseFragmentStage):
                 if not unprocessed_entities:
                     continue
                 
+                # Получаем предложения из лингвистического анализа
+                linguistic_analysis = get_linguistic_analysis(state)
+                sentences = linguistic_analysis.sentences
+                
+                # Собираем текст из предложений
+                text_from_sentences = " ".join([sentence.get('text', '') for sentence in sentences])
+                
                 # Формируем промпт для LLM
                 prompt = self._create_roles_prompt(
-                    text=state.content,
+                    text=text_from_sentences,
                     action=action,
                     entities=unprocessed_entities
                 )
@@ -159,57 +167,47 @@ class FragmentLLMRolesStage(BaseFragmentStage):
         return action_entities
 
     def _create_roles_prompt(self, text: str, action: Dict, entities: List[Dict]) -> str:
-        """Создает промпт для анализа ролей"""
+        """Создает промпт для анализа ролей из файла"""
+        
+        # Загружаем шаблон промпта как текст
+        prompt_file_path = Path(__file__).parent.parent.parent / "prompts" / "prompt_analyze_roles.json5"
+        
+        with open(prompt_file_path, 'r', encoding='utf-8') as f:
+            template_text = f.read()
         
         # Формируем список сущностей с их ролями
         entities_info = []
         for entity in entities:
             entity_roles = []
-            for role in entity.get('roles', []):
-                if role.get('action_id') == action.get('id'):
-                    entity_roles.append(role.get('role', 'неопределено'))
+            if entity.get('role'):
+                entity_roles.append(entity.get('role'))
+            else:
+                for role in entity.get('possible_roles', []):
+                    entity_roles.append(role)
             
             entities_info.append({
                 'id': entity.get('id'),
                 'text': entity.get('text', ''),
-                'roles': entity_roles
+                'possible_roles': entity_roles
             })
         
-        prompt = f"""
-Анализ ролей участников действия
-
-Текст фрагмента: {text}
-
-Действие: {action.get('text', '')}
-
-Сущности-кандидаты на роли:
-{self._format_entities_for_prompt(entities_info)}
-
-Задачи:
-1. Для каждой сущности определить, является ли она участником данного действия
-2. Если да - определить правильную роль из предложенных или предложить новую
-3. Если нет - определить, к какой другой сущности относится этот текст
-
-Формат ответа (JSON):
-{{
-  "participants": [
-    {{
-      "entity_id": "id",
-      "is_participant": true/false,
-      "correct_role": "роль" или null,
-      "suggested_role": "новая роль" или null,
-      "reassigned_to_entity": "id другой сущности" или null
-    }}
-  ]
-}}
-"""
+        # Делаем замены в тексте шаблона (безопасная замена)
+        entities_text = self._format_entities_for_prompt(entities_info)
+        action_text = action.get('text', '')
+        
+        # Безопасная замена - только наши плейсхолдеры
+        prompt = template_text.replace('{text}', text)
+        prompt = prompt.replace('{action}', action_text)
+        prompt = prompt.replace('{entities}', entities_text)
+        
         return prompt
+    
 
     def _format_entities_for_prompt(self, entities: List[Dict]) -> str:
         """Форматирует список сущностей для промпта"""
         formatted = []
         for entity in entities:
-            roles_str = ", ".join(entity['roles']) if entity['roles'] else "нет ролей"
+            roles_str = ", ".join(entity['possible_roles']) if entity['possible_roles'] else ""
             formatted.append(f"- {entity['text']} (ID: {entity['id']}, роли: {roles_str})")
         return "\n".join(formatted)
 
@@ -217,7 +215,18 @@ class FragmentLLMRolesStage(BaseFragmentStage):
         """Парсит ответ LLM и обновляет сущности"""
         try:
             import json
-            data = json.loads(response)
+            import re
+            
+            # Извлекаем JSON из ответа с помощью regex
+            json_pattern = r'\{.*\}'
+            json_match = re.search(json_pattern, response, re.DOTALL)
+            
+            if not json_match:
+                raise ValueError("JSON не найден в ответе LLM")
+            
+            json_str = json_match.group(0)
+            data = json.loads(json_str)
+            logger.debug(f"Распарсенный JSON от LLM: {data}")
             
             updated_entities = []
             participants = data.get('participants', [])
@@ -229,26 +238,45 @@ class FragmentLLMRolesStage(BaseFragmentStage):
                 entity_id = entity.get('id')
                 participant_info = participants_by_id.get(entity_id)
                 
-                if participant_info:
-                    # Обновляем роли сущности
+                # Проверяем, имеет ли сущность точную роль от правил
+                possible_roles = entity.get('possible_roles', [])
+                has_exact_role = len(possible_roles) == 1
+                
+                if has_exact_role:
+                    # Игнорируем результат LLM, оставляем роль от правил
                     updated_entity = entity.copy()
-                    
+                    updated_entity["role"] = possible_roles[0]
+                    updated_entity["confidence"] = 1.0  # Высокая уверенность для правил
+                    # Удаляем possible_roles, так как роль теперь точная
+                    if 'possible_roles' in updated_entity:
+                        del updated_entity['possible_roles']
+                    updated_entities.append(updated_entity)
+                elif participant_info:
                     if participant_info.get('is_participant', False):
-                        # Сущность является участником
+                        # Сущность является участником - обновляем роль
+                        updated_entity = entity.copy()
+                        
+                        # Удаляем поле possible_roles, так как теперь у нас есть точная роль
+                        if 'possible_roles' in updated_entity:
+                            del updated_entity['possible_roles']
+                        
                         correct_role = participant_info.get('correct_role')
                         suggested_role = participant_info.get('suggested_role')
-                        
+                        confidence = participant_info.get('confidence')
+                                      
                         if correct_role:
-                            # Обновляем существующую роль
-                            updated_entity = self._update_entity_role(updated_entity, correct_role)
+                            updated_entity["role"] = correct_role
                         elif suggested_role:
-                            # Добавляем новую роль
-                            updated_entity = self._add_entity_role(updated_entity, suggested_role)
+                            updated_entity["role"] = suggested_role
+                        updated_entity["confidence"] = confidence
+                        
+                        updated_entities.append(updated_entity)
                     else:
-                        # Сущность не является участником - удаляем роли для этого действия
-                        updated_entity = self._remove_entity_roles_for_action(updated_entity, entity.get('action_id'))
-                    
-                    updated_entities.append(updated_entity)
+                        # Сущность не является участником - переназначаем к другой сущности
+                        reassigned_to_entity = participant_info.get('reassigned_to_entity')
+                        if reassigned_to_entity:
+                            self._merge_entity_tokens(entity, reassigned_to_entity, updated_entities)
+                        # Удаляем сущность из списка (не добавляем в updated_entities)
                 else:
                     # Если нет информации от LLM, оставляем как есть
                     updated_entities.append(entity)
@@ -260,39 +288,34 @@ class FragmentLLMRolesStage(BaseFragmentStage):
             logger.debug(f"Ответ LLM: {response}")
             return original_entities
 
-    def _update_entity_role(self, entity: Dict, new_role: str) -> Dict:
-        """Обновляет роль сущности"""
-        updated_entity = entity.copy()
-        roles = updated_entity.get('roles', [])
-        
-        for role in roles:
-            if role.get('action_id') == entity.get('action_id'):
-                role['role'] = new_role
+    def _merge_entity_tokens(self, source_entity: Dict, target_entity_id: str, updated_entities: List[Dict]) -> None:
+        """Объединяет токены сущности с целевой сущностью"""
+        # Найдем целевую сущность
+        target_entity = None
+        for e in updated_entities:
+            if e.get('id') == target_entity_id:
+                target_entity = e
                 break
         
-        return updated_entity
-
-    def _add_entity_role(self, entity: Dict, new_role: str) -> Dict:
-        """Добавляет новую роль сущности"""
-        updated_entity = entity.copy()
-        roles = updated_entity.get('roles', [])
-        
-        roles.append({
-            'action_id': entity.get('action_id'),
-            'role': new_role,
-            'confidence': 0.8  # Высокая уверенность для LLM
-        })
-        
-        updated_entity['roles'] = roles
-        return updated_entity
+        if target_entity:
+            # Объединяем токены
+            source_tokens = source_entity.get('tokens', [])
+            target_tokens = target_entity.get('tokens', [])
+            
+            # Объединяем и сортируем по позиции
+            all_tokens = source_tokens + target_tokens
+            all_tokens.sort(key=lambda t: t.get('start', 0))
+            
+            # Обновляем токены и текст целевой сущности
+            target_entity['tokens'] = all_tokens
+            target_entity['text'] = ''.join([t.get('text', '') for t in all_tokens])
 
     def _remove_entity_roles_for_action(self, entity: Dict, action_id: str) -> Dict:
         """Удаляет роли сущности для конкретного действия"""
         updated_entity = entity.copy()
-        roles = updated_entity.get('roles', [])
         
-        # Фильтруем роли, оставляя только те, что не относятся к данному действию
-        filtered_roles = [role for role in roles if role.get('action_id') != action_id]
-        updated_entity['roles'] = filtered_roles
+        # Очищаем роли, так как сущность не участвует в действии
+        updated_entity['possible_roles'] = []
+        updated_entity['role'] = None
         
         return updated_entity

@@ -1,0 +1,111 @@
+{
+  "task": "ROLE_ANALYSIS",
+
+  "role": {
+    "description": "Ты — лингвистический аналитик, специализирующийся на семантическом анализе текстов. Твоя задача — точно идентифицировать роли участников в описываемых действиях."
+  },
+
+  "instruction": {
+    "description": "Анализ ролей участников действия",
+    "steps": [
+      "1. Внимательно прочитай текст фрагмента",
+      "2. Изучи действие и его контекст",
+      "3. Для каждой сущности-кандидата определи, является ли она участником данного действия",
+      "4. Если сущность является участником - определи правильную роль из предложенных или предложи новую",
+      "5. Если сущность не является участником - определи, к какой другой сущности относится этот текст",
+      "6. Сформируй JSON-ответ по указанному формату"
+    ]
+  },
+
+
+  "response_format": {
+    "reasoning":"твой анализ ролей",
+    "participants": [
+      {
+        "entity_id": "id",
+        "is_participant": "true/false",
+        "correct_role": "роль или null",
+        "suggested_role": "новая роль или null",
+        "reassigned_to_entity": "id другой сущности или null",
+        "confidence":"low/medium/high"
+      }
+    ]
+  },
+
+  "roles": {
+    "agent": "Активный инициатор действия (подлежащее в активном залоге)",
+    "patient": "Объект действия (прямое дополнение)",
+    "direction": "Направление движения или действия",
+    "location": "Место действия или нахождения",
+    "time": "Время действия",
+    "purpose": "Цель действия",
+    "source": "Источник или начало",
+    "cause": "Причина действия",
+    "instrument": "Инструмент действия",
+    "accompaniment": "Сопровождение, совместность",
+    "absence": "Отсутствие чего-либо",
+    "topic": "Тема, предмет обсуждения",
+    "substitution": "Замена, вместо",
+    "exception": "Исключение",
+    "manner": "Способ выполнения действия",
+    "beneficiary": "Получатель выгоды от действия",
+    "condition": "Условие выполнения",
+    "effect": "Результат действия",
+    "other": "Другая роль"
+  },
+
+  "rules": [
+    "Анализируй только указанное действие",
+    "Анализируй ТОЛЬКО предоставленные сущности-кандидаты. НЕ добавляй новые сущности!",
+    "Учитывай контекст предложения",
+    "Используй роли из списка possible_roles в первую очередь",
+    "Если сущность не участвует в действии, попытайся найти её связь с другой сущностью",
+    "Предлагай новые роли только при необходимости и обоснуй их",
+    "Будь точным в определении ролей",
+    "Учитывай падежи и предлоги при определении ролей",
+    "Различай активный и пассивный залог для правильного определения agent/patient"
+  ],
+
+  "examples": [
+     {
+       "text": "Рабочие строят дом на участке",
+       "action": "строить",
+       "entities": [
+         {"id": "e_1", "text": "рабочие", "possible_roles": ["agent"]},
+         {"id": "e_2", "text": "дом", "possible_roles": ["patient"]},
+         {"id": "e_3", "text": "на участке", "possible_roles": ["time"]}
+       ],
+       "expected_response": {
+        "reasoning": "Рабочие являются активными исполнителями действия 'строить', дом - объект строительства, участок - место действия",
+        "participants": [
+          {"entity_id": "e_1", "is_participant": true, "correct_role": "agent", "suggested_role": null, "reassigned_to_entity": null, "confidence":"high"},
+          {"entity_id": "e_2", "is_participant": true, "correct_role": "patient", "suggested_role": null, "reassigned_to_entity": null, "confidence":"high"},
+          {"entity_id": "e_3", "is_participant": true, "correct_role": null, "suggested_role": "location", "reassigned_to_entity": null, "confidence":"high"}
+        ]
+      }
+    },
+     {
+       "text": "Из-за дождя отменили матч между командами",
+       "action": "отменить",
+       "entities": [
+         {"id": "e_1", "text": "из-за дождя", "possible_roles": ["cause", "reason"]},
+         {"id": "e_2", "text": "матч", "possible_roles": ["patient"]},
+         {"id": "e_3", "text": "между командами", "possible_roles": [location", "accompaniment", "relation", "time"]}
+       ],
+       "expected_response": {
+       "reasoning": "Дождь является причиной отмены, матч - объект отмены. Исполнитель действия не указан явно. Команды не являются участником отмены, они относятся к сущности матч",
+       "participants": [
+          {"entity_id": "e_1", "is_participant": true, "correct_role": "cause", "suggested_role": null, "reassigned_to_entity": null, "confidence":"high"},
+          {"entity_id": "e_2", "is_participant": true, "correct_role": "patient", "suggested_role": null, "reassigned_to_entity": null, "confidence":"high"},
+          {"entity_id": "e_3", "is_participant": false, "correct_role": null, "suggested_role": null, "reassigned_to_entity": "e_2", "confidence":"high"}
+       ]
+      }
+    }
+  ],
+
+  "input_data": {
+    "text": "{text}",
+    "action": "{action}",
+    "entities": "{entities}"
+  }
+}
