@@ -149,7 +149,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             for token_id in token_ids:
                 if token_id < len(tokens):
                     token = tokens[token_id]
-                    token_global_id = int(token.get('global_id', '1').split('_')[1]) if isinstance(token.get('global_id', '1'), str) and '_' in token.get('global_id', '1') else int(token.get('global_id', '1'))
+                    token_global_id = int(token.get('global_id', '0'))
                     # Исключаем пунктуацию, символы и союзы
                     pos = token.get('pos', '')
                     if pos not in ['PUNCT', 'SYM', 'CCONJ', 'SCONJ']:
@@ -199,7 +199,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             
             for token in sentence_tokens:
                 token_obj = SimpleNamespace()
-                token_obj.id = int(token.get('global_id', '1').split('_')[1]) if isinstance(token.get('global_id', '1'), str) and '_' in token.get('global_id', '1') else int(token.get('global_id', '1'))
+                token_obj.id = int(token.get('global_id', '0'))
                 token_obj.text = token['text']
                 token_obj.pos = token['pos']
                 token_obj.rel = token.get('spacy_dep', '')  # Используем SpaCy зависимости
@@ -218,7 +218,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 # spacy_head_idx - это позиция в списке tokens, поэтому используем его напрямую
                 if spacy_head_idx < len(tokens):
                     head_token = tokens[spacy_head_idx]
-                    head_global_id = int(head_token.get('global_id', '1').split('_')[1]) if isinstance(head_token.get('global_id', '1'), str) and '_' in head_token.get('global_id', '1') else int(head_token.get('global_id', '1'))
+                    head_global_id = int(head_token.get('global_id', '0').split('_')[1]) if isinstance(head_token.get('global_id', '0'), str) and '_' in head_token.get('global_id', '0') else int(head_token.get('global_id', '0'))
                 else:
                     head_token = None
                     head_global_id = None
@@ -235,7 +235,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             tokens_by_id = {t.id: t for t in sentence_token_objs}
             local_to_global_mapping = {}
             for i, t in enumerate(sentence_token_objs):
-                local_to_global_mapping[i + 1] = t.id  # Slovnet использует 1-based индексы
+                local_to_global_mapping[i] = t.id
             
             for t in sentence_token_objs:
                 if t.head_id in local_to_global_mapping:
@@ -412,7 +412,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             # Создаем токены для текущего предложения
             for token in sentence_tokens:
                 token_obj = SimpleNamespace()
-                token_obj.id = int(token.get('global_id', '1').split('_')[1]) if isinstance(token.get('global_id', '1'), str) and '_' in token.get('global_id', '1') else int(token.get('global_id', '1'))
+                token_obj.id = int(token.get('global_id', '0'))
                 token_obj.text = token['text']
                 token_obj.pos = token['pos']
                 token_obj.rel = token.get('spacy_dep', '')
@@ -429,7 +429,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 
                 if spacy_head_idx < len(tokens):
                     doc_token = tokens[spacy_head_idx]
-                    head_global_id = int(doc_token.get('global_id', '1').split('_')[1]) if isinstance(doc_token.get('global_id', '1'), str) and '_' in doc_token.get('global_id', '1') else int(doc_token.get('global_id', '1'))
+                    head_global_id = int(doc_token.get('global_id', '0').split('_')[1]) if isinstance(doc_token.get('global_id', '0'), str) and '_' in doc_token.get('global_id', '0') else int(doc_token.get('global_id', '0'))
                     head_token = SimpleNamespace()
                     head_token.id = head_global_id
                     head_token.text = doc_token['text']
@@ -496,7 +496,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
     def _is_action_root_token(self, token, tokens_by_id):
         """Определяет, является ли токен корнем действия"""
         # Глаголы с пустой головой (head пустой) - корни предложений
-        if token.pos in ['VERB', 'AUX'] and (not token.head_id or token.head_id == token.id):
+        if token.pos in ['VERB', 'AUX'] and (token.head_id is None or token.head_id == token.id):
             return True
         
         # Глаголы с типом связи conj - создаем отдельные записи действий
@@ -592,7 +592,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
     def _get_action_type(self, token):
         """Определяет тип действия"""
         if token.pos in ['VERB', 'AUX']:
-            if not token.head_id or token.head_id == token.id:
+            if token.head_id is None or token.head_id == token.id:
                 return "Main Verb"  # Основной глагол предложения
             elif token.rel == 'conj':
                 return "Conjugated Verb"  # Связанный глагол

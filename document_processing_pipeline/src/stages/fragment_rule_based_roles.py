@@ -183,7 +183,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
 
     def _find_related_action(self, token: Dict, actions: List[Dict]) -> Optional[str]:
         """Находит действие, связанное с токеном"""
-        head_global_id = (token.get("spacy_head") + 1)
+        head_global_id = token.get("spacy_head")
         head_id = f"t_{head_global_id}"
         
         if not head_id:

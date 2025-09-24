@@ -39,7 +39,7 @@ def create_token_indexes(tokens: List[Dict[str, Any]]) -> Tuple[Dict[int, Dict[s
 
 def _extract_global_id(token: Dict[str, Any]) -> Optional[int]:
     """Извлекает global_id из токена"""
-    global_id = token.get('global_id', '1')
+    global_id = token.get('global_id', '0')
     if isinstance(global_id, str) and '_' in global_id:
         try:
             return int(global_id.split('_')[1])
