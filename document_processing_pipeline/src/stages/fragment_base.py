@@ -11,7 +11,7 @@ from loguru import logger
 # Добавляем путь к модулям
 sys.path.append(str(Path(__file__).parent.parent))
 
-from fragment_models.fragment_processing_stages import FragmentProcessingStage, FragmentProcessingState
+from fragment_models.fragment_processing_stages import FragmentProcessingStage, FragmentProcessingState, NERExtensionResult
 
 
 class BaseFragmentStage(ABC):
@@ -22,6 +22,7 @@ class BaseFragmentStage(ABC):
         "linguistic_analysis": "LinguisticAnalysisResult",
         "rule_based_actions": "ActionExtractionResult", 
         "entity_builder": "EntityBuilderResult",
+        "llm_ner_extension": "NERExtensionResult",
         "simple_coreference": "CoreferenceResult",
         "llm_coreference": "CoreferenceResult",
         "simple_ellipsis": "EllipsisResult",
@@ -257,6 +258,7 @@ class BaseFragmentStage(ABC):
                         LinguisticAnalysisResult,
                         ActionExtractionResult,
                         EntityBuilderResult,
+                        NERExtensionResult,
                         CoreferenceResult,
                         EllipsisResult,
                         RoleExtractionResult
@@ -267,6 +269,7 @@ class BaseFragmentStage(ABC):
                         "LinguisticAnalysisResult": LinguisticAnalysisResult,
                         "ActionExtractionResult": ActionExtractionResult,
                         "EntityBuilderResult": EntityBuilderResult,
+                        "NERExtensionResult": NERExtensionResult,
                         "CoreferenceResult": CoreferenceResult,
                         "EllipsisResult": EllipsisResult,
                         "RoleExtractionResult": RoleExtractionResult

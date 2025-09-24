@@ -18,6 +18,7 @@ TEXT_UPDATE = "text_update"
 SPECIAL_PROCESSING = "special_processing"
 RULE_BASED_ACTIONS = "rule_based_actions"
 ENTITY_BUILDER = "entity_builder"
+LLM_NER_EXTENSION = "llm_ner_extension"
 RULE_BASED_ROLES = "rule_based_roles"
 LLM_ROLES = "llm_roles"
 
@@ -39,8 +40,9 @@ ALL_STAGES_ORDER = [
     SPECIAL_PROCESSING,       # 7. Специальная обработка
     RULE_BASED_ACTIONS,       # 8. Правила действий
     ENTITY_BUILDER,           # 9. Построение сущностей
-    RULE_BASED_ROLES,         # 10. Правила ролей
-    LLM_ROLES                 # 11. LLM роли
+    LLM_NER_EXTENSION,        # 10. LLM расширение NER категорий
+    RULE_BASED_ROLES,         # 11. Правила ролей
+    LLM_ROLES                 # 12. LLM роли
 ]
 
 # Дополнительные этапы (убрано - кэширование происходит на уровне отдельных этапов)
@@ -56,6 +58,7 @@ FRAGMENT_STAGES = [
     SPECIAL_PROCESSING,       # 7. Специальная обработка
     RULE_BASED_ACTIONS,       # 8. Правила действий
     ENTITY_BUILDER,           # 9. Построение сущностей
-    RULE_BASED_ROLES,         # 10. Правила ролей
-    LLM_ROLES                 # 11. LLM роли
+    LLM_NER_EXTENSION,        # 10. LLM расширение NER категорий
+    RULE_BASED_ROLES,         # 11. Правила ролей
+    LLM_ROLES                 # 12. LLM роли
 ]

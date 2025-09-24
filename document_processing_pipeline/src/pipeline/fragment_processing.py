@@ -26,12 +26,13 @@ from stages.fragment_text_update import FragmentTextUpdateStage
 from stages.fragment_special_processing import FragmentSpecialProcessingStage
 from stages.fragment_rule_based_actions import FragmentRuleBasedActionsStage
 from stages.fragment_entity_builder import FragmentEntityBuilderStage
+from stages.fragment_llm_ner_extension import FragmentLLMNERExtensionStage
 from stages.fragment_rule_based_roles import FragmentRuleBasedRolesStage
 from stages.fragment_llm_roles import FragmentLLMRolesStage
 from config import config
 from constants import (
     LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS, TEXT_UPDATE, SPECIAL_PROCESSING,
-    RULE_BASED_ACTIONS, ENTITY_BUILDER, RULE_BASED_ROLES, LLM_ROLES,
+    RULE_BASED_ACTIONS, ENTITY_BUILDER, LLM_NER_EXTENSION, RULE_BASED_ROLES, LLM_ROLES,
     ALL_STAGES_ORDER, FRAGMENT_STAGES
 )
 
@@ -47,9 +48,13 @@ class FragmentProcessingPipeline:
     
     def _init_stages(self):
         """Инициализация этапов обработки фрагмента"""
+        logger.info("🚀 Начало инициализации этапов обработки фрагмента")
+        
         # Получаем конфигурацию
         pipeline_config = config.get_pipeline_config()
         fragment_stages_config = pipeline_config.fragment_stages
+        
+        logger.info(f"Конфигурация этапов фрагментов: {fragment_stages_config}")
         
         # Создаем только включенные этапы
         self.stages = {}
@@ -65,6 +70,7 @@ class FragmentProcessingPipeline:
             SPECIAL_PROCESSING: FragmentSpecialProcessingStage,
             RULE_BASED_ACTIONS: FragmentRuleBasedActionsStage,
             ENTITY_BUILDER: FragmentEntityBuilderStage,
+            LLM_NER_EXTENSION: FragmentLLMNERExtensionStage,
             RULE_BASED_ROLES: FragmentRuleBasedRolesStage,
             LLM_ROLES: FragmentLLMRolesStage,
             # TODO: Добавить остальные этапы
@@ -73,40 +79,51 @@ class FragmentProcessingPipeline:
             # "syntactic_parsing": FragmentSyntacticParsingStage,
         }
         
+        logger.info(f"Доступные этапы: {list(available_stages.keys())}")
+        
         # Создаем только включенные этапы
         for stage_name, stage_class in available_stages.items():
             enabled = fragment_stages_config.get(stage_name, False)
+            logger.info(f"Проверяем этап {stage_name}: enabled={enabled}")
+            
             if enabled:
                 # Специальная логика для LLM этапов
-                if stage_name in [LLM_COREFERENCE, LLM_ELLIPSIS, LLM_ROLES]:
+                if stage_name in [LLM_COREFERENCE, LLM_ELLIPSIS, LLM_NER_EXTENSION, LLM_ROLES]:
+                    logger.info(f"Создаем LLM этап {stage_name}")
                     try:
                         # Создаем LLM бэкенд
                         llm_backend = self._create_llm_backend()
                         if llm_backend:
                             self.stages[stage_name] = stage_class(llm_backend)
-                            logger.info(f"Этап фрагмента {stage_name}: включен с LLM бэкендом")
+                            logger.info(f"✅ Этап фрагмента {stage_name}: включен с LLM бэкендом")
                         else:
-                            logger.warning(f"Не удалось создать LLM бэкенд для {stage_name} - этап отключен")
+                            logger.warning(f"❌ Не удалось создать LLM бэкенд для {stage_name} - этап отключен")
                     except Exception as e:
-                        logger.error(f"Ошибка создания LLM этапа {stage_name}: {e} - этап отключен")
+                        logger.error(f"❌ Ошибка создания LLM этапа {stage_name}: {e} - этап отключен")
+                        logger.exception("Детали ошибки:")
                 else:
                     self.stages[stage_name] = stage_class()
-                    logger.info(f"Этап фрагмента {stage_name}: включен")
+                    logger.info(f"✅ Этап фрагмента {stage_name}: включен")
             else:
-                logger.info(f"Этап фрагмента {stage_name}: отключен")
+                logger.info(f"⏭️ Этап фрагмента {stage_name}: отключен")
+        
+        logger.info(f"Инициализированы этапы: {list(self.stages.keys())}")
     
     def _build_graph(self):
         """Построение графа обработки фрагмента"""
-        logger.info("Построение графа обработки фрагмента...")
+        logger.info("🏗️ Построение графа обработки фрагмента...")
         
         # Создание графа
         self.graph = StateGraph(FragmentProcessingState)
         
         # Добавление узлов
+        logger.info(f"Добавляем узлы из этапов: {list(self.stages.keys())}")
         for stage_name, stage in self.stages.items():
             if stage.is_enabled():
                 self.graph.add_node(stage_name, stage.process)
-                logger.info(f"Добавлен узел фрагмента: {stage_name}")
+                logger.info(f"✅ Добавлен узел фрагмента: {stage_name}")
+            else:
+                logger.warning(f"⏭️ Пропущен узел фрагмента (отключен): {stage_name}")
         
         # Добавление связей
         self._add_edges()
@@ -114,32 +131,36 @@ class FragmentProcessingPipeline:
         # Компиляция графа
         self.graph = self.graph.compile()
         
-        logger.info("Граф обработки фрагмента построен")
+        logger.info("✅ Граф обработки фрагмента построен")
     
     def _create_llm_backend(self):
         """Создает LLM бэкенд на основе конфигурации"""
+        logger.info("🔧 Начало создания LLM бэкенда")
         try:
             from backends.base import create_backend
             
             # Получаем конфигурацию бэкенда
             backend_config = config.get_backend_config()
+            logger.info(f"Конфигурация бэкенда: {backend_config}")
             
             # Создаем бэкенд
             llm_backend = create_backend(backend_config)
             
             if llm_backend:
-                logger.info(f"LLM бэкенд создан: {type(llm_backend).__name__}")
+                logger.info(f"✅ LLM бэкенд создан: {type(llm_backend).__name__}")
                 return llm_backend
             else:
-                logger.error("Не удалось создать LLM бэкенд")
+                logger.error("❌ Не удалось создать LLM бэкенд")
                 return None
                 
         except Exception as e:
-            logger.error(f"Ошибка создания LLM бэкенда: {e}")
+            logger.error(f"❌ Ошибка создания LLM бэкенда: {e}")
+            logger.exception("Детали ошибки создания бэкенда:")
             return None
     
     def _add_edges(self):
         """Добавление связей между узлами фрагмента на основе ALL_STAGES_ORDER"""
+        logger.info("🔗 Добавление связей между узлами фрагмента")
         
         # Получаем только включенные этапы фрагментов в правильном порядке
         enabled_fragment_stages = []
@@ -147,14 +168,16 @@ class FragmentProcessingPipeline:
             if stage_name in self.stages:
                 enabled_fragment_stages.append(stage_name)
         
+        logger.info(f"Включенные этапы фрагментов: {enabled_fragment_stages}")
+        
         if not enabled_fragment_stages:
-            logger.warning("Нет активных этапов для обработки фрагмента")
+            logger.warning("❌ Нет активных этапов для обработки фрагмента")
             return
         
         # Устанавливаем entrypoint (первый включенный этап)
         first_node = enabled_fragment_stages[0]
         self.graph.set_entry_point(first_node)
-        logger.info(f"Установлен entrypoint фрагмента: {first_node}")
+        logger.info(f"🎯 Установлен entrypoint фрагмента: {first_node}")
         
         # Добавляем последовательные связи между включенными этапами
         for i, current_stage in enumerate(enabled_fragment_stages):
@@ -162,13 +185,13 @@ class FragmentProcessingPipeline:
                 # Есть следующий этап
                 next_stage = enabled_fragment_stages[i + 1]
                 self.graph.add_edge(current_stage, next_stage)
-                logger.info(f"Добавлена связь фрагмента: {current_stage} -> {next_stage}")
+                logger.info(f"🔗 Добавлена связь фрагмента: {current_stage} -> {next_stage}")
             else:
                 # Это последний этап - ведем к END
                 self.graph.add_edge(current_stage, END)
-                logger.info(f"Добавлена связь фрагмента: {current_stage} -> end")
+                logger.info(f"🔗 Добавлена связь фрагмента: {current_stage} -> end")
         
-        logger.info("Все связи между узлами фрагмента добавлены")
+        logger.info("✅ Все связи между узлами фрагмента добавлены")
     
     def _get_stages_to_skip(self, force_restart_from_stage: str) -> list:
         """Определяет, какие этапы нужно пропустить на основе force_restart_from_stage"""

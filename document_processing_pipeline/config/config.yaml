@@ -34,7 +34,7 @@ backends:
     
     # SSH tunnel configuration
     remote_host: "85.143.167.10"  # Remote server address
-    remote_port: 44495
+    remote_port: 43986
     ssh_user: "user"
     ssh_password: "wbRQ58ZB" 
     vllm_port: 8000  # vLLM server port to forward
@@ -78,8 +78,9 @@ pipeline:
     special_processing: true            # 7. Специальная обработка
     rule_based_actions: true            # 8. Правила действий
     entity_builder: true                # 9. Построение сущностей
-    rule_based_roles: true              # 10. Правила ролей
-    llm_roles: false                    # 11. LLM роли
+    llm_ner_extension: true             # 10. LLM расширение NER категорий
+    rule_based_roles: false              # 11. Правила ролей
+    llm_roles: false                    # 12. LLM роли
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:
@@ -87,6 +88,18 @@ pipeline:
     use_slovnet: true           # Использовать Slovnet (лучше для русского языка)
     slovnet_config: "config/model/slovnet.yaml"  # Путь к конфигурации Slovnet
     combine_results: true       # Объединять результаты обеих библиотек
+  
+  # Конфигурация LLM расширения NER категорий
+  llm_ner_extension:
+    categories:
+      - "Транспортные средства"
+      - "Оборудование"
+      - "Средства связи"
+      - "Вооружение"
+      - "Сооружения"
+      - "Материалы"
+      - "Другое"
+    batch_size: 50              # Обрабатывать все сущности за один раз
   
   # Параметры обработки
   batch_size: 10
@@ -127,10 +140,11 @@ debug:
 #  force_restart_from_stage: "simple_ellipsis" 
 #  force_restart_from_stage: "entity_builder" 
 #  force_restart_from_stage: "linguistic_analysis" 
-  force_restart_from_stage: "special_processing" 
+#  force_restart_from_stage: "special_processing" 
 #  force_restart_from_stage: "topic_fragmentation" 
 #  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "llm_roles" 
+  force_restart_from_stage: "llm_ner_extension" 
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента

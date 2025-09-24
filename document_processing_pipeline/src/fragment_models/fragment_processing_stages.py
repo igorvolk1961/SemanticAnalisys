@@ -18,8 +18,9 @@ class FragmentProcessingStage(str, Enum):
     SPECIAL_PROCESSING = "special_processing"     # 7. Специальная обработка
     RULE_BASED_ACTIONS = "rule_based_actions"     # 8. Правила для действий-существительных
     ENTITY_BUILDER = "entity_builder"             # 9. Сборка сущностей из токенов
-    RULE_BASED_ROLES = "rule_based_roles"         # 10. Правила для ролей участников
-    LLM_ROLES = "llm_roles"                       # 11. LLM для ролей участников
+    LLM_NER_EXTENSION = "llm_ner_extension"       # 10. LLM расширение NER категорий
+    RULE_BASED_ROLES = "rule_based_roles"         # 11. Правила для ролей участников
+    LLM_ROLES = "llm_roles"                       # 12. LLM для ролей участников
 
 
 class LinguisticAnalysisResult(BaseModel):
@@ -125,6 +126,13 @@ class RoleAssignmentResult(BaseModel):
     method: str = Field(..., description="Метод назначения (rules/llm)")
 
 
+class NERExtensionResult(BaseModel):
+    """Результат расширения NER категорий с помощью LLM"""
+    entities: List[Dict[str, Any]] = Field(default_factory=list, description="Обновленные сущности с расширенными NER категориями")
+    categories_applied: int = Field(0, description="Количество сущностей, к которым применены новые категории")
+    errors: List[str] = Field(default_factory=list, description="Ошибки обработки")
+
+
 class FragmentProcessingState(BaseModel):
     """Расширенное состояние фрагмента с результатами всех этапов"""
     
@@ -150,6 +158,7 @@ class FragmentProcessingState(BaseModel):
     updated_linguistic_analysis: Optional[LinguisticAnalysisResult] = Field(None, description="Обновленный лингвистический анализ")
     rule_based_actions: Optional[ActionExtractionResult] = Field(None, description="Правила для действий")
     entity_builder: Optional[EntityBuilderResult] = Field(None, description="Сборка сущностей из токенов")
+    llm_ner_extension: Optional[NERExtensionResult] = Field(None, description="LLM расширение NER категорий")
     rule_based_roles: Optional[RoleExtractionResult] = Field(None, description="Правила для ролей")
     llm_roles: Optional[RoleExtractionResult] = Field(None, description="LLM для ролей")
     
