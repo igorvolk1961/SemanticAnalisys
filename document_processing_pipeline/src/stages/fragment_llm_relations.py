@@ -49,7 +49,7 @@ class FragmentLLMRelationsStage(BaseFragmentStage):
             self._load_previous_stages_from_cache(state)
 
         # Определяем ключ кэша
-        cache_key = f"{self.stage_name}:{state.document_id}:{state.global_fragment_number}"
+        cache_key = f"{self.stage_name.value}:{state.document_id}:{state.global_fragment_number}"
 
         # Проверяем кэш (метод _load_from_cache уже учитывает флаг force_restart)
         cached_result = self._load_from_cache(state, cache_key)
