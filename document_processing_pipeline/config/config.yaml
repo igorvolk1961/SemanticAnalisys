@@ -79,8 +79,9 @@ pipeline:
     rule_based_actions: true            # 8. Правила действий
     entity_builder: true                # 9. Построение сущностей
     llm_ner_extension: true             # 10. LLM расширение NER категорий
-    rule_based_roles: false              # 11. Правила ролей
-    llm_roles: false                    # 12. LLM роли
+    llm_relations: true                 # 11. LLM определение отношений между сущностями
+    rule_based_roles: false              # 12. Правила ролей
+    llm_roles: false                    # 13. LLM роли
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:
@@ -100,6 +101,15 @@ pipeline:
       - "Материалы"
       - "Другое"
     batch_size: 50              # Обрабатывать все сущности за один раз
+  
+  # Конфигурация LLM анализа отношений
+  llm_relations:
+    relation_types:
+      - "parent/children"       # Родительские отношения
+      - "class/instances"       # Классовые отношения
+      - "parameter/values"      # Параметрические отношения
+    min_confidence: 0.7         # Минимальная уверенность для принятия отношения
+    max_relations_per_entity: 5 # Максимальное количество отношений для одной сущности
   
   # Параметры обработки
   batch_size: 10

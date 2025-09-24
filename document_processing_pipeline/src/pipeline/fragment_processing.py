@@ -27,12 +27,13 @@ from stages.fragment_special_processing import FragmentSpecialProcessingStage
 from stages.fragment_rule_based_actions import FragmentRuleBasedActionsStage
 from stages.fragment_entity_builder import FragmentEntityBuilderStage
 from stages.fragment_llm_ner_extension import FragmentLLMNERExtensionStage
+from stages.fragment_llm_relations import FragmentLLMRelationsStage
 from stages.fragment_rule_based_roles import FragmentRuleBasedRolesStage
 from stages.fragment_llm_roles import FragmentLLMRolesStage
 from config import config
 from constants import (
     LINGUISTIC_ANALYSIS, SIMPLE_COREFERENCE, LLM_COREFERENCE, SIMPLE_ELLIPSIS, LLM_ELLIPSIS, TEXT_UPDATE, SPECIAL_PROCESSING,
-    RULE_BASED_ACTIONS, ENTITY_BUILDER, LLM_NER_EXTENSION, RULE_BASED_ROLES, LLM_ROLES,
+    RULE_BASED_ACTIONS, ENTITY_BUILDER, LLM_NER_EXTENSION, LLM_RELATIONS, RULE_BASED_ROLES, LLM_ROLES,
     ALL_STAGES_ORDER, FRAGMENT_STAGES
 )
 
@@ -71,6 +72,7 @@ class FragmentProcessingPipeline:
             RULE_BASED_ACTIONS: FragmentRuleBasedActionsStage,
             ENTITY_BUILDER: FragmentEntityBuilderStage,
             LLM_NER_EXTENSION: FragmentLLMNERExtensionStage,
+            LLM_RELATIONS: FragmentLLMRelationsStage,
             RULE_BASED_ROLES: FragmentRuleBasedRolesStage,
             LLM_ROLES: FragmentLLMRolesStage,
             # TODO: Добавить остальные этапы
@@ -88,7 +90,7 @@ class FragmentProcessingPipeline:
             
             if enabled:
                 # Специальная логика для LLM этапов
-                if stage_name in [LLM_COREFERENCE, LLM_ELLIPSIS, LLM_NER_EXTENSION, LLM_ROLES]:
+                if stage_name in [LLM_COREFERENCE, LLM_ELLIPSIS, LLM_NER_EXTENSION, LLM_RELATIONS, LLM_ROLES]:
                     logger.info(f"Создаем LLM этап {stage_name}")
                     try:
                         # Создаем LLM бэкенд

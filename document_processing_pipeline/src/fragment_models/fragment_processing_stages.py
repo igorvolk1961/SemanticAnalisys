@@ -19,8 +19,9 @@ class FragmentProcessingStage(str, Enum):
     RULE_BASED_ACTIONS = "rule_based_actions"     # 8. Правила для действий-существительных
     ENTITY_BUILDER = "entity_builder"             # 9. Сборка сущностей из токенов
     LLM_NER_EXTENSION = "llm_ner_extension"       # 10. LLM расширение NER категорий
-    RULE_BASED_ROLES = "rule_based_roles"         # 11. Правила для ролей участников
-    LLM_ROLES = "llm_roles"                       # 12. LLM для ролей участников
+    LLM_RELATIONS = "llm_relations"               # 11. LLM определение отношений между сущностями
+    RULE_BASED_ROLES = "rule_based_roles"         # 12. Правила для ролей участников
+    LLM_ROLES = "llm_roles"                       # 13. LLM для ролей участников
 
 
 class LinguisticAnalysisResult(BaseModel):
@@ -133,6 +134,15 @@ class NERExtensionResult(BaseModel):
     errors: List[str] = Field(default_factory=list, description="Ошибки обработки")
 
 
+class RelationsResult(BaseModel):
+    """Результат определения отношений между сущностями с помощью LLM"""
+    parents: Dict[str, List[str]] = Field(default_factory=dict, description="Родительские отношения: parent_id -> [child_ids]")
+    classes: Dict[str, List[str]] = Field(default_factory=dict, description="Классовые отношения: class_id -> [instance_ids]")
+    parameters: Dict[str, List[str]] = Field(default_factory=dict, description="Параметрические отношения: parameter_id -> [value_ids]")
+    relations_found: int = Field(0, description="Общее количество найденных отношений")
+    errors: List[str] = Field(default_factory=list, description="Ошибки обработки")
+
+
 class FragmentProcessingState(BaseModel):
     """Расширенное состояние фрагмента с результатами всех этапов"""
     
@@ -159,6 +169,7 @@ class FragmentProcessingState(BaseModel):
     rule_based_actions: Optional[ActionExtractionResult] = Field(None, description="Правила для действий")
     entity_builder: Optional[EntityBuilderResult] = Field(None, description="Сборка сущностей из токенов")
     llm_ner_extension: Optional[NERExtensionResult] = Field(None, description="LLM расширение NER категорий")
+    llm_relations: Optional[RelationsResult] = Field(None, description="LLM определение отношений между сущностями")
     rule_based_roles: Optional[RoleExtractionResult] = Field(None, description="Правила для ролей")
     llm_roles: Optional[RoleExtractionResult] = Field(None, description="LLM для ролей")
     
