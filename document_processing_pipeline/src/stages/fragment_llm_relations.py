@@ -13,9 +13,10 @@ from loguru import logger
 sys.path.append(str(Path(__file__).parent.parent))
 
 from fragment_models.fragment_processing_stages import (
-    FragmentProcessingState, 
+    FragmentProcessingState,
     FragmentProcessingStage,
-    RelationsResult
+    RelationsResult,
+    EntityBuilderResult
 )
 from .fragment_base import BaseFragmentStage
 from backends.base_backend import BaseBackend
@@ -24,103 +25,113 @@ from config import config
 
 class FragmentLLMRelationsStage(BaseFragmentStage):
     """Этап определения отношений между сущностями с помощью LLM"""
-    
+
     def __init__(self, llm_backend: Optional[BaseBackend] = None):
         super().__init__(FragmentProcessingStage.LLM_RELATIONS)
         self.llm_backend = llm_backend
-        self._prompt_template_cache = None
-        
+        self._prompt_template_cache = None  # Cache for prompt template
+
     async def process(self, state: FragmentProcessingState) -> FragmentProcessingState:
         """Обрабатывает фрагмент для определения отношений между сущностями"""
         self._log_stage_start(state)
-        
+
         # Проверяем, нужно ли пропустить этот этап
-        if "llm_relations" in state.stages_to_skip:
+        if self.stage_name in state.stages_to_skip:
             state.current_stage = self.stage_name
+            self._log_stage_end(state, success=True)
             return state
-        
+
         # Проверяем force_restart
         self._check_and_set_force_restart(state)
-        
+
         # Если force_restart=True, загружаем результаты предыдущих этапов из кэша
         if state.force_restart:
             self._load_previous_stages_from_cache(state)
-        
+
         # Определяем ключ кэша
-        cache_key = f"llm_relations:{state.document_id}:{state.global_fragment_number}"
-        
+        cache_key = f"{self.stage_name}:{state.document_id}:{state.global_fragment_number}"
+
         # Проверяем кэш (метод _load_from_cache уже учитывает флаг force_restart)
         cached_result = self._load_from_cache(state, cache_key)
         if cached_result:
             state.llm_relations = RelationsResult(**cached_result)
             state.current_stage = self.stage_name
-            self._log_stage_end(state)
+            self._log_stage_end(state, success=True)
             return state
-        
+
         try:
             logger.info(f"🚀 Начало этапа {self.stage_name} для фрагмента {state.fragment_id}")
-            
-            # Получаем сущности из entity_builder
-            entities = getattr(state.entity_builder, 'entities', [])
-            if not entities:
-                logger.info("Нет сущностей для анализа отношений")
+
+            # Получаем конфигурацию
+            pipeline_config = config.get_config()
+            relations_config = pipeline_config.get('pipeline', {}).get(self.stage_name, {})
+            relation_types = relations_config.get('relation_types', [])
+            min_confidence = relations_config.get('min_confidence', 0.7)
+            max_relations_per_entity = relations_config.get('max_relations_per_entity', 5)
+
+            if not relation_types:
+                logger.warning("Список типов отношений не найден в конфигурации")
                 result = RelationsResult(
-                    parents={},
-                    classes={},
-                    parameters={},
-                    relations_found=0,
-                    errors=[]
+                    errors=["Список типов отношений не найден в конфигурации"]
                 )
                 state.llm_relations = result
                 state.current_stage = self.stage_name
+                self._log_stage_end(state, success=False)
                 return state
-            
-            logger.info(f"Найдено {len(entities)} сущностей для анализа отношений")
-            
+
+            # Получаем сущности из entity_builder
+            entities_data = getattr(state.entity_builder, 'entities', [])
+            if not entities_data:
+                logger.info("Нет сущностей для обработки отношений")
+                result = RelationsResult()
+                state.llm_relations = result
+                state.current_stage = self.stage_name
+                self._log_stage_end(state, success=True)
+                return state
+
+            logger.info(f"Найдено {len(entities_data)} сущностей для анализа отношений")
+
             # Создаем промпт для LLM
-            prompt = self._create_relations_prompt(state.content, entities)
-            
+            prompt = self._create_relations_prompt(state.content, entities_data)
+
             # Вызываем LLM
-            llm_response = await self._call_llm(prompt)
-            
+            llm_response_content = await self._call_llm(prompt)
+
             # Парсим ответ LLM
-            relations = self._parse_llm_response(llm_response, entities)
-            
+            relations_result = self._parse_llm_response(llm_response_content, entities_data)
+
             # Создаем результат
             result = RelationsResult(
-                parents=relations.get('parents', {}),
-                classes=relations.get('classes', {}),
-                parameters=relations.get('parameters', {}),
-                relations_found=sum(len(v) for v in relations.values()),
+                parents=relations_result.get('parents', {}),
+                classes=relations_result.get('classes', {}),
+                parameters=relations_result.get('parameters', {}),
+                relations_found=sum(len(v) for d in relations_result.values() for v in d.values()),
                 errors=[]
             )
-            
+
             # Сохраняем результат
             state.llm_relations = result
             state.current_stage = self.stage_name
-            
+
             # Сохраняем в кэш
             self._save_to_cache(state, cache_key, result.dict())
-            
-            self._log_stage_end(state)
+
+            self._log_stage_end(state, success=True)
             logger.info(f"LLM анализ отношений завершен: найдено {result.relations_found} отношений")
-            
+
             return state
-            
+
         except Exception as e:
             logger.exception(f"Ошибка в этапе {self.stage_name}: {e}")
             state.errors.append(f"Ошибка в этапе {self.stage_name}: {str(e)}")
             result = RelationsResult(
-                parents={},
-                classes={},
-                parameters={},
-                relations_found=0,
                 errors=[f"Ошибка в этапе {self.stage_name}: {str(e)}"]
             )
             state.llm_relations = result
             state.current_stage = self.stage_name
+            self._log_stage_end(state, success=False)
             return state
-    
+
     def _create_relations_prompt(self, text: str, entities: List[Dict]) -> str:
         """Создает промпт для LLM анализа отношений между сущностями"""
         
@@ -140,7 +151,7 @@ class FragmentLLMRelationsStage(BaseFragmentStage):
         prompt = prompt.replace('{{entities_text}}', entities_text)
         
         return prompt
-    
+
     def _load_prompt_template(self) -> str:
         """Загружает шаблон промпта из файла с кэшированием"""
         # Используем кэш, если промпт уже загружен
@@ -166,30 +177,28 @@ class FragmentLLMRelationsStage(BaseFragmentStage):
         logger.debug(f"Промпт загружен из JSON файла: {prompt_json_file}")
         self._prompt_template_cache = template
         return template
-    
-    
+
     async def _call_llm(self, prompt: str) -> str:
         """Вызывает LLM для анализа отношений между сущностями"""
         try:
             if not self.llm_backend:
                 raise Exception("LLM бэкенд не инициализирован")
-            
-            # Вызываем LLM
+
             response_data = await self.llm_backend.generate_single(prompt)
-            
+
             if response_data.get('success'):
                 response = response_data.get('content', '')
-                logger.debug(f"LLM ответ для анализа отношений: {response[:200]}...")
+                logger.debug(f"LLM ответ для отношений: {response[:200]}...")
                 return response
             else:
                 error = response_data.get('error', 'Неизвестная ошибка')
                 raise Exception(f"LLM вернул ошибку: {error}")
-            
+
         except Exception as e:
             logger.exception(f"Ошибка вызова LLM для анализа отношений: {e}")
             raise
-    
-    def _parse_llm_response(self, response: str, entities: List[Dict]) -> Dict[str, Dict[str, List[str]]]:
+
+    def _parse_llm_response(self, response: str, entities: List[Dict]) -> Dict[str, Any]:
         """Парсит ответ LLM и извлекает отношения между сущностями"""
         try:
             # Извлекаем JSON из ответа
@@ -197,36 +206,44 @@ class FragmentLLMRelationsStage(BaseFragmentStage):
             json_match = re.search(json_pattern, response, re.DOTALL)
             if not json_match:
                 raise ValueError("JSON не найден в ответе LLM")
-            
+
             json_str = json_match.group(0)
             data = json.loads(json_str)
-            
-            # Валидируем структуру ответа
-            result = {
-                'parents': data.get('parents', {}),
-                'classes': data.get('classes', {}),
-                'parameters': data.get('parameters', {})
+
+            # Валидация entity_id
+            valid_entity_ids = {entity.get('entity_id') for entity in entities if entity.get('entity_id')}
+
+            def validate_relations(relations_dict: Dict[str, List[str]]) -> Dict[str, List[str]]:
+                validated = {}
+                for parent_id, children_ids in relations_dict.items():
+                    if parent_id in valid_entity_ids:
+                        validated_children = [
+                            child_id for child_id in children_ids
+                            if child_id in valid_entity_ids and child_id != parent_id  # Исключаем самореференцию
+                        ]
+                        if validated_children:
+                            validated[parent_id] = validated_children
+                return validated
+
+            parsed_parents = validate_relations(data.get('parents', {}))
+            parsed_classes = validate_relations(data.get('classes', {}))
+            parsed_parameters = validate_relations(data.get('parameters', {}))
+
+            logger.info(f"Извлечено отношений: "
+                        f"родительских={len(parsed_parents)}, "
+                        f"классовых={len(parsed_classes)}, "
+                        f"параметрических={len(parsed_parameters)}")
+
+            return {
+                "parents": parsed_parents,
+                "classes": parsed_classes,
+                "parameters": parsed_parameters
             }
-            
-            # Валидируем, что все entity_id существуют
-            entity_ids = {entity.get('entity_id', '') for entity in entities}
-            
-            for relation_type, relations in result.items():
-                for parent_id, children_ids in relations.items():
-                    if parent_id not in entity_ids:
-                        logger.warning(f"Неизвестный parent_id {parent_id} в {relation_type}")
-                        continue
-                    
-                    valid_children = [child_id for child_id in children_ids if child_id in entity_ids]
-                    if len(valid_children) != len(children_ids):
-                        invalid_children = [child_id for child_id in children_ids if child_id not in entity_ids]
-                        logger.warning(f"Неизвестные child_ids {invalid_children} в {relation_type}")
-                    
-                    result[relation_type][parent_id] = valid_children
-            
-            logger.info(f"Извлечено отношений: parents={len(result['parents'])}, classes={len(result['classes'])}, parameters={len(result['parameters'])}")
-            return result
-            
+
         except Exception as e:
-            logger.exception(f"Ошибка парсинга ответа LLM: {e}")
-            return {'parents': {}, 'classes': {}, 'parameters': {}}
+            logger.exception(f"Ошибка парсинга ответа LLM для отношений: {e}")
+            return {
+                "parents": {},
+                "classes": {},
+                "parameters": {}
+            }

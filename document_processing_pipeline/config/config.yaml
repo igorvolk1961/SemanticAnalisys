@@ -80,8 +80,8 @@ pipeline:
     entity_builder: true                # 9. Построение сущностей
     llm_ner_extension: true             # 10. LLM расширение NER категорий
     llm_relations: true                 # 11. LLM определение отношений между сущностями
-    rule_based_roles: false              # 12. Правила ролей
-    llm_roles: false                    # 13. LLM роли
+    rule_based_roles: true              # 12. Правила ролей
+    llm_roles: true                     # 13. LLM роли
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:
@@ -144,17 +144,17 @@ manual_mode:
 
 # Настройки отладки и принудительного перезапуска
 debug:
+  force_restart_from_stage: "linguistic_analysis" 
 #  force_restart_from_stage: "rule_based_roles" # Принудительно перезапустить с указанного этапа (или null)
 #  force_restart_from_stage: "text_update"
 #  force_restart_from_stage: "llm_ellipsis" 
 #  force_restart_from_stage: "simple_ellipsis" 
 #  force_restart_from_stage: "entity_builder" 
-#  force_restart_from_stage: "linguistic_analysis" 
 #  force_restart_from_stage: "special_processing" 
 #  force_restart_from_stage: "topic_fragmentation" 
 #  force_restart_from_stage: "rule_based_actions" 
 #  force_restart_from_stage: "llm_roles" 
-  force_restart_from_stage: "llm_ner_extension" 
+#  force_restart_from_stage: "entity_builder" 
   verbose_logging: true           # Подробное логирование
   
   # Отладка конкретного фрагмента

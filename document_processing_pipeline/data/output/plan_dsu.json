@@ -2063,7 +2063,43 @@
                         ]
                       }
                     ],
-                    "ner_entities": [],
+                    "ner_entities": [
+                      {
+                        "text": "'региональный центр",
+                        "label": "ORG",
+                        "start": 137,
+                        "end": 156,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 156,
+                        "end": 157,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 214,
+                        "end": 215,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 275,
+                        "end": 276,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "КВ",
+                        "label": "ORG",
+                        "start": 350,
+                        "end": 352,
+                        "model": "spacy"
+                      }
+                    ],
                     "token_count": 71,
                     "sentence_count": 3,
                     "pos_distribution": {
@@ -2091,7 +2127,13 @@
                     "needs_llm_resolution": false,
                     "unresolved_pronouns": []
                   },
-                  "llm_coreference": null
+                  "llm_coreference": {
+                    "resolved_text": "Для обеспечения управления строительными проектами в сфере дорожного строительства используются следующие виды связи: в звене управления 'региональный центр' — спутниковый, 'региональный центр – районные управления' — спутниковый, 'районные управления – подрядные организации' — спутниковый, радиорелейный, УКВ радиосвязь. Во всех звеньях управления КВ радиосвязь является резервным видом связи и используется ограниченным образом. Часть аналоговой радиосвязи составляет 25-35%.",
+                    "coreference_chains": [],
+                    "method": "no_unresolved_pronouns",
+                    "needs_llm_resolution": false,
+                    "unresolved_pronouns": []
+                  }
                 }
               },
               {
@@ -4194,7 +4236,43 @@
                         ]
                       }
                     ],
-                    "ner_entities": [],
+                    "ner_entities": [
+                      {
+                        "text": "'региональный центр",
+                        "label": "ORG",
+                        "start": 137,
+                        "end": 156,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 156,
+                        "end": 157,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 214,
+                        "end": 215,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 275,
+                        "end": 276,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "КВ",
+                        "label": "ORG",
+                        "start": 350,
+                        "end": 352,
+                        "model": "spacy"
+                      }
+                    ],
                     "token_count": 71,
                     "sentence_count": 3,
                     "pos_distribution": {
@@ -4222,7 +4300,13 @@
                     "needs_llm_resolution": false,
                     "unresolved_pronouns": []
                   },
-                  "llm_coreference": null
+                  "llm_coreference": {
+                    "resolved_text": "Для обеспечения управления строительными проектами в сфере дорожного строительства используются следующие виды связи: в звене управления 'региональный центр' — спутниковый, 'региональный центр – районные управления' — спутниковый, 'районные управления – подрядные организации' — спутниковый, радиорелейный, УКВ радиосвязь. Во всех звеньях управления КВ радиосвязь является резервным видом связи и используется ограниченным образом. Часть аналоговой радиосвязи составляет 25-35%.",
+                    "coreference_chains": [],
+                    "method": "no_unresolved_pronouns",
+                    "needs_llm_resolution": false,
+                    "unresolved_pronouns": []
+                  }
                 }
               },
               {
@@ -6324,7 +6408,43 @@
                         ]
                       }
                     ],
-                    "ner_entities": [],
+                    "ner_entities": [
+                      {
+                        "text": "'региональный центр",
+                        "label": "ORG",
+                        "start": 137,
+                        "end": 156,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 156,
+                        "end": 157,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 214,
+                        "end": 215,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "'",
+                        "label": "ORG",
+                        "start": 275,
+                        "end": 276,
+                        "model": "spacy"
+                      },
+                      {
+                        "text": "КВ",
+                        "label": "ORG",
+                        "start": 350,
+                        "end": 352,
+                        "model": "spacy"
+                      }
+                    ],
                     "token_count": 71,
                     "sentence_count": 3,
                     "pos_distribution": {
@@ -6352,7 +6472,13 @@
                     "needs_llm_resolution": false,
                     "unresolved_pronouns": []
                   },
-                  "llm_coreference": null
+                  "llm_coreference": {
+                    "resolved_text": "Для обеспечения управления строительными проектами в сфере дорожного строительства используются следующие виды связи: в звене управления 'региональный центр' — спутниковый, 'региональный центр – районные управления' — спутниковый, 'районные управления – подрядные организации' — спутниковый, радиорелейный, УКВ радиосвязь. Во всех звеньях управления КВ радиосвязь является резервным видом связи и используется ограниченным образом. Часть аналоговой радиосвязи составляет 25-35%.",
+                    "coreference_chains": [],
+                    "method": "no_unresolved_pronouns",
+                    "needs_llm_resolution": false,
+                    "unresolved_pronouns": []
+                  }
                 }
               },
               {
@@ -8409,7 +8535,43 @@
                     ]
                   }
                 ],
-                "ner_entities": [],
+                "ner_entities": [
+                  {
+                    "text": "'региональный центр",
+                    "label": "ORG",
+                    "start": 137,
+                    "end": 156,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 156,
+                    "end": 157,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 214,
+                    "end": 215,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 275,
+                    "end": 276,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "КВ",
+                    "label": "ORG",
+                    "start": 350,
+                    "end": 352,
+                    "model": "spacy"
+                  }
+                ],
                 "token_count": 71,
                 "sentence_count": 3,
                 "pos_distribution": {
@@ -8437,7 +8599,13 @@
                 "needs_llm_resolution": false,
                 "unresolved_pronouns": []
               },
-              "llm_coreference": null
+              "llm_coreference": {
+                "resolved_text": "Для обеспечения управления строительными проектами в сфере дорожного строительства используются следующие виды связи: в звене управления 'региональный центр' — спутниковый, 'региональный центр – районные управления' — спутниковый, 'районные управления – подрядные организации' — спутниковый, радиорелейный, УКВ радиосвязь. Во всех звеньях управления КВ радиосвязь является резервным видом связи и используется ограниченным образом. Часть аналоговой радиосвязи составляет 25-35%.",
+                "coreference_chains": [],
+                "method": "no_unresolved_pronouns",
+                "needs_llm_resolution": false,
+                "unresolved_pronouns": []
+              }
             }
           },
           {
@@ -10548,7 +10716,43 @@
                     ]
                   }
                 ],
-                "ner_entities": [],
+                "ner_entities": [
+                  {
+                    "text": "'региональный центр",
+                    "label": "ORG",
+                    "start": 137,
+                    "end": 156,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 156,
+                    "end": 157,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 214,
+                    "end": 215,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 275,
+                    "end": 276,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "КВ",
+                    "label": "ORG",
+                    "start": 350,
+                    "end": 352,
+                    "model": "spacy"
+                  }
+                ],
                 "token_count": 71,
                 "sentence_count": 3,
                 "pos_distribution": {
@@ -10576,7 +10780,13 @@
                 "needs_llm_resolution": false,
                 "unresolved_pronouns": []
               },
-              "llm_coreference": null
+              "llm_coreference": {
+                "resolved_text": "Для обеспечения управления строительными проектами в сфере дорожного строительства используются следующие виды связи: в звене управления 'региональный центр' — спутниковый, 'региональный центр – районные управления' — спутниковый, 'районные управления – подрядные организации' — спутниковый, радиорелейный, УКВ радиосвязь. Во всех звеньях управления КВ радиосвязь является резервным видом связи и используется ограниченным образом. Часть аналоговой радиосвязи составляет 25-35%.",
+                "coreference_chains": [],
+                "method": "no_unresolved_pronouns",
+                "needs_llm_resolution": false,
+                "unresolved_pronouns": []
+              }
             }
           }
         ]
@@ -12615,7 +12825,43 @@
                     ]
                   }
                 ],
-                "ner_entities": [],
+                "ner_entities": [
+                  {
+                    "text": "'региональный центр",
+                    "label": "ORG",
+                    "start": 137,
+                    "end": 156,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 156,
+                    "end": 157,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 214,
+                    "end": 215,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 275,
+                    "end": 276,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "КВ",
+                    "label": "ORG",
+                    "start": 350,
+                    "end": 352,
+                    "model": "spacy"
+                  }
+                ],
                 "token_count": 71,
                 "sentence_count": 3,
                 "pos_distribution": {
@@ -12643,7 +12889,13 @@
                 "needs_llm_resolution": false,
                 "unresolved_pronouns": []
               },
-              "llm_coreference": null
+              "llm_coreference": {
+                "resolved_text": "Для обеспечения управления строительными проектами в сфере дорожного строительства используются следующие виды связи: в звене управления 'региональный центр' — спутниковый, 'региональный центр – районные управления' — спутниковый, 'районные управления – подрядные организации' — спутниковый, радиорелейный, УКВ радиосвязь. Во всех звеньях управления КВ радиосвязь является резервным видом связи и используется ограниченным образом. Часть аналоговой радиосвязи составляет 25-35%.",
+                "coreference_chains": [],
+                "method": "no_unresolved_pronouns",
+                "needs_llm_resolution": false,
+                "unresolved_pronouns": []
+              }
             }
           },
           {
@@ -14698,7 +14950,43 @@
                     ]
                   }
                 ],
-                "ner_entities": [],
+                "ner_entities": [
+                  {
+                    "text": "'региональный центр",
+                    "label": "ORG",
+                    "start": 137,
+                    "end": 156,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 156,
+                    "end": 157,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 214,
+                    "end": 215,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "'",
+                    "label": "ORG",
+                    "start": 275,
+                    "end": 276,
+                    "model": "spacy"
+                  },
+                  {
+                    "text": "КВ",
+                    "label": "ORG",
+                    "start": 350,
+                    "end": 352,
+                    "model": "spacy"
+                  }
+                ],
                 "token_count": 71,
                 "sentence_count": 3,
                 "pos_distribution": {
@@ -14726,7 +15014,13 @@
                 "needs_llm_resolution": false,
                 "unresolved_pronouns": []
               },
-              "llm_coreference": null
+              "llm_coreference": {
+                "resolved_text": "Для обеспечения управления строительными проектами в сфере дорожного строительства используются следующие виды связи: в звене управления 'региональный центр' — спутниковый, 'региональный центр – районные управления' — спутниковый, 'районные управления – подрядные организации' — спутниковый, радиорелейный, УКВ радиосвязь. Во всех звеньях управления КВ радиосвязь является резервным видом связи и используется ограниченным образом. Часть аналоговой радиосвязи составляет 25-35%.",
+                "coreference_chains": [],
+                "method": "no_unresolved_pronouns",
+                "needs_llm_resolution": false,
+                "unresolved_pronouns": []
+              }
             }
           },
           {
@@ -14752,7 +15046,7 @@
       "total_fragments": 43,
       "processed_fragments": 1,
       "failed_fragments": 0,
-      "processing_time": 8.311999999999898,
+      "processing_time": 50.39100000000144,
       "errors": []
     }
   },
