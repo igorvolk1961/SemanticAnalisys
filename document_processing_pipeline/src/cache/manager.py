@@ -18,11 +18,13 @@ sys.path.append(str(Path(__file__).parent.parent))
 from config import config
 
 
-class DateTimeEncoder(json.JSONEncoder):
-    """Кастомный JSON encoder для обработки datetime объектов"""
+class CustomJSONEncoder(json.JSONEncoder):
+    """Кастомный JSON encoder для обработки datetime объектов и set"""
     def default(self, obj):
         if isinstance(obj, datetime):
             return obj.isoformat()
+        elif isinstance(obj, set):
+            return list(obj)
         return super().default(obj)
 
 
@@ -147,7 +149,7 @@ class CacheManager:
             
             # Сохраняем в JSON файл
             with open(self.cache_file, 'w', encoding='utf-8') as f:
-                json.dump(cache_data, f, ensure_ascii=False, indent=2, cls=DateTimeEncoder)
+                json.dump(cache_data, f, ensure_ascii=False, indent=2, cls=CustomJSONEncoder)
             
             logger.debug(f"Persistent кэш сохранен: {len(cache_data)} записей")
             
@@ -253,7 +255,7 @@ class CacheManager:
                 # Для других типов данных
                 serialized_data = data
             
-            json_data = json.dumps(serialized_data, ensure_ascii=False, cls=DateTimeEncoder)
+            json_data = json.dumps(serialized_data, ensure_ascii=False, cls=CustomJSONEncoder)
             
             # Сначала пробуем Redis
             if self.redis_client:
@@ -262,7 +264,7 @@ class CacheManager:
                     "data": serialized_data,
                     "stage": stage
                 }
-                redis_json = json.dumps(redis_data, ensure_ascii=False, cls=DateTimeEncoder)
+                redis_json = json.dumps(redis_data, ensure_ascii=False, cls=CustomJSONEncoder)
                 
                 self.redis_client.setex(
                     cache_key,

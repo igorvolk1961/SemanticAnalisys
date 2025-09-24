@@ -350,25 +350,31 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         logger.debug(f"Сопоставляем {len(ner_entities)} NER-сущностей с {len(entities)} entities")
         
         for entity in entities:
-            entity['ner_categories'] = []
+            entity['ner_categories'] = set()
             
             # Получаем токены этой сущности
-            entity_tokens = entity.get('tokens', [])
-            if not entity_tokens:
+            entity_token_ids = entity.get('token_ids', [])
+            if not entity_token_ids:
                 continue
                 
             # Находим позиции токенов в исходном тексте
             entity_start = float('inf')
             entity_end = 0
             
-            for token_id in entity_tokens:
-                if token_id < len(tokens):
-                    token = tokens[token_id]
-                    # Используем spacy_start/spacy_end из кэша или start/end из памяти
-                    token_start = token.get('spacy_start', token.get('start', 0))
-                    token_end = token.get('spacy_end', token.get('end', 0))
-                    entity_start = min(entity_start, token_start)
-                    entity_end = max(entity_end, token_end)
+            for token_id in entity_token_ids:
+                # Извлекаем индекс токена из token_id (формат: "t_123")
+                try:
+                    token_index = int(token_id.split('_')[1]) - 1
+                    if 0 <= token_index < len(tokens):
+                        token = tokens[token_index]
+                        # Используем spacy_start/spacy_end из кэша или start/end из памяти
+                        token_start = token.get('spacy_start', token.get('start', 0))
+                        token_end = token.get('spacy_end', token.get('end', 0))
+                        entity_start = min(entity_start, token_start)
+                        entity_end = max(entity_end, token_end)
+                except (ValueError, IndexError):
+                    logger.warning(f"Не удалось извлечь индекс из token_id: {token_id}")
+                    continue
             
             # Ищем пересекающиеся NER-сущности
             for ner_entity in ner_entities:
@@ -378,15 +384,9 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 # Проверяем пересечение
                 if (ner_start < entity_end and ner_end > entity_start):
                     # Есть пересечение, добавляем NER-категорию
-                    ner_category = {
-                        'text': ner_entity.get('text', ''),
-                        'label': ner_entity.get('label', ''),
-                        'start': ner_start,
-                        'end': ner_end,
-                        'model': ner_entity.get('model', 'spacy')
-                    }
-                    entity['ner_categories'].append(ner_category)
-                    logger.debug(f"Entity '{entity.get('text', '')}' получила NER-категорию: {ner_category['label']}")
+                    ner_label = ner_entity.get('label', '')
+                    entity['ner_categories'].add(ner_label)
+                    logger.debug(f"Entity '{entity.get('text', '')}' получила NER-категорию: {ner_label}")
         
         logger.info(f"Сопоставление NER-категорий завершено")
 

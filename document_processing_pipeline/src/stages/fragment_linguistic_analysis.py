@@ -130,6 +130,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             result = LinguisticAnalysisResult(
                 tokens=combined_result['tokens'],
                 sentences=combined_result['sentences'],
+                ner_entities=combined_result.get('ner_entities', []),
                 token_count=len(combined_result['tokens']),
                 sentence_count=len(combined_result['sentences']),
                 pos_distribution=combined_result['pos_distribution'],
@@ -474,6 +475,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             return {
                 "tokens": [],
                 "sentences": [],
+                "ner_entities": [],
                 "pos_distribution": {},
                 "lemma_count": 0
             }
@@ -519,6 +521,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             result = {
                 "tokens": enriched_tokens,
                 "sentences": compatibility_info.get("updated_spacy_sentences", spacy_sentences),
+                "ner_entities": spacy_result.get('ner_entities', []),
                 "pos_distribution": combined_pos_distribution,
                 "lemma_count": spacy_lemma_count
             }
@@ -538,6 +541,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             return {
                 "tokens": slovnet_result.get('tokens', []),
                 "sentences": slovnet_result.get('sentences', []),
+                "ner_entities": spacy_result.get('ner_entities', []) if spacy_result else [],
                 "pos_distribution": slovnet_result.get('pos_distribution', {}),
                 "lemma_count": slovnet_result.get('lemma_count', 0)
             }
@@ -548,6 +552,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
             return {
                 "tokens": spacy_result.get('tokens', []),
                 "sentences": spacy_result.get('sentences', []),
+                "ner_entities": spacy_result.get('ner_entities', []),
                 "pos_distribution": spacy_result.get('pos_distribution', {}),
                 "lemma_count": spacy_result.get('lemma_count', 0)
             }
@@ -555,6 +560,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
         return {
             "tokens": [],
             "sentences": [],
+            "ner_entities": [],
             "pos_distribution": {},
             "lemma_count": 0
         }
