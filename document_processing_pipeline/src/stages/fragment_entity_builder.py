@@ -293,7 +293,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_id_counter += 1
                 elif self._is_action_root_token(token, tokens_by_id):
                     # Собираем токены для основного действия
-                    action_tokens = self._collect_action_tokens(token, tokens_by_id , dependents)
+                    action_tokens = self._collect_action_tokens(token, tokens_by_id , dependents,processed_action_tokens)
                     
                     if action_tokens:
                         action_text = self._build_action_text(action_tokens, token)
@@ -305,18 +305,18 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                                        action_text, normalized_text, action_type, token)
                         action_id_counter += 1
                         
-                        # Создаем отдельные записи для глаголов с conj, связанных с текущим корневым токеном
-                        for conj_token in sentence_token_objs:
-                            if (conj_token.rel == 'conj' and conj_token.head_id == token.id and 
-                                f"t_{conj_token.id}" not in processed_action_tokens):
-                                # Для conj создаем отдельную запись с собственным текстом
-                                conj_text = conj_token.text
-                                conj_normalized = self._get_spacy_lemma_for_action([conj_token], conj_token, tokens)
-                                conj_type = self._get_action_type(conj_token)
+                        # # Создаем отдельные записи для глаголов с conj, связанных с текущим корневым токеном
+                        # for conj_token in sentence_token_objs:
+                        #     if (conj_token.rel == 'conj' and conj_token.head_id == token.id and 
+                        #         f"t_{conj_token.id}" not in processed_action_tokens):
+                        #         # Для conj создаем отдельную запись с собственным текстом
+                        #         conj_text = conj_token.text
+                        #         conj_normalized = self._get_spacy_lemma_for_action([conj_token], conj_token, tokens)
+                        #         conj_type = self._get_action_type(conj_token)
                                 
-                                self._add_action(actions, processed_action_tokens, [conj_token], action_id_counter, 
-                                               conj_text, conj_normalized, conj_type, conj_token)
-                                action_id_counter += 1
+                        #         self._add_action(actions, processed_action_tokens, [conj_token], action_id_counter, 
+                        #                        conj_text, conj_normalized, conj_type, conj_token)
+                        #         action_id_counter += 1
 
         
         
@@ -431,11 +431,11 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return False
 
-    def _collect_action_tokens(self, root_token, tokens_by_id, dependents):
+    def _collect_action_tokens(self, root_token, tokens_by_id, dependents, processed_action_tokens):
         """Собирает токены для действия, используя логику сбора сущностей"""
         
         # Используем существующий метод сбора групп токенов
-        action_tokens = self._collect_entity_group(root_token, dependents, tokens_by_id, set())
+        action_tokens = self._collect_entity_group(root_token, dependents, tokens_by_id, processed_action_tokens)
         
         # Фильтруем токены для действий
         filtered_tokens = [root_token]
