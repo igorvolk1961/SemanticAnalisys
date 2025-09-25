@@ -71,17 +71,17 @@ pipeline:
   fragment_stages:
     linguistic_analysis: true           # 1. Лингвистический анализ
     simple_coreference: true            # 2. Простая кореференция
-    llm_coreference: true               # 3. LLM кореференция
+    llm_coreference: false               # 3. LLM кореференция
     simple_ellipsis: true               # 4. Простой эллипсис
-    llm_ellipsis: true                  # 5. LLM эллипсис
+    llm_ellipsis: false                  # 5. LLM эллипсис
     text_update: true                   # 6. Обновление текста на основе замен
     special_processing: true            # 7. Специальная обработка
     rule_based_actions: true            # 8. Правила действий
     entity_builder: true                # 9. Построение сущностей
-    llm_ner_extension: true             # 10. LLM расширение NER категорий
-    llm_relations: true                 # 11. LLM определение отношений между сущностями
+    llm_ner_extension: false             # 10. LLM расширение NER категорий
+    llm_relations: false                 # 11. LLM определение отношений между сущностями
     rule_based_roles: true              # 12. Правила ролей
-    llm_roles: true                     # 13. LLM роли
+    llm_roles: false                     # 13. LLM роли
   
   # Конфигурация лингвистического анализа
   linguistic_analysis:

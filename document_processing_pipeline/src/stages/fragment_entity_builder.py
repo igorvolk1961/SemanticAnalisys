@@ -218,7 +218,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 # spacy_head_idx - это позиция в списке tokens, поэтому используем его напрямую
                 if spacy_head_idx < len(tokens):
                     head_token = tokens[spacy_head_idx]
-                    head_id = int(head_token.get('id', '0').split('_')[1]) if isinstance(head_token.get('id', '0'), str) and '_' in head_token.get('id', '0') else int(head_token.get('id', '0'))
+                    head_id = int(head_token.get('id', '0'))
                 else:
                     head_token = None
                     head_id = None
@@ -227,7 +227,6 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     raise ValueError(f"Не найден токен-голова с spacy_head_idx {spacy_head_idx} для токена '{token['text']}'")
                 
                 token_obj.head_id = head_id
-                logger.debug(f"Токен '{token['text']}' теперь зависит от '{head_token['text']}' (spacy_head_idx: {spacy_head_idx} -> id: {head_id})")
                 token_obj.feats = token.get('feats', {})
                 token_obj.is_gerund = token.get('is_gerund', False)
                 sentence_token_objs.append(token_obj)
@@ -247,10 +246,10 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     dependents[t.head_id] = []
                 dependents[t.head_id].append(t)
 
-            # --- Сначала обрабатываем именные группы (NOUN, PROPN) ---
             for token in sentence_token_objs:
                 if f"t_{token.id}" in processed_tokens:
                     continue
+                # --- именные группы (NOUN, PROPN) ---
                 if token.pos in ['NOUN', 'PROPN']:
                     group_tokens = self._collect_entity_group(token, dependents, sentence_token_objs, processed_tokens)
                     if group_tokens:
@@ -274,28 +273,8 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_type = "Noun Group"
                         self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
                         entity_id_counter += 1
-                        continue
-            
-            # --- Затем обрабатываем действия ---
-            for token in sentence_token_objs:
-                if f"t_{token.id}" in processed_tokens:
-                    continue
-                if self._is_action_token(token) and token.pos not in ['VERB', 'AUX']:
-                    group_tokens = self._collect_entity_group(token, dependents, sentence_token_objs, processed_tokens)
-                    if group_tokens:
-                        group_tokens.sort(key=lambda t: t.id)
-                        entity_text = ' '.join(t.text for t in group_tokens)
-                        normalized_text = self._normalize_entity_text(entity_text, token.text)
-                        entity_type = 'action'
-                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
-                        entity_id_counter += 1
-                        continue
-            
-            # --- Наконец обрабатываем числовые токены как отдельные сущности ---
-            for token in sentence_token_objs:
-                if f"t_{token.id}" in processed_tokens:
-                    continue
-                if token.pos == 'NUM':
+                # --- числовые токены как отдельные сущности ---
+                elif token.pos == 'NUM' or token.text == '%':
                     group_tokens = self._collect_entity_group(token, dependents, sentence_token_objs, processed_tokens)
                     if group_tokens:
                         group_tokens.sort(key=lambda t: t.id)
@@ -304,19 +283,26 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_type = "Numeric Group"
                         self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
                         entity_id_counter += 1
-                        continue
-                
-                # Appos-группы и наречия — по старой логике
-                result = None
-                if token.pos == 'ADV':
-                    result = self._try_build_adv_group(token, tokens_by_id, processed_tokens)
-                if result:
-                    group_tokens, entity_type, main_word = result
-                    group_tokens.sort(key=lambda t: t.id)
-                    entity_text = ' '.join(t.text for t in group_tokens)
-                    normalized_text = self._normalize_entity_text(entity_text, main_word)
-                    self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
-                    entity_id_counter += 1
+                # --- действия ---
+                elif self._is_action_token(token) and token.pos not in ['VERB', 'AUX']:
+                    group_tokens = self._collect_entity_group(token, dependents, sentence_token_objs, processed_tokens)
+                    if group_tokens:
+                        group_tokens.sort(key=lambda t: t.id)
+                        entity_text = ' '.join(t.text for t in group_tokens)
+                        normalized_text = self._normalize_entity_text(entity_text, token.text)
+                        entity_type = 'action'
+                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
+                        entity_id_counter += 1
+                # Appos-группы и наречия
+                elif token.pos == 'ADV':
+                    adv_group = self._try_build_adv_group(token, tokens_by_id, processed_tokens)
+                    if adv_group:
+                        group_tokens, entity_type, main_word = adv_group
+                        group_tokens.sort(key=lambda t: t.id)
+                        entity_text = ' '.join(t.text for t in group_tokens)
+                        normalized_text = self._normalize_entity_text(entity_text, main_word)
+                        self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
+                        entity_id_counter += 1
         
         
 #      entities = self._merge_duplicate_entities(entities)
@@ -569,7 +555,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         if hasattr(token, 'is_action') and token.is_action:
             return True
         
-        # Обрываем цепочку на причастиях и деепричастиях
+        # Обрываем цепочку на глаголах, причастиях и деепричастиях
         if token.pos == 'VERB':
             # Проверяем морфологические признаки для определения причастий/деепричастий
             feats = getattr(token, 'feats', {})
