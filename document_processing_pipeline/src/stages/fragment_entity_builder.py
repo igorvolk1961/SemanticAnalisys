@@ -239,7 +239,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     continue
                 # --- именные группы (NOUN, PROPN) ---
                 if token.pos in ['NOUN', 'PROPN']:
-                    group_tokens = self._collect_entity_group(token, dependents, tokens, processed_tokens)
+                    group_tokens = self._collect_entity_group(token, dependents, tokens_by_id, processed_tokens)
                     if group_tokens:
                         group_tokens.sort(key=lambda t: t.id)
                         
@@ -263,7 +263,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_id_counter += 1
                 # --- числовые токены как отдельные сущности ---
                 elif token.pos == 'NUM' or token.text == '%':
-                    group_tokens = self._collect_entity_group(token, dependents, tokens, processed_tokens)
+                    group_tokens = self._collect_entity_group(token, dependents, tokens_by_id, processed_tokens)
                     if group_tokens:
                         group_tokens.sort(key=lambda t: t.id)
                         entity_text = ' '.join(t.text for t in group_tokens)
@@ -273,7 +273,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_id_counter += 1
                 # --- действия ---
                 elif self._is_action_token(token) and token.pos not in ['VERB', 'AUX']:
-                    group_tokens = self._collect_entity_group(token, dependents, tokens, processed_tokens)
+                    group_tokens = self._collect_entity_group(token, dependents, tokens_by_id, processed_tokens)
                     if group_tokens:
                         group_tokens.sort(key=lambda t: t.id)
                         entity_text = ' '.join(t.text for t in group_tokens)
@@ -293,7 +293,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_id_counter += 1
                 elif self._is_action_root_token(token, tokens_by_id):
                     # Собираем токены для основного действия
-                    action_tokens = self._collect_action_tokens(token, tokens_by_id, sentence_token_objs, tokens, dependents)
+                    action_tokens = self._collect_action_tokens(token, tokens_by_id , dependents)
                     
                     if action_tokens:
                         action_text = self._build_action_text(action_tokens, token)
@@ -431,11 +431,11 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return False
 
-    def _collect_action_tokens(self, root_token, tokens_by_id, sentence_token_objs, tokens, dependents):
+    def _collect_action_tokens(self, root_token, tokens_by_id, dependents):
         """Собирает токены для действия, используя логику сбора сущностей"""
         
         # Используем существующий метод сбора групп токенов
-        action_tokens = self._collect_entity_group(root_token, dependents, tokens, set())
+        action_tokens = self._collect_entity_group(root_token, dependents, tokens_by_id, set())
         
         # Фильтруем токены для действий
         filtered_tokens = [root_token]
@@ -523,7 +523,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return False
 
-    def _collect_entity_group(self, root_token, dependents, tokens, processed_tokens=None):
+    def _collect_entity_group(self, root_token, dependents, tokens_by_id, processed_tokens=None):
         """Собирает группу токенов для сущности"""
         if processed_tokens is None:
             processed_tokens = set()
@@ -532,20 +532,27 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         processed_tokens.add(f"t_{root_token.id}")
         group_tokens = [root_token]
         children = dependents.get(root_token.id, [])
-        for child in children:
+        
+        def recursive_collect(token):
             # Исключаем другие action-токены, союзы
-            if self._is_action_token(child):
-                continue
-            if child.pos in ['CCONJ', 'SCONJ']:
-                continue
+            if self._is_action_token(token):
+                return
+            if token.pos in ['CCONJ', 'SCONJ']:
+                return
             # Включаем знаки препинания в группы (но не рекурсивно)
-            if child.pos == 'PUNCT':
-                if f"t_{child.id}" not in processed_tokens:
-                    processed_tokens.add(f"t_{child.id}")
-                    group_tokens.append(child)
-                continue
-            if f"t_{child.id}" not in processed_tokens:
-                group_tokens.extend(self._collect_entity_group(child, dependents, tokens, processed_tokens))
+            if token.pos == 'PUNCT':
+                if f"t_{token.id}" not in processed_tokens:
+                    processed_tokens.add(f"t_{token.id}")
+                    group_tokens.append(token)
+                return
+            if f"t_{token.id}" not in processed_tokens:
+                group_tokens.extend(self._collect_entity_group(token, dependents, tokens_by_id, processed_tokens))
+
+        for child in children:
+            recursive_collect(child)
+        head_token = tokens_by_id.get(root_token.head_id, None)
+        if head_token:
+            recursive_collect(head_token)
         return group_tokens
 
     def _handle_colon_in_entity(self, group_tokens, root_token, entities, processed_tokens, entity_id_counter, dependents, combined_tokens):
