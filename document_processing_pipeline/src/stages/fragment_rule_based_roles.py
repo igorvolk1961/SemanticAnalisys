@@ -79,10 +79,10 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             
             # Получаем индексы из лингвистического анализа
             linguistic_analysis = get_linguistic_analysis(state)
-            tokens_by_global_id = linguistic_analysis.tokens_by_global_id
+            tokens_by_id = linguistic_analysis.tokens_by_id
             
             # Обогащаем сущности ролями
-            enriched_entities = self._extract_roles(state.entity_builder.entities, state.entity_builder.actions, tokens, sentences, tokens_by_global_id)
+            enriched_entities = self._extract_roles(state.entity_builder.entities, state.entity_builder.actions, tokens, sentences, tokens_by_id)
             
             # Определяем, нужна ли LLM обработка (есть ли сущности с неопределенными ролями)
             needs_llm_resolution = any(
@@ -110,7 +110,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             self._handle_error(state, e)
             return state
 
-    def _extract_roles(self, entities: List[Dict], actions: List[Dict], tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
+    def _extract_roles(self, entities: List[Dict], actions: List[Dict], tokens: List[Dict], sentences: List[Dict], tokens_by_id: Dict[int, Dict]) -> List[Dict]:
         """Обогащает сущности информацией о ролях"""
         enriched_entities = []
         
@@ -124,13 +124,13 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             
             # Находим корневой токен сущности
             root_token = None
-            # Извлекаем числовой global_id из root_token_id (формат: "t_123")
+            # Извлекаем числовой id из root_token_id (формат: "t_123")
             try:
                 if root_token_id.startswith("t_"):
-                    root_global_id_num = int(root_token_id[2:])
-                    root_token = tokens_by_global_id.get(root_global_id_num)
+                    root_id_num = int(root_token_id[2:])
+                    root_token = tokens_by_id.get(root_id_num)
             except (ValueError, IndexError):
-                logger.warning(f"Не удалось извлечь global_id из '{root_token_id}'")
+                logger.warning(f"Не удалось извлечь id из '{root_token_id}'")
             
             if not root_token:
                 logger.warning(f"Не найден корневой токен {root_token_id} для сущности {entity_id}: {entity_text}")
@@ -148,7 +148,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
             enriched_entity["action_id"] = action_id
             
             # Определяем залог действия
-            voice = self._determine_voice(action_id, tokens, tokens_by_global_id)
+            voice = self._determine_voice(action_id, tokens, tokens_by_id)
             
             # Определяем роль для корневого токена (роль сущности)
             role_info = self._determine_role(root_token, action_id, voice, tokens)
@@ -163,33 +163,33 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         
         return enriched_entities
 
-    def _find_entity_tokens(self, entity: Dict, tokens: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
+    def _find_entity_tokens(self, entity: Dict, tokens: List[Dict], tokens_by_id: Dict[int, Dict]) -> List[Dict]:
         """Находит токены, принадлежащие сущности"""
         entity_tokens = []
         entity_token_ids = entity.get("token_ids", [])
         
         for token_id in entity_token_ids:
-            # Извлекаем числовой global_id из token_id (формат: "t_123")
+            # Извлекаем числовой id из token_id (формат: "t_123")
             try:
                 if token_id.startswith("t_"):
-                    global_id_num = int(token_id[2:])
-                    token = tokens_by_global_id.get(global_id_num)
+                    id_num = int(token_id[2:])
+                    token = tokens_by_id.get(id_num)
                     if token:
                         entity_tokens.append(token)
             except (ValueError, IndexError):
-                logger.warning(f"Не удалось извлечь global_id из '{token_id}'")
+                logger.warning(f"Не удалось извлечь id из '{token_id}'")
         
         return entity_tokens
 
     def _find_related_action(self, token: Dict, actions: List[Dict]) -> Optional[str]:
         """Находит действие, связанное с токеном"""
-        head_global_id = token.get("spacy_head")
-        head_id = f"t_{head_global_id}"
+        head_id = token.get("spacy_head")
+        head_id = f"t_{head_id}"
         
         if not head_id:
             return None
         
-        # Ищем действие, у которого root_token_id совпадает с global_id токена
+        # Ищем действие, у которого root_token_id совпадает с id токена
         for action in actions:
             action_root_token_id = action.get("root_token_id")
             if action_root_token_id == head_id:
@@ -197,13 +197,13 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
         
         return None
 
-    def _determine_voice(self, action_id: str, tokens: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> str:
+    def _determine_voice(self, action_id: str, tokens: List[Dict], tokens_by_id: Dict[int, Dict]) -> str:
         """Определяет залог действия"""
-        # Извлекаем числовой global_id из action_id (формат: "a_123")
+        # Извлекаем числовой id из action_id (формат: "a_123")
         try:
             if action_id.startswith("a_"):
-                global_id_num = int(action_id[2:])
-                token = tokens_by_global_id.get(global_id_num)
+                id_num = int(action_id[2:])
+                token = tokens_by_id.get(id_num)
                 if token:
                     # Используем атрибут voice токена
                     voice = token.get("voice", "").lower()
@@ -211,7 +211,7 @@ class FragmentRuleBasedRolesStage(BaseFragmentStage):
                         return "passive"
                     return "active"
         except (ValueError, IndexError):
-            logger.warning(f"Не удалось извлечь global_id из '{action_id}'")
+            logger.warning(f"Не удалось извлечь id из '{action_id}'")
         
         return "active"
 

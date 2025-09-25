@@ -327,7 +327,7 @@ class FragmentLinguisticAnalysisStage(BaseFragmentStage):
                         "pos": pos,
                         "feats": feats,  # Сохраняем все морфологические признаки
                         "method": "slovnet",
-                        "global_id": str(i)
+                        "id": str(i)
                     }
                     
                     # Добавляем важные признаки отдельными полями для удобства

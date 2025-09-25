@@ -84,13 +84,13 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             
             # Получаем индексы из лингвистического анализа
             linguistic_analysis = get_linguistic_analysis(state)
-            tokens_by_global_id = linguistic_analysis.tokens_by_global_id
+            tokens_by_id = linguistic_analysis.tokens_by_id
             
             # Строим сущности из токенов (используем актуальные результаты)
             entities_result = self._build_entities_from_tokens(
                 get_tokens(state), 
                 get_sentences(state),
-                tokens_by_global_id,
+                tokens_by_id,
                 state
             )
             
@@ -122,7 +122,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return state
     
-    def _build_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict], state: FragmentProcessingState) -> Dict:
+    def _build_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_id: Dict[int, Dict], state: FragmentProcessingState) -> Dict:
         """Строит сущности и действия из готовых токенов"""
         logger.info("=== Сборка сущностей и действий ===")
         
@@ -131,7 +131,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         ner_entities = linguistic_analysis.ner_entities if linguistic_analysis else []
         
         # Извлекаем сущности из готовых токенов
-        entities_result = self._extract_entities_from_tokens(tokens, sentences, tokens_by_global_id, ner_entities)
+        entities_result = self._extract_entities_from_tokens(tokens, sentences, tokens_by_id, ner_entities)
         
         # Извлекаем действия из токенов
         actions_result = self._extract_actions_from_tokens(tokens, sentences)
@@ -149,11 +149,11 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             for token_id in token_ids:
                 if token_id < len(tokens):
                     token = tokens[token_id]
-                    token_global_id = int(token.get('global_id', '0'))
+                    token_id = int(token.get('id', '0'))
                     # Исключаем пунктуацию, символы и союзы
                     pos = token.get('pos', '')
                     if pos not in ['PUNCT', 'SYM', 'CCONJ', 'SCONJ']:
-                        all_tokens.add(f"t_{token_global_id}")
+                        all_tokens.add(f"t_{token_id}")
         
         # Необработанные токены = все токены - обработанные токены
         final_unprocessed_tokens = all_tokens - all_processed_tokens
@@ -178,7 +178,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             'token_action_mapping': actions_result.get('token_action_mapping', {})
         }
     
-    def _extract_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict], ner_entities: List[Dict]) -> Dict:
+    def _extract_entities_from_tokens(self, tokens: List[Dict], sentences: List[Dict], tokens_by_id: Dict[int, Dict], ner_entities: List[Dict]) -> Dict:
         """Извлекает сущности из готовых токенов (адаптация под логику entities.py)"""
         entities = []
         entity_id_counter = 1
@@ -199,7 +199,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             
             for token in sentence_tokens:
                 token_obj = SimpleNamespace()
-                token_obj.id = int(token.get('global_id', '0'))
+                token_obj.id = int(token.get('id', '0'))
                 token_obj.text = token['text']
                 token_obj.pos = token['pos']
                 token_obj.rel = token.get('spacy_dep', '')  # Используем SpaCy зависимости
@@ -210,24 +210,24 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     raise ValueError(f"spacy_head отсутствует для токена '{token['text']}' - это ошибка в лингвистическом анализе")
                 
                 # spacy_head содержит индекс токена-головы в SpaCy
-                # Нужно найти соответствующий global_id
-                head_global_id = None
+                # Нужно найти соответствующий id
+                head_id = None
                 head_token = None
                 
                 # Ищем токен-голову среди всех токенов документа по индексу SpaCy
                 # spacy_head_idx - это позиция в списке tokens, поэтому используем его напрямую
                 if spacy_head_idx < len(tokens):
                     head_token = tokens[spacy_head_idx]
-                    head_global_id = int(head_token.get('global_id', '0').split('_')[1]) if isinstance(head_token.get('global_id', '0'), str) and '_' in head_token.get('global_id', '0') else int(head_token.get('global_id', '0'))
+                    head_id = int(head_token.get('id', '0').split('_')[1]) if isinstance(head_token.get('id', '0'), str) and '_' in head_token.get('id', '0') else int(head_token.get('id', '0'))
                 else:
                     head_token = None
-                    head_global_id = None
+                    head_id = None
                 
-                if head_global_id is None:
+                if head_id is None:
                     raise ValueError(f"Не найден токен-голова с spacy_head_idx {spacy_head_idx} для токена '{token['text']}'")
                 
-                token_obj.head_id = head_global_id
-                logger.debug(f"Токен '{token['text']}' теперь зависит от '{head_token['text']}' (spacy_head_idx: {spacy_head_idx} -> global_id: {head_global_id})")
+                token_obj.head_id = head_id
+                logger.debug(f"Токен '{token['text']}' теперь зависит от '{head_token['text']}' (spacy_head_idx: {spacy_head_idx} -> id: {head_id})")
                 token_obj.feats = token.get('feats', {})
                 token_obj.is_gerund = token.get('is_gerund', False)
                 sentence_token_objs.append(token_obj)
@@ -412,7 +412,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
             # Создаем токены для текущего предложения
             for token in sentence_tokens:
                 token_obj = SimpleNamespace()
-                token_obj.id = int(token.get('global_id', '0'))
+                token_obj.id = int(token.get('id', '0'))
                 token_obj.text = token['text']
                 token_obj.pos = token['pos']
                 token_obj.rel = token.get('spacy_dep', '')
@@ -424,21 +424,21 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 
                 # Находим токен-голову среди всех токенов документа по индексу SpaCy
                 # spacy_head_idx - это позиция в списке tokens, поэтому используем его напрямую
-                head_global_id = None
+                head_id = None
                 head_token = None
                 
                 if spacy_head_idx < len(tokens):
                     doc_token = tokens[spacy_head_idx]
-                    head_global_id = int(doc_token.get('global_id', '0').split('_')[1]) if isinstance(doc_token.get('global_id', '0'), str) and '_' in doc_token.get('global_id', '0') else int(doc_token.get('global_id', '0'))
+                    head_id = int(doc_token.get('id', '0').split('_')[1]) if isinstance(doc_token.get('id', '0'), str) and '_' in doc_token.get('id', '0') else int(doc_token.get('id', '0'))
                     head_token = SimpleNamespace()
-                    head_token.id = head_global_id
+                    head_token.id = head_id
                     head_token.text = doc_token['text']
                     head_token.pos = doc_token['pos']
                 
                 if head_token is None:
                     raise ValueError(f"Не найден токен-голова с индексом {spacy_head_idx} для токена '{token['text']}'")
                 
-                token_obj.head_id = head_global_id
+                token_obj.head_id = head_id
                 token_obj.feats = token.get('feats', {})
                 token_obj.is_gerund = token.get('is_gerund', False)
                 sentence_token_objs.append(token_obj)
@@ -605,8 +605,8 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         """Получает лемму SpaCy для действия"""
         # Ищем исходные данные токена для получения леммы корневого токена
         for token_data in sentence_tokens:
-            token_global_id = int(token_data.get('global_id', '1').split('_')[1]) if isinstance(token_data.get('global_id', '1'), str) and '_' in token_data.get('global_id', '1') else int(token_data.get('global_id', '1'))
-            if token_global_id == root_token.id:
+            token_id = int(token_data.get('id', '1').split('_')[1]) if isinstance(token_data.get('id', '1'), str) and '_' in token_data.get('id', '1') else int(token_data.get('id', '1'))
+            if token_id == root_token.id:
                 lemma = token_data.get('lemma', root_token.text)
                 return lemma.lower()
         

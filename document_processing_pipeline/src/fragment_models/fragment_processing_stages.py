@@ -47,23 +47,23 @@ class LinguisticAnalysisResult(BaseModel):
     def __init__(self, **data):
         super().__init__(**data)
         # Кэш для индексов (не сохраняется в кэш, создается динамически)
-        self._tokens_by_global_id: Optional[Dict[int, Dict[str, Any]]] = None
+        self._tokens_by_id: Optional[Dict[int, Dict[str, Any]]] = None
         self._tokens_by_spacy_index: Optional[Dict[str, Dict[str, Any]]] = None
     
     @property
-    def tokens_by_global_id(self) -> Dict[int, Dict[str, Any]]:
-        """Получает индекс токенов по global_id, создавая его при необходимости"""
-        if self._tokens_by_global_id is None:
+    def tokens_by_id(self) -> Dict[int, Dict[str, Any]]:
+        """Получает индекс токенов по id, создавая его при необходимости"""
+        if self._tokens_by_id is None:
             from utils.token_indexing_utils import create_token_indexes
-            self._tokens_by_global_id, self._tokens_by_spacy_index = create_token_indexes(self.tokens)
-        return self._tokens_by_global_id
+            self._tokens_by_id, self._tokens_by_spacy_index = create_token_indexes(self.tokens)
+        return self._tokens_by_id
     
     @property
     def tokens_by_spacy_index(self) -> Dict[str, Dict[str, Any]]:
         """Получает индекс токенов по spacy_index, создавая его при необходимости"""
         if self._tokens_by_spacy_index is None:
             from utils.token_indexing_utils import create_token_indexes
-            self._tokens_by_global_id, self._tokens_by_spacy_index = create_token_indexes(self.tokens)
+            self._tokens_by_id, self._tokens_by_spacy_index = create_token_indexes(self.tokens)
         return self._tokens_by_spacy_index
 
 
@@ -115,8 +115,8 @@ class EntityBuilderResult(BaseModel):
     entity_types: Dict[str, int] = Field(default_factory=dict, description="Распределение типов сущностей")
     actions: List[Dict[str, Any]] = Field(default_factory=list, description="Созданные действия")
     action_count: int = Field(0, description="Количество созданных действий")
-    token_entity_mapping: Dict[str, str] = Field(default_factory=dict, description="Соответствие токенов сущностям (global_id -> entity_id)")
-    token_action_mapping: Dict[str, str] = Field(default_factory=dict, description="Соответствие токенов действиям (global_id -> action_id)")
+    token_entity_mapping: Dict[str, str] = Field(default_factory=dict, description="Соответствие токенов сущностям (id -> entity_id)")
+    token_action_mapping: Dict[str, str] = Field(default_factory=dict, description="Соответствие токенов действиям (id -> action_id)")
 
 
 class RoleAssignmentResult(BaseModel):

@@ -61,12 +61,12 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             
             # Получаем индексы из лингвистического анализа
             linguistic_analysis = get_linguistic_analysis(state)
-            tokens_by_global_id = linguistic_analysis.tokens_by_global_id
+            tokens_by_id = linguistic_analysis.tokens_by_id
             
             logger.debug(f"Обрабатываем {len(tokens)} токенов...")
             
             # Выполняем специальную обработку
-            updated_text, tokens_changed = self._add_missing_circumstances(tokens, sentences, tokens_by_global_id)
+            updated_text, tokens_changed = self._add_missing_circumstances(tokens, sentences, tokens_by_id)
             
             if tokens_changed:
                 logger.info(f"Токены изменились, запускаем лингвистический анализ заново")
@@ -102,14 +102,14 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         self._log_stage_end(state)
         return state
     
-    def _add_missing_circumstances(self, tokens: List[Dict], sentences: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> Tuple[str, bool]:
+    def _add_missing_circumstances(self, tokens: List[Dict], sentences: List[Dict], tokens_by_id: Dict[int, Dict]) -> Tuple[str, bool]:
         """
         Добавляет отсутствующие обстоятельства к размноженным глаголам.
         
         Args:
             tokens: Список токенов
             sentences: Список предложений
-            tokens_by_global_id: Индекс токенов по global_id
+            tokens_by_id: Индекс токенов по id
             
         Returns:
             Tuple[новый текст, признак изменения токенов]
@@ -129,7 +129,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             sentence_tokens = self._get_sentence_tokens(sentence, updated_tokens)
             
             # Обрабатываем предложение
-            processed_tokens = self._process_sentence_with_colon(sentence, sentence_tokens, tokens_by_global_id)
+            processed_tokens = self._process_sentence_with_colon(sentence, sentence_tokens, tokens_by_id)
             
             # Обновляем токены в общем списке
             if processed_tokens and len(processed_tokens) != len(sentence_tokens):
@@ -167,7 +167,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         """
         return ' '.join(sentence.get('text', '') for sentence in sentences)
     
-    def _process_sentence_with_colon(self, sentence: Dict, sentence_tokens: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
+    def _process_sentence_with_colon(self, sentence: Dict, sentence_tokens: List[Dict], tokens_by_id: Dict[int, Dict]) -> List[Dict]:
         """
         Обрабатывает предложение с двоеточием, добавляя обстоятельства к размноженным глаголам.
         
@@ -217,7 +217,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             # Добавляем обстоятельства к остальным глаголам
             for verb in verb_group[1:]:
                 processed_tokens = self._insert_circumstances_before_verb_in_tokens(
-                    processed_tokens, verb, circumstances, tokens_by_global_id
+                    processed_tokens, verb, circumstances, tokens_by_id
                 )
         
         return processed_tokens
@@ -252,7 +252,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
         # Упорядочиваем обстоятельства по их позиции в предложении
         return sorted(circumstances, key=lambda x: x.get('spacy_index', 0))
     
-    def _insert_circumstances_before_verb_in_tokens(self, tokens: List[Dict], verb_token: Dict, circumstances: List[Dict], tokens_by_global_id: Dict[int, Dict]) -> List[Dict]:
+    def _insert_circumstances_before_verb_in_tokens(self, tokens: List[Dict], verb_token: Dict, circumstances: List[Dict], tokens_by_id: Dict[int, Dict]) -> List[Dict]:
         """
         Вставляет обстоятельства перед глаголом в список токенов.
         
@@ -260,7 +260,7 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             tokens: Список токенов
             verb_token: Глагол, перед которым нужно вставить
             circumstances: Обстоятельства для вставки
-            tokens_by_global_id: Индекс токенов по global_id для быстрого поиска
+            tokens_by_id: Индекс токенов по id для быстрого поиска
             
         Returns:
             Обновленный список токенов
@@ -269,23 +269,23 @@ class FragmentSpecialProcessingStage(BaseFragmentStage):
             return tokens
         
         # Находим позицию глагола в списке токенов
-        verb_global_id = verb_token.get('global_id')
-        if not verb_global_id:
-            logger.warning(f"У глагола {verb_token.get('text')} отсутствует global_id")
+        verb_id = verb_token.get('id')
+        if not verb_id:
+            logger.warning(f"У глагола {verb_token.get('text')} отсутствует id")
             return tokens
             
-        # Извлекаем числовой global_id
+        # Извлекаем числовой id
         try:
-            if isinstance(verb_global_id, str) and '_' in verb_global_id:
-                verb_global_id_num = int(verb_global_id.split('_')[1])
+            if isinstance(verb_id, str) and '_' in verb_id:
+                verb_id_num = int(verb_id.split('_')[1])
             else:
-                verb_global_id_num = int(verb_global_id)
+                verb_id_num = int(verb_id)
         except (ValueError, IndexError):
-            logger.warning(f"Не удалось извлечь числовой global_id из '{verb_global_id}'")
+            logger.warning(f"Не удалось извлечь числовой id из '{verb_id}'")
             return tokens
             
         # Находим токен по индексу
-        found_verb_token = tokens_by_global_id.get(verb_global_id_num)
+        found_verb_token = tokens_by_id.get(verb_id_num)
         if not found_verb_token:
             logger.warning(f"Не найден глагол {verb_token.get('text')} в списке токенов")
             return tokens
