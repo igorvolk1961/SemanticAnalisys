@@ -212,7 +212,6 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 # spacy_head содержит индекс токена-головы в SpaCy
                 # Нужно найти соответствующий id
                 head_id = None
-                head_token = None
                 
                 # Ищем токен-голову среди всех токенов документа по индексу SpaCy
                 # spacy_head_idx - это позиция в списке tokens, поэтому используем его напрямую
@@ -220,7 +219,6 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     head_token = tokens[spacy_head_idx]
                     head_id = int(head_token.get('id', '0'))
                 else:
-                    head_token = None
                     head_id = None
                 
                 if head_id is None:
@@ -228,30 +226,19 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 
                 token_obj.head_id = head_id
                 token_obj.feats = token.get('feats', {})
-                token_obj.is_gerund = token.get('is_gerund', False)
+                token_obj.is_action = token.get('is_action', False)
                 sentence_token_objs.append(token_obj)
             
             tokens_by_id = {t.id: t for t in sentence_token_objs}
-            local_to_global_mapping = {}
-            for i, t in enumerate(sentence_token_objs):
-                local_to_global_mapping[i] = t.id
             
-            for t in sentence_token_objs:
-                if t.head_id in local_to_global_mapping:
-                    t.head_id = local_to_global_mapping[t.head_id]
-            
-            dependents = {}
-            for t in sentence_token_objs:
-                if t.head_id not in dependents:
-                    dependents[t.head_id] = []
-                dependents[t.head_id].append(t)
+            dependents = self._create_dependents_dict(sentence_token_objs)
 
             for token in sentence_token_objs:
                 if f"t_{token.id}" in processed_tokens:
                     continue
                 # --- именные группы (NOUN, PROPN) ---
                 if token.pos in ['NOUN', 'PROPN']:
-                    group_tokens = self._collect_entity_group(token, dependents, sentence_token_objs, processed_tokens)
+                    group_tokens = self._collect_entity_group(token, dependents, tokens, processed_tokens)
                     if group_tokens:
                         group_tokens.sort(key=lambda t: t.id)
                         
@@ -275,7 +262,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_id_counter += 1
                 # --- числовые токены как отдельные сущности ---
                 elif token.pos == 'NUM' or token.text == '%':
-                    group_tokens = self._collect_entity_group(token, dependents, sentence_token_objs, processed_tokens)
+                    group_tokens = self._collect_entity_group(token, dependents, tokens, processed_tokens)
                     if group_tokens:
                         group_tokens.sort(key=lambda t: t.id)
                         entity_text = ' '.join(t.text for t in group_tokens)
@@ -285,7 +272,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         entity_id_counter += 1
                 # --- действия ---
                 elif self._is_action_token(token) and token.pos not in ['VERB', 'AUX']:
-                    group_tokens = self._collect_entity_group(token, dependents, sentence_token_objs, processed_tokens)
+                    group_tokens = self._collect_entity_group(token, dependents, tokens, processed_tokens)
                     if group_tokens:
                         group_tokens.sort(key=lambda t: t.id)
                         entity_text = ' '.join(t.text for t in group_tokens)
@@ -376,6 +363,15 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         logger.info(f"Сопоставление NER-категорий завершено")
 
+    def _create_dependents_dict(self, sentence_token_objs):
+        """Создает словарь зависимостей для токенов предложения"""
+        dependents = {}
+        for t in sentence_token_objs:
+            if t.head_id not in dependents:
+                dependents[t.head_id] = []
+            dependents[t.head_id].append(t)
+        return dependents
+
     def _extract_actions_from_tokens(self, tokens: List[Dict], sentences: List[Dict]) -> Dict:
         """Извлекает действия из токенов"""
         actions = []
@@ -426,11 +422,14 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 
                 token_obj.head_id = head_id
                 token_obj.feats = token.get('feats', {})
-                token_obj.is_gerund = token.get('is_gerund', False)
+                token_obj.is_action = token.get('is_action', False)
                 sentence_token_objs.append(token_obj)
             
             # Создаем словарь токенов по ID для быстрого поиска
             tokens_by_id = {token.id: token for token in sentence_token_objs}
+            
+            # Создаем словарь зависимостей
+            dependents = self._create_dependents_dict(sentence_token_objs)
             
             # Ищем действия в предложении
             for token in sentence_token_objs:
@@ -440,7 +439,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 # Проверяем, является ли токен корнем действия
                 if self._is_action_root_token(token, tokens_by_id):
                     # Собираем токены для основного действия
-                    action_tokens = self._collect_action_tokens(token, tokens_by_id, sentence_token_objs)
+                    action_tokens = self._collect_action_tokens(token, tokens_by_id, sentence_token_objs, tokens, dependents)
                     
                     if action_tokens:
                         action_text = self._build_action_text(action_tokens, token)
@@ -498,17 +497,11 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return False
 
-    def _collect_action_tokens(self, root_token, tokens_by_id, sentence_token_objs):
+    def _collect_action_tokens(self, root_token, tokens_by_id, sentence_token_objs, tokens, dependents):
         """Собирает токены для действия, используя логику сбора сущностей"""
-        # Создаем словарь зависимостей как в методе сбора сущностей
-        dependents = {}
-        for token in sentence_token_objs:
-            if token.head_id not in dependents:
-                dependents[token.head_id] = []
-            dependents[token.head_id].append(token)
         
         # Используем существующий метод сбора групп токенов
-        action_tokens = self._collect_entity_group(root_token, dependents, sentence_token_objs, set())
+        action_tokens = self._collect_entity_group(root_token, dependents, tokens, set())
         
         # Фильтруем токены для действий
         filtered_tokens = [root_token]
@@ -524,50 +517,6 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return filtered_tokens
 
-    def _collect_entity_group(self, root_token, dependents, sentence_token_objs, processed_tokens):
-        """Собирает группу токенов для сущности рекурсивно"""
-        group_tokens = [root_token]
-        visited = set()
-        
-        def collect_recursive(token):
-            if token.id in visited:
-                return
-            visited.add(token.id)
-            
-            # Собираем всех зависимых от текущего токена
-            if token.id in dependents:
-                for dependent in dependents[token.id]:
-                    if f"t_{dependent.id}" not in processed_tokens:
-                        # Проверяем, не нужно ли оборвать цепочку сбора
-                        if self._should_break_collection_chain(dependent):
-                            group_tokens.append(dependent)
-                            # НЕ продолжаем рекурсию - обрываем цепочку
-                        else:
-                            group_tokens.append(dependent)
-                            collect_recursive(dependent)
-        
-        collect_recursive(root_token)
-        return group_tokens
-
-    def _should_break_collection_chain(self, token):
-        """Определяет, нужно ли оборвать цепочку сбора на данном токене"""
-        # Обрываем цепочку на токенах с признаком is_action
-        if hasattr(token, 'is_action') and token.is_action:
-            return True
-        
-        # Обрываем цепочку на глаголах, причастиях и деепричастиях
-        if token.pos == 'VERB':
-            # Проверяем морфологические признаки для определения причастий/деепричастий
-            feats = getattr(token, 'feats', {})
-            if isinstance(feats, dict):
-                verb_form = feats.get('VerbForm', '')
-                if verb_form in ['Part', 'Ger']:  # Причастие или деепричастие
-                    return True
-            # Также проверяем по типу связи
-            if token.rel in ['acl', 'advcl']:  # причастный оборот, деепричастный оборот
-                return True
-        
-        return False
 
     def _build_action_text(self, action_tokens, root_token):
         """Формирует текст действия"""
@@ -620,10 +569,10 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
 
     def _is_action_token(self, token):
         """Определяет, является ли токен действием"""
-        # Любой глагол (VERB), вспомогательный глагол (AUX), или is_gerund считаем action-токеном
+        # Любой глагол (VERB), вспомогательный глагол (AUX), или is_action считаем action-токеном
         if token.pos in ['VERB', 'AUX']:
             return True
-        if getattr(token, 'is_gerund', False):
+        if getattr(token, 'is_action', False):
             return True
         feats = token.feats
         # Пример для pymorphy2/UD:
@@ -640,7 +589,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         
         return False
 
-    def _collect_entity_group(self, root_token, dependents, combined_tokens, processed_tokens=None):
+    def _collect_entity_group(self, root_token, dependents, tokens, processed_tokens=None):
         """Собирает группу токенов для сущности"""
         if processed_tokens is None:
             processed_tokens = set()
@@ -662,7 +611,7 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                     group_tokens.append(child)
                 continue
             if f"t_{child.id}" not in processed_tokens:
-                group_tokens.extend(self._collect_entity_group(child, dependents, combined_tokens, processed_tokens))
+                group_tokens.extend(self._collect_entity_group(child, dependents, tokens, processed_tokens))
         return group_tokens
 
     def _handle_colon_in_entity(self, group_tokens, root_token, entities, processed_tokens, entity_id_counter, dependents, combined_tokens):
