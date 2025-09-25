@@ -130,11 +130,8 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         linguistic_analysis = get_linguistic_analysis(state)
         ner_entities = linguistic_analysis.ner_entities if linguistic_analysis else []
         
-        # Извлекаем сущности из готовых токенов
-        entities_result = self._extract_entities_from_tokens(tokens, sentences, tokens_by_id, ner_entities)
-        
-        # Извлекаем действия из токенов
-        actions_result = self._extract_actions_from_tokens(tokens, sentences)
+        # Извлекаем сущности и действия из готовых окенов
+        entities_result, actions_result = self._extract_entities_from_tokens(tokens, sentences, tokens_by_id, ner_entities)
         
         logger.info(f"Сборка сущностей и действий завершена. Создано сущностей: {len(entities_result['entities'])}, действий: {len(actions_result['actions'])}")
         
@@ -183,6 +180,10 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         entities = []
         entity_id_counter = 1
         processed_tokens = set()
+
+        actions = []
+        action_id_counter = 1
+        processed_action_tokens = set()
         
         # Преобразуем предложения в словарь для удобства
         sentences_dict = {}
@@ -290,6 +291,33 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                         normalized_text = self._normalize_entity_text(entity_text, main_word)
                         self._add_entity(entities, processed_tokens, group_tokens, entity_id_counter, entity_text, normalized_text, entity_type, token)
                         entity_id_counter += 1
+                elif self._is_action_root_token(token, tokens_by_id):
+                    # Собираем токены для основного действия
+                    action_tokens = self._collect_action_tokens(token, tokens_by_id, sentence_token_objs, tokens, dependents)
+                    
+                    if action_tokens:
+                        action_text = self._build_action_text(action_tokens, token)
+                        # Используем лемму SpaCy для normalized_text
+                        normalized_text = self._get_spacy_lemma_for_action(action_tokens, token, tokens)
+                        action_type = self._get_action_type(token)
+                        
+                        self._add_action(actions, processed_action_tokens, action_tokens, action_id_counter, 
+                                       action_text, normalized_text, action_type, token)
+                        action_id_counter += 1
+                        
+                        # Создаем отдельные записи для глаголов с conj, связанных с текущим корневым токеном
+                        for conj_token in sentence_token_objs:
+                            if (conj_token.rel == 'conj' and conj_token.head_id == token.id and 
+                                f"t_{conj_token.id}" not in processed_action_tokens):
+                                # Для conj создаем отдельную запись с собственным текстом
+                                conj_text = conj_token.text
+                                conj_normalized = self._get_spacy_lemma_for_action([conj_token], conj_token, tokens)
+                                conj_type = self._get_action_type(conj_token)
+                                
+                                self._add_action(actions, processed_action_tokens, [conj_token], action_id_counter, 
+                                               conj_text, conj_normalized, conj_type, conj_token)
+                                action_id_counter += 1
+
         
         
 #      entities = self._merge_duplicate_entities(entities)
@@ -310,12 +338,24 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
         # Сопоставляем NER-сущности с токенами entities
         self._assign_ner_categories_to_entities(entities, ner_entities, tokens)
         
+        # Создаем mapping токенов к действиям
+        token_action_mapping = {}
+        for action in actions:
+            root_token_id = action.get('root_token_id')
+            if root_token_id:
+                token_action_mapping[root_token_id] = action.get('action_id')
+
         return {
             'entities': entities,
             'entity_count': len(entities),
             'processed_tokens': list(processed_tokens),
             'entity_types': entity_types,
             'token_entity_mapping': token_entity_mapping
+        },{
+            'actions': actions,
+            'action_count': len(actions),
+            'processed_tokens': list(processed_action_tokens),
+            'token_action_mapping': token_action_mapping
         }
 
     def _assign_ner_categories_to_entities(self, entities: List[Dict], ner_entities: List[Dict], tokens: List[Dict]):
@@ -371,112 +411,6 @@ class FragmentEntityBuilderStage(BaseFragmentStage):
                 dependents[t.head_id] = []
             dependents[t.head_id].append(t)
         return dependents
-
-    def _extract_actions_from_tokens(self, tokens: List[Dict], sentences: List[Dict]) -> Dict:
-        """Извлекает действия из токенов"""
-        actions = []
-        action_id_counter = 1
-        processed_action_tokens = set()
-        
-        # Преобразуем предложения в словарь для удобства
-        sentences_dict = {}
-        for i, sentence in enumerate(sentences):
-            sentences_dict[i] = {
-                'text': sentence.get('text', ''),
-                'token_ids': sentence.get('tokens', [])
-            }
-        
-        for sentence_id in sorted(sentences_dict.keys()):
-            sentence = sentences_dict[sentence_id]
-            sentence_tokens = [tokens[token_id] for token_id in sentence['token_ids'] if token_id < len(tokens)]
-            sentence_token_objs = []
-            
-            # Создаем токены для текущего предложения
-            for token in sentence_tokens:
-                token_obj = SimpleNamespace()
-                token_obj.id = int(token.get('id', '0'))
-                token_obj.text = token['text']
-                token_obj.pos = token['pos']
-                token_obj.rel = token.get('spacy_dep', '')
-                
-                # Используем SpaCy head для определения правильной зависимости
-                spacy_head_idx = token.get('spacy_head')
-                if spacy_head_idx is None:
-                    raise ValueError(f"spacy_head отсутствует для токена '{token['text']}' - это ошибка в лингвистическом анализе")
-                
-                # Находим токен-голову среди всех токенов документа по индексу SpaCy
-                # spacy_head_idx - это позиция в списке tokens, поэтому используем его напрямую
-                head_id = None
-                head_token = None
-                
-                if spacy_head_idx < len(tokens):
-                    doc_token = tokens[spacy_head_idx]
-                    head_id = int(doc_token.get('id', '0').split('_')[1]) if isinstance(doc_token.get('id', '0'), str) and '_' in doc_token.get('id', '0') else int(doc_token.get('id', '0'))
-                    head_token = SimpleNamespace()
-                    head_token.id = head_id
-                    head_token.text = doc_token['text']
-                    head_token.pos = doc_token['pos']
-                
-                if head_token is None:
-                    raise ValueError(f"Не найден токен-голова с индексом {spacy_head_idx} для токена '{token['text']}'")
-                
-                token_obj.head_id = head_id
-                token_obj.feats = token.get('feats', {})
-                token_obj.is_action = token.get('is_action', False)
-                sentence_token_objs.append(token_obj)
-            
-            # Создаем словарь токенов по ID для быстрого поиска
-            tokens_by_id = {token.id: token for token in sentence_token_objs}
-            
-            # Создаем словарь зависимостей
-            dependents = self._create_dependents_dict(sentence_token_objs)
-            
-            # Ищем действия в предложении
-            for token in sentence_token_objs:
-                if f"t_{token.id}" in processed_action_tokens:
-                    continue
-                
-                # Проверяем, является ли токен корнем действия
-                if self._is_action_root_token(token, tokens_by_id):
-                    # Собираем токены для основного действия
-                    action_tokens = self._collect_action_tokens(token, tokens_by_id, sentence_token_objs, tokens, dependents)
-                    
-                    if action_tokens:
-                        action_text = self._build_action_text(action_tokens, token)
-                        # Используем лемму SpaCy для normalized_text
-                        normalized_text = self._get_spacy_lemma_for_action(action_tokens, token, tokens)
-                        action_type = self._get_action_type(token)
-                        
-                        self._add_action(actions, processed_action_tokens, action_tokens, action_id_counter, 
-                                       action_text, normalized_text, action_type, token)
-                        action_id_counter += 1
-                        
-                        # Создаем отдельные записи для глаголов с conj, связанных с текущим корневым токеном
-                        for conj_token in sentence_token_objs:
-                            if (conj_token.rel == 'conj' and conj_token.head_id == token.id and 
-                                f"t_{conj_token.id}" not in processed_action_tokens):
-                                # Для conj создаем отдельную запись с собственным текстом
-                                conj_text = conj_token.text
-                                conj_normalized = self._get_spacy_lemma_for_action([conj_token], conj_token, tokens)
-                                conj_type = self._get_action_type(conj_token)
-                                
-                                self._add_action(actions, processed_action_tokens, [conj_token], action_id_counter, 
-                                               conj_text, conj_normalized, conj_type, conj_token)
-                                action_id_counter += 1
-        
-        # Создаем mapping токенов к действиям
-        token_action_mapping = {}
-        for action in actions:
-            root_token_id = action.get('root_token_id')
-            if root_token_id:
-                token_action_mapping[root_token_id] = action.get('action_id')
-        
-        return {
-            'actions': actions,
-            'action_count': len(actions),
-            'processed_tokens': list(processed_action_tokens),
-            'token_action_mapping': token_action_mapping
-        }
 
     def _is_action_root_token(self, token, tokens_by_id):
         """Определяет, является ли токен корнем действия"""
