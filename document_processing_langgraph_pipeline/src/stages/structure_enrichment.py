@@ -26,7 +26,7 @@ class StructureEnrichmentStage(BaseStage):
         logger.info(f"Обогащение структуры фрагмента: {state.topic}")
         
         # TODO: Интегрировать slovnet для анализа фрагментов
-        state.structure_enrichment = {
+        state.structure_enrichment_result = {
             "tokens": [],
             "morphology": {},
             "syntax": {},
@@ -153,7 +153,7 @@ class StructureEnrichmentStage(BaseStage):
             state.fragment_processing_result = fragment_result
             
             # Создаем обобщенную статистику для обратной совместимости
-            state.structure_enrichment = self._create_summary_statistics(fragment_result, enriched_structure)
+            state.structure_enrichment_result = self._create_summary_statistics(fragment_result, enriched_structure)
             
             state.processing_stage = FragmentProcessingStage.LINGUISTIC_ANALYSIS
             

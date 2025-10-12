@@ -42,24 +42,24 @@ class DocumentState(BaseModel):
     # Результаты этапов обработки
     structure: Optional[Dict[str, Any]] = Field(None, description="Структурированные данные")
     topic_fragments: Optional[Dict[str, Any]] = Field(None, description="Тематические фрагменты")
-    structure_enrichment: Optional[Dict[str, Any]] = Field(None, description="Результаты обогащения структуры")
+    structure_enrichment_result: Optional[Dict[str, Any]] = Field(None, description="Результаты обогащения структуры")
     
     # Результаты обработки фрагментов
     fragment_processing_result: Optional[FragmentProcessingResult] = Field(None, description="Результат обработки всех фрагментов")
     
     # Метаданные
     processing_stage: Union[ProcessingStage, FragmentProcessingStage] = Field(ProcessingStage.STARTED, description="Текущий этап обработки")
-    errors: List[str] = Field(default_factory=list, description="Ошибки обработки")
+    errors: Optional[List[str]] = Field(default_factory=list, description="Ошибки обработки")
     cache_key: Optional[str] = Field(None, description="Ключ кэша")
     cached_result: Optional[Dict[str, Any]] = Field(None, description="Кэшированный результат")
     
     # Флаги для условной логики
-    needs_llm: bool = Field(False, description="Требуется ли LLM обработка")
-    is_completed: bool = Field(False, description="Завершена ли обработка")
+    needs_llm: Optional[bool] = Field(False, description="Требуется ли LLM обработка")
+    is_completed: Optional[bool] = Field(False, description="Завершена ли обработка")
     
     # Временные метки
-    created_at: datetime = Field(default_factory=datetime.now, description="Время создания")
-    updated_at: datetime = Field(default_factory=datetime.now, description="Время последнего обновления")
+    created_at: Optional[datetime] = Field(default_factory=datetime.now, description="Время создания")
+    updated_at: Optional[datetime] = Field(default_factory=datetime.now, description="Время последнего обновления")
 
 
 class ProcessingRequest(BaseModel):

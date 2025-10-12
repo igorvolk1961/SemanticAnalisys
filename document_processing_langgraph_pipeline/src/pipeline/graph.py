@@ -57,12 +57,23 @@ class DocumentProcessingPipeline:
         logger.info("Построение графа обработки документов...")
         
         # Создание графа
-        self.graph = StateGraph(DocumentState)
+        self.graph = StateGraph(dict)
         
         # Добавление узлов
         for stage_name, stage in self.stages.items():
             if stage.is_enabled():
-                self.graph.add_node(stage_name, stage.process)
+                # Создаем обертку для преобразования между dict и DocumentState
+                def create_wrapper(stage_obj):
+                    async def wrapper(state_dict):
+                        # Преобразуем словарь в DocumentState
+                        state = DocumentState(**state_dict)
+                        # Вызываем оригинальный метод
+                        result = await stage_obj.process(state)
+                        # Преобразуем результат обратно в словарь
+                        return result.model_dump()
+                    return wrapper
+                
+                self.graph.add_node(stage_name, create_wrapper(stage))
                 logger.info(f"Добавлен узел: {stage_name}")
         
         # Добавление связей
@@ -176,10 +187,10 @@ class DocumentProcessingPipeline:
         
         return None
     
-    def _should_run_structure_extraction(self, state: DocumentState) -> str:
+    def _should_run_structure_extraction(self, state: dict) -> str:
         """Определяет следующий этап после cache_check на основе уже загруженных данных"""
-        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ cache_check вызвана. Этап: {state.processing_stage}")
-        logger.info(f"  Структура: {bool(state.structure)}, тематические фрагменты: {bool(state.topic_fragments)}")
+        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ cache_check вызвана. Этап: {state.get('processing_stage')}")
+        logger.info(f"  Структура: {bool(state.get('structure'))}, тематические фрагменты: {bool(state.get('topic_fragments'))}")
         
         # Проверяем force_restart_from_stage
         from config import ConfigManager
@@ -212,7 +223,7 @@ class DocumentProcessingPipeline:
                 logger.info(f"Проверяем возможность пропуска {STRUCTURE_EXTRACTION} и {TOPIC_FRAGMENTATION} (force_restart_from_stage: {force_restart_from_stage})")
                 
                 # Пропускаем этапы ТОЛЬКО если они уже выполнены и загружены в state
-                if state.structure and state.topic_fragments:
+                if state.get('structure') and state.get('topic_fragments'):
                     logger.info(f"Предыдущие этапы выполнены, пропускаем {STRUCTURE_EXTRACTION} и {TOPIC_FRAGMENTATION}")
                     return STRUCTURE_ENRICHMENT if STRUCTURE_ENRICHMENT in self.stages and self.stages[STRUCTURE_ENRICHMENT].is_enabled() else "end"
                 else:
@@ -220,11 +231,11 @@ class DocumentProcessingPipeline:
                     return STRUCTURE_EXTRACTION
         
         # Если структура есть в кэше, пропускаем structure_extraction
-        if state.structure:
+        if state.get('structure'):
             logger.info("Структура найдена в кэше, пропускаем structure_extraction")
             
             # Если тематические фрагменты тоже есть в кэше, пропускаем и их
-            if state.topic_fragments:
+            if state.get('topic_fragments'):
                 logger.info("Тематические фрагменты тоже найдены в кэше, пропускаем topic_fragmentation")
                 return self._get_next_enabled_stage(STRUCTURE_ENRICHMENT) or "end"
             else:
@@ -234,13 +245,13 @@ class DocumentProcessingPipeline:
             logger.info("Структура не найдена, переход к structure_extraction")
             return STRUCTURE_EXTRACTION
 
-    def _should_run_topic_fragmentation(self, state: DocumentState) -> str:
+    def _should_run_topic_fragmentation(self, state: dict) -> str:
         """Определяет следующий этап после topic_fragmentation на основе уже загруженных данных"""
-        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ topic_fragmentation вызвана. Этап: {state.processing_stage}")
-        logger.info(f"  Тематические фрагменты: {bool(state.topic_fragments)}")
+        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ topic_fragmentation вызвана. Этап: {state.get('processing_stage')}")
+        logger.info(f"  Тематические фрагменты: {bool(state.get('topic_fragments'))}")
         
         # Проверяем, есть ли ошибки в topic_fragmentation
-        topic_fragmentation_errors = [e for e in state.errors if "topic_fragmentation" in e.lower()]
+        topic_fragmentation_errors = [e for e in state.get('errors', []) if "topic_fragmentation" in e.lower()]
         if topic_fragmentation_errors:
             logger.warning(f"Обнаружены ошибки в topic_fragmentation: {topic_fragmentation_errors}")
             logger.info("Продолжаем выполнение пайплайна несмотря на ошибки topic_fragmentation")
@@ -253,18 +264,18 @@ class DocumentProcessingPipeline:
             logger.info("Тематические фрагменты не найдены, переход к topic_fragmentation")
             return TOPIC_FRAGMENTATION
 
-    def _should_run_structure_enrichment(self, state: DocumentState) -> str:
+    def _should_run_structure_enrichment(self, state: dict) -> str:
         """Определяет следующий этап после structure_enrichment на основе уже загруженных данных"""
-        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ structure_enrichment вызвана. Этап: {state.processing_stage}")
-        logger.info(f"  Обогащение структуры: {bool(state.structure_enrichment)}")
+        logger.info(f"🔍 УСЛОВНАЯ ФУНКЦИЯ structure_enrichment вызвана. Этап: {state.get('processing_stage')}")
+        logger.info(f"  Обогащение структуры: {bool(state.get('structure_enrichment_result'))}")
         
         # Проверяем, есть ли ошибки в предыдущих этапах
-        if state.errors:
-            logger.warning(f"Обнаружены ошибки в предыдущих этапах: {state.errors}")
+        if state.get('errors'):
+            logger.warning(f"Обнаружены ошибки в предыдущих этапах: {state.get('errors')}")
             logger.info("Продолжаем выполнение пайплайна несмотря на ошибки")
         
         # Простая логика: если обогащение структуры есть в кэше, пропускаем structure_enrichment
-        if state.structure_enrichment:
+        if state.get('structure_enrichment_result'):
             logger.info("Обогащение структуры найдено в кэше, пропускаем structure_enrichment")
             return "end"
         else:
@@ -277,11 +288,11 @@ class DocumentProcessingPipeline:
             document_id = str(uuid.uuid4())
         
         # Создание начального состояния
-        initial_state = DocumentState(
-            document_id=document_id,
-            text=text,
-            processing_stage=ProcessingStage.STARTED
-        )
+        initial_state = {
+            "document_id": document_id,
+            "text": text,
+            "processing_stage": ProcessingStage.STARTED
+        }
         
         logger.info(f"Начало обработки документа {document_id}")
         logger.info(f"Активные этапы: {[name for name, stage in self.stages.items() if stage.is_enabled()]}")
@@ -307,31 +318,34 @@ class DocumentProcessingPipeline:
                 
                 if errors:
                     logger.error(f"Пайплайн завершился с ошибками: {errors}")
-                    initial_state.errors.extend(errors)
-                    # Не прерываем выполнение при ошибках в отдельных этапах
-                    # initial_state.processing_stage = ProcessingStage.ERROR
-                    # initial_state.is_completed = False
                     logger.error(f"❌ Обработка документа {document_id} завершена С ОШИБКАМИ")
-                    # return initial_state
                     logger.info(f"Продолжаем выполнение пайплайна несмотря на ошибки в отдельных этапах")
                 else:
                     logger.info(f"✅ Пайплайн успешно завершен для документа {document_id}")
-                    initial_state.processing_stage = ProcessingStage.COMPLETED
-                    initial_state.is_completed = True
                 
                 # Создаем новый DocumentState из результата
-                final_state = DocumentState(
-                    document_id=result.get("document_id", document_id),
-                    text=result.get("text", text),
-                    processing_stage=ProcessingStage.ERROR if errors else ProcessingStage.COMPLETED,
-                    structure=result.get("structure"),
-                    topic_fragments=result.get("topic_fragments"),
-                    fragment_processing_result=result.get("fragment_processing_result"),
-                    errors=errors,  # Используем объединенные ошибки
-                    cache_key=result.get("cache_key"),
-                    needs_llm=result.get("needs_llm", False),
-                    is_completed=False if errors else True
-                )
+                state_data = {
+                    "document_id": result.get("document_id", document_id),
+                    "text": result.get("text", text),
+                    "processing_stage": ProcessingStage.ERROR if errors else ProcessingStage.COMPLETED,
+                    "structure": result.get("structure"),
+                    "topic_fragments": result.get("topic_fragments"),
+                    "structure_enrichment_result": result.get("structure_enrichment_result"),
+                    "fragment_processing_result": result.get("fragment_processing_result"),
+                    "errors": errors or [],  # Используем объединенные ошибки или пустой список
+                    "cache_key": result.get("cache_key"),
+                    "cached_result": result.get("cached_result"),
+                    "needs_llm": result.get("needs_llm", False),
+                    "is_completed": False if errors else True
+                }
+                
+                # Добавляем временные метки только если они есть в результате
+                if result.get("created_at"):
+                    state_data["created_at"] = result.get("created_at")
+                if result.get("updated_at"):
+                    state_data["updated_at"] = result.get("updated_at")
+                
+                final_state = DocumentState(**state_data)
                 if errors:
                     logger.error(f"❌ Обработка документа {document_id} завершена С ОШИБКАМИ")
                 else:
@@ -339,11 +353,11 @@ class DocumentProcessingPipeline:
                 return final_state
             else:
                 # Если результат уже DocumentState
-                logger.info(f"Результат - DocumentState. Этап: {result.processing_stage}")
+                logger.info(f"Результат - DocumentState. Этап: {result.get('processing_stage')}")
                 
                 # Проверяем ошибки в DocumentState
-                if result.errors:
-                    logger.error(f"Пайплайн завершился с ошибками: {result.errors}")
+                if result.get('errors'):
+                    logger.error(f"Пайплайн завершился с ошибками: {result.get('errors')}")
                     # Не прерываем выполнение при ошибках в отдельных этапах
                     # result.processing_stage = ProcessingStage.ERROR
                     # result.is_completed = False
@@ -354,10 +368,16 @@ class DocumentProcessingPipeline:
             
         except Exception as e:
             logger.exception(f"Ошибка обработки документа {document_id}: {e}")  # Используем logger.exception для traceback
-            initial_state.errors.append(str(e))
-            initial_state.processing_stage = ProcessingStage.ERROR
-            initial_state.is_completed = False
-            return initial_state
+            # Создаем DocumentState с ошибкой
+            error_state = DocumentState(
+                document_id=document_id,
+                text=text,
+                processing_stage=ProcessingStage.ERROR,
+                errors=[str(e)],
+                needs_llm=False,
+                is_completed=False
+            )
+            return error_state
     
     def get_stats(self) -> Dict[str, Any]:
         """Получение статистики пайплайна"""
