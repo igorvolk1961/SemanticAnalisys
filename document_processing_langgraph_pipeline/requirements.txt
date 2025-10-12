@@ -13,6 +13,9 @@ langchain-community==0.0.10
 python-multipart==0.0.6
 aiofiles==23.2.1
 
+# HTTP клиенты
+aiohttp>=3.8.0
+
 # NLP библиотеки
 spacy>=3.7.0,<4.0.0
 pymorphy2>=0.9.1
@@ -23,6 +26,9 @@ pyyaml==6.0.1
 loguru==0.7.2
 json5==0.9.14
 
+# Windows специфичные зависимости
+pywinpty>=2.0.0; sys_platform == "win32"
+
 # Тестирование
 pytest==7.4.3
 pytest-asyncio==0.21.1
@@ -30,4 +36,4 @@ pytest-asyncio==0.21.1
 # Разработка
 black==23.11.0
 isort==5.12.0
-mypy==1.7.1 
+mypy==1.7.1
